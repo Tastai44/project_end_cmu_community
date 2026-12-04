@@ -1,5 +1,5 @@
-
 import { api } from "../../data";
+
 export const createNoti = async (
     contentId: string, actionMessage: string, actionBy: string, status: string, friends: string[], actionTo?: string,
 ) => {

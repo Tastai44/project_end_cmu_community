@@ -1,5 +1,5 @@
-
 import { api } from "../data";
+
 export const createMessageNoti = async (
     conversationId: string, senderId: string, receiverId: string, message: string
 ) => {

@@ -86,8 +86,7 @@ export default function CommentContent(props: IData) {
 				const updatedComments = [...postData.comments];
 				if (updatedComments[comId].author === props.userId) {
 					updatedComments.splice(comId, 1);
-					const updatedData = { ...postData, comments: updatedComments };
-					await api.posts.update(id, updatedData);
+					await api.posts.setComments(id, updatedComments);
 					handleCloseUserMenu();
 					handleDeleteNoti(id);
 				} else {
@@ -132,7 +131,7 @@ export default function CommentContent(props: IData) {
 					throw new Error("Invalid comment index.");
 				}
 
-				return api.posts.update(props.postId, { comments: comments });
+				return api.posts.setComments(props.postId, comments);
 			} else {
 				throw new Error("Post document does not exist.");
 			}
