@@ -67,7 +67,7 @@ export default function Groups() {
 					<AddGroup closeEdit={handleClose} />
 				</Box>
 			</Modal>
-			<Box sx={{ width: "100%", bgcolor: "background.paper", color: "black", borderRadius: "10px" }}>
+			<Box sx={{ width: "100%", bgcolor: "background.paper", color: "var(--app-text)", borderRadius: "10px" }}>
 				<SearchContent
 					openSearchBar={openSearch}
 					handleCloseSearchBar={handleCloseSearch}
@@ -96,11 +96,11 @@ export default function Groups() {
 							variant="outlined"
 							startIcon={<SearchIcon />}
 							sx={{
-								border: "1px solid #CCCCCC",
+								border: "1px solid var(--app-divider)",
 								width: "100px",
-								color: "black",
+								color: "var(--app-text)",
 								"&:hover": {
-									backgroundColor: "primary.contrastText"
+									backgroundColor: "var(--app-surface)"
 								},
 								borderRadius: "20px",
 							}}
@@ -112,8 +112,8 @@ export default function Groups() {
 							size="small"
 							sx={{
 								fontSize: "16px",
-								"&:hover": { backgroundColor: "#e8e8e8", color: "black" },
-								backgroundColor: "#A020F0",
+								"&:hover": { backgroundColor: "var(--app-surface-hover)", color: "var(--app-text)" },
+								backgroundColor: "var(--app-primary)",
 								color: "#fff",
 								borderRadius: "20px",
 							}}
@@ -123,7 +123,7 @@ export default function Groups() {
 						</Button>
 					</Box>
 				</Box>
-				<Divider style={{ background: "#EAEAEA", marginBottom: 10 }} />
+				<Divider style={{ background: "var(--app-divider)", marginBottom: 10 }} />
 				<Box sx={{ maxHeight: "500px", overflow: "auto" }}>
 					{groupData
 						.filter(

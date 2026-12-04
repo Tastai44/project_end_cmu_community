@@ -161,7 +161,7 @@ export default function ProCoverImage(props: IData & IFunction) {
                 }}
             >
                 <Card sx={{
-                    borderRadius: "10px", width: "95%", backgroundColor: "white", display: "flex", [themeApp.breakpoints.down("md")]: {
+                    borderRadius: "10px", width: "95%", backgroundColor: "var(--app-paper)", display: "flex", [themeApp.breakpoints.down("md")]: {
                         background: "linear-gradient(to bottom, rgba(0, 0, 0, 1), rgba(255, 255, 255, 1))",
                         width: "100%",
                     }
@@ -224,14 +224,14 @@ export default function ProCoverImage(props: IData & IFunction) {
                                         backgroundColor: isInterest
                                             ? "primary.main"
                                             : !isInterest
-                                                ? "white"
-                                                : "white",
+                                                ? "var(--app-paper)"
+                                                : "var(--app-paper)",
                                         color: isInterest
                                             ? "white"
                                             : !isInterest
-                                                ? "black"
-                                                : "black",
-                                        border: "1px solid #8E51E2",
+                                                ? "var(--app-text)"
+                                                : "var(--app-text)",
+                                        border: "1px solid var(--app-primary)",
                                         "&:hover": {
                                             color: "white",
                                             border: "1px solid",
@@ -259,7 +259,7 @@ export default function ProCoverImage(props: IData & IFunction) {
                                                 color: "white",
                                                 "&:hover": {
                                                     color: "white",
-                                                    backgroundColor: "grey",
+                                                    backgroundColor: "var(--app-surface-strong)",
                                                 },
                                             }}
                                             startIcon={
@@ -274,11 +274,11 @@ export default function ProCoverImage(props: IData & IFunction) {
                                             variant="text"
                                             sx={{
                                                 fontSize: "16px",
-                                                backgroundColor: "grey",
-                                                color: "white",
+                                                backgroundColor: "var(--app-surface-strong)",
+                                                color: "var(--app-text)",
                                                 "&:hover": {
-                                                    color: "black",
-                                                    backgroundColor: "primary.contrastText",
+                                                    color: "var(--app-text)",
+                                                    backgroundColor: "var(--app-surface)",
                                                 },
                                             }}
                                             startIcon={

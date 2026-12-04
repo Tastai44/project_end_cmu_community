@@ -166,7 +166,7 @@ export default function Topics() {
 				handleCloseSearchBar={handleCloseSearch}
 				inFoUser={inFoUser}
 			/>
-			<Box sx={{ width: "100%", bgcolor: "background.paper", color: "black", borderRadius: "10px" }}>
+			<Box sx={{ width: "100%", bgcolor: "background.paper", color: "var(--app-text)", borderRadius: "10px" }}>
 				<Box
 					sx={{
 						display: "flex",
@@ -190,12 +190,12 @@ export default function Topics() {
 							variant="outlined"
 							startIcon={<SearchIcon />}
 							sx={{
-								border: "1px solid #CCCCCC",
+								border: "1px solid var(--app-divider)",
 								width: "200px",
-								color: "black",
+								color: "var(--app-text)",
 								borderRadius: "20px",
 								"&:hover": {
-									backgroundColor: "white"
+									backgroundColor: "var(--app-paper)"
 								},
 							}}
 							onClick={handleOpenSearch}
@@ -229,7 +229,7 @@ export default function Topics() {
 						</FormControl>
 					</Box>
 				</Box>
-				<Divider style={{ background: "#EAEAEA", marginBottom: 10 }} />
+				<Divider style={{ background: "var(--app-divider)", marginBottom: 10 }} />
 				<Box sx={{ maxHeight: "500px", overflow: "auto" }}>
 					{uniquePosts
 						.filter(

@@ -53,7 +53,7 @@ export default function SearchBar(props: IData) {
                 sx={{
                     backgroundColor: `${props.backgroupColor}`,
                     m: 1,
-                    "&:hover": { backgroundColor: "#C5C5C5" },
+                    "&:hover": { backgroundColor: "var(--app-surface-strong)" },
                     width: "100px",
                     [themeApp.breakpoints.down("md")]: {
                         width: "100%",
@@ -62,7 +62,7 @@ export default function SearchBar(props: IData) {
                 }}
             >
                 <SearchIconWrapper>
-                    <SearchIcon color="inherit" sx={{ color: "gray" }} />
+                    <SearchIcon color="inherit" sx={{ color: "var(--app-text-secondary)" }} />
                 </SearchIconWrapper>
                 <StyledInputBase
                     sx={{ width: "100%" }}

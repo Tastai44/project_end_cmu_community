@@ -93,23 +93,23 @@ export default function DeleteMember(props: IData & IFunction) {
 		<Box sx={styleTable}>
 			<Box
 				sx={{
-					color: "black",
+					color: "var(--app-text)",
 					display: "flex",
 					justifyContent: "space-between",
 					alignItems: "center",
 					mb: 1
 				}}
 			>
-				<Typography id="modal-modal-title" variant="h5" sx={{ color: "black" }}>
+				<Typography id="modal-modal-title" variant="h5" sx={{ color: "var(--app-text)" }}>
 					Delete Members
 				</Typography>
 				<SearchBar
 					searchValue={searchValue}
 					handleSearch={handleSearch}
-					backgroupColor={'#F1F1F1'}
+					backgroupColor={'var(--app-surface)'}
 				/>
 			</Box>
-			<Divider sx={{ background: "grey", mb: 1 }} />
+			<Divider sx={{ background: "var(--app-divider)", mb: 1 }} />
 			<DataGrid
 				rows={rows}
 				columns={columns}
@@ -135,12 +135,9 @@ export default function DeleteMember(props: IData & IFunction) {
 			<Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1, mt: 1 }}>
 				<Button
 					sx={{
-						backgroundColor: "grey",
-						color: "white",
-						"&:hover": {
-							color: "black",
-							backgroundColor: "#E1E1E1",
-						},
+						backgroundColor: "var(--app-surface-strong)",
+						color: "var(--app-text)",
+						"&:hover": { backgroundColor: "var(--app-divider)" },
 					}}
 					onClick={props.handleCloseDelete}
 				>
@@ -149,12 +146,9 @@ export default function DeleteMember(props: IData & IFunction) {
 				<Button
 					onClick={DeleteMember}
 					sx={{
-						backgroundColor: "#8E51E2",
-						color: "white",
-						"&:hover": {
-							color: "black",
-							backgroundColor: "#E1E1E1",
-						},
+						backgroundColor: "primary.main",
+						color: "#fff",
+						"&:hover": { backgroundColor: "primary.dark" },
 					}}
 				>
 					Delete

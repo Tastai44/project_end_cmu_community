@@ -387,7 +387,7 @@ export default function CreateGroupPost(props: IHandle & IData) {
                         value={post.caption}
                         onChange={handleChangePost}
                     />
-                    <Typography sx={{ color: "grey", ml: 2, mb: 1 }}>
+                    <Typography sx={{ color: "var(--app-text-secondary)", ml: 2, mb: 1 }}>
                         {location ? <><b>Location:</b> {location}</> : ""}
                     </Typography>
                     <TextField
@@ -446,12 +446,9 @@ export default function CreateGroupPost(props: IHandle & IData) {
                                 variant="contained"
                                 onClick={createPost}
                                 sx={{
-                                    backgroundColor: "#8E51E2",
-                                    color: "white",
-                                    "&:hover": {
-                                        color: "black",
-                                        backgroundColor: "#E1E1E1",
-                                    },
+                                    backgroundColor: "primary.main",
+                                    color: "#fff",
+                                    "&:hover": { backgroundColor: "primary.dark" },
                                 }}
                                 type="submit"
                                 disabled={!post.caption || !post.hashTagTopic || !status}

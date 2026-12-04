@@ -58,9 +58,9 @@ export default function NotiCard(props: IData) {
                 alignItems="flex-start"
                 sx={{
                     cursor: "pointer",
-                    backgroundColor: props.isRead ? "" : "#e0e0e0",
+                    backgroundColor: props.isRead ? "" : "var(--app-primary-soft)",
                     "&:hover": {
-                        backgroundColor: "primary.contrastText",
+                        backgroundColor: "var(--app-surface)",
                     },
                 }}
             >
@@ -79,7 +79,7 @@ export default function NotiCard(props: IData) {
                             fontSize={16}
                             component="span"
                             variant="body2"
-                            color="black"
+                            color="text.primary"
                             fontWeight="bold"
                         >
                             {`${inFoUser.find((user) => user.firstName)?.firstName} ${inFoUser.find((user) => user.lastName)?.lastName
@@ -92,7 +92,7 @@ export default function NotiCard(props: IData) {
                                 sx={{ display: "inline", fontSize: "16px" }}
                                 component="span"
                                 variant="body2"
-                                color="black"
+                                color="text.primary"
                             >
                                 <b> Message</b>: {props.message}
                             </Typography>

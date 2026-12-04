@@ -41,10 +41,10 @@ export default function DetailCard(props: IData) {
                         alignItems: "flex-end",
                     }}
                 >
-                    <div style={{ fontWeight: "bold", fontSize: "20px", color: "black" }}>
+                    <div style={{ fontWeight: "bold", fontSize: "20px", color: "var(--app-text)" }}>
                         Details
                     </div>
-                    <Tooltip title="Report" sx={{ color: "black" }}>
+                    <Tooltip title="Report" sx={{ color: "var(--app-text)" }}>
                         <Button onClick={handletOpenReport} startIcon={<FlagCircleIcon />}>Report</Button>
                     </Tooltip>
                 </Box>

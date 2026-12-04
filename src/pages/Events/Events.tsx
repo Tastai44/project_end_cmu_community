@@ -146,7 +146,7 @@ export default function Events() {
 						}}
 					>
 						<Typography
-							sx={{ fontSize: "30px", color: "#920EFA", fontWeight: 500 }}
+							sx={{ fontSize: "30px", color: "var(--app-primary)", fontWeight: 500 }}
 						>
 							CMU Events
 						</Typography>
@@ -166,7 +166,7 @@ export default function Events() {
 								<SearchBar
 									searchValue={searchValue}
 									handleSearch={handleSearch}
-									backgroupColor={'#FFFFFF'}
+									backgroupColor={'var(--app-surface)'}
 								/>
 
 								<FormControl fullWidth sx={{ width: "200px" }}>
@@ -207,9 +207,9 @@ export default function Events() {
 							<Button
 								sx={{
 									fontSize: "16px",
-									"&:hover": { backgroundColor: "white", color: "black" },
+									"&:hover": { backgroundColor: "var(--app-paper)", color: "var(--app-text)" },
 									borderRadius: "20px",
-									backgroundColor: "#A020F0",
+									backgroundColor: "var(--app-primary)",
 									padding: "5px",
 									color: "#fff",
 								}}

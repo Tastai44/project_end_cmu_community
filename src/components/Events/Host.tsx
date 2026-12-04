@@ -27,7 +27,7 @@ export default function Host({ hostId, imageUrls }: IData) {
         <div>
             {inFoUser.map((u) => (
                 <Paper key={u.uid} sx={{ borderRadius: "10px", height: "310px" }}>
-                    <NavLink to={`/profileBlog/${u.uid}`} style={{ color: "black" }}>
+                    <NavLink to={`/profileBlog/${u.uid}`} style={{ color: "var(--app-text)" }}>
                         <Box
                             sx={{
                                 display: "flex",

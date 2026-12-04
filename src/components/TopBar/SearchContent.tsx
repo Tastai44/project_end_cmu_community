@@ -66,10 +66,10 @@ export default function SearchContent(props: IData) {
                     <SearchBar
                         searchValue={searchValue}
                         handleSearch={handleSearch}
-                        backgroupColor={'#F1F1F1'}
+                        backgroupColor={'var(--app-surface)'}
                     />
 
-                    <Divider style={{ background: "#EAEAEA", marginBottom: 10 }} />
+                    <Divider style={{ background: "var(--app-divider)", marginBottom: 10 }} />
                     {searchValue !== "" && (
                         <Box sx={{ overflow: "auto", height: "200px" }}>
                             {props.inFoUser.length > 0 && (

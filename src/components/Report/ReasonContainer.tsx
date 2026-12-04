@@ -37,7 +37,7 @@ import { User } from "../../interface/User";
 import { api } from "../../data";
 
 const Item = styled(Box)(({ theme }) => ({
-	backgroundColor: theme.palette.mode === "dark" ? "#1A2027" : "#fff",
+	backgroundColor: theme.palette.background.paper,
 	...theme.typography.body2,
 	padding: theme.spacing(1),
 	color: theme.palette.text.secondary,
@@ -315,7 +315,7 @@ export default function ReasonContainer(props: IData & IFunction) {
 													</Box>
 												</Box>
 												<Divider
-													style={{ background: "#EAEAEA", marginBottom: 10 }}
+													style={{ background: "var(--app-divider)", marginBottom: 10 }}
 												/>
 												<CardActions
 													disableSpacing
@@ -326,21 +326,21 @@ export default function ReasonContainer(props: IData & IFunction) {
 												>
 													<Button
 														aria-label="add to favorites"
-														sx={{ color: "grey" }}
+														sx={{ color: "var(--app-text-secondary)" }}
 													>
 														<FlagOutlinedIcon />
 													</Button>
 													<Box>
 														<Button
 															aria-label="add to favorites"
-															sx={{ color: "grey" }}
+															sx={{ color: "var(--app-text-secondary)" }}
 														>
 															{props.reportPost.length} Reports
 														</Button>
 													</Box>
 												</CardActions>
 												<Divider
-													style={{ background: "#EAEAEA", marginBottom: 10 }}
+													style={{ background: "var(--app-divider)", marginBottom: 10 }}
 												/>
 												<Box
 													sx={{

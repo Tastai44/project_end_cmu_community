@@ -229,7 +229,7 @@ export default function Navigation() {
 			<Box sx={{ flexGrow: 1, mb: { sm: 7, md: 9 } }}>
 				<AppBar
 					position="fixed"
-					sx={{ backgroundColor: "#8E51E2", color: "black" }}
+					sx={{ backgroundColor: "var(--app-primary)", color: "var(--app-text)" }}
 				>
 					<Toolbar>
 						<NavLink to="/">
@@ -258,12 +258,12 @@ export default function Navigation() {
 						<Button
 							startIcon={<SearchIcon />}
 							sx={{
-								ml: 1, color: "black", backgroundColor: "primary.contrastText",
+								ml: 1, color: "var(--app-text)", backgroundColor: "var(--app-surface)",
 								display: { xs: "none", md: "flex" },
 								borderRadius: "20px",
 								p: 1,
 								"&:hover": {
-									backgroundColor: "white"
+									backgroundColor: "var(--app-paper)"
 								}
 							}}
 							onClick={handleOpenSearch}

@@ -69,7 +69,7 @@ export default function AddMembers(props: IFunction & IData) {
 			<Box sx={styleTable}>
 				<Box
 					sx={{
-						color: "black",
+						color: "var(--app-text)",
 						display: "flex",
 						justifyContent: "space-between",
 						alignItems: "center",
@@ -79,12 +79,12 @@ export default function AddMembers(props: IFunction & IData) {
 					<Typography
 						id="modal-modal-title"
 						variant="h5"
-						sx={{ color: "black" }}
+						sx={{ color: "var(--app-text)" }}
 					>
 						Add Members
 					</Typography>
 				</Box>
-				<Divider sx={{ background: "grey" }} />
+				<Divider sx={{ background: "var(--app-divider)" }} />
 				<Box sx={{ display: "flex", gap: 1, mt: 1, mb: 1 }}>
 					<Autocomplete
 						multiple
@@ -127,12 +127,9 @@ export default function AddMembers(props: IFunction & IData) {
 				>
 					<Button
 						sx={{
-							backgroundColor: "grey",
-							color: "white",
-							"&:hover": {
-								color: "black",
-								backgroundColor: "#E1E1E1",
-							},
+							backgroundColor: "var(--app-surface-strong)",
+							color: "var(--app-text)",
+							"&:hover": { backgroundColor: "var(--app-divider)" },
 						}}
 						onClick={props.handleClose}
 					>
@@ -140,12 +137,9 @@ export default function AddMembers(props: IFunction & IData) {
 					</Button>
 					<Button
 						sx={{
-							backgroundColor: "#8E51E2",
-							color: "white",
-							"&:hover": {
-								color: "black",
-								backgroundColor: "#E1E1E1",
-							},
+							backgroundColor: "primary.main",
+							color: "#fff",
+							"&:hover": { backgroundColor: "primary.dark" },
 						}}
 						onClick={addMember}
 						type="submit"

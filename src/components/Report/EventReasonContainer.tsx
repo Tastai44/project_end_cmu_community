@@ -148,7 +148,7 @@ export default function EventReasonContainer(props: IData & IFunction) {
                   mr: 1,
                   "&:hover": {
                     color: "white",
-                    backgroundColor: "grey",
+                    backgroundColor: "var(--app-surface-strong)",
                   },
                 }}
               >
@@ -159,11 +159,11 @@ export default function EventReasonContainer(props: IData & IFunction) {
                 startIcon={<DeleteOutlineOutlinedIcon />}
                 sx={{
                   fontSize: "16px",
-                  backgroundColor: "grey",
-                  color: "white",
+                  backgroundColor: "var(--app-surface-strong)",
+                  color: "var(--app-text)",
                   "&:hover": {
-                    color: "black",
-                    backgroundColor: "primary.contrastText",
+                    color: "var(--app-text)",
+                    backgroundColor: "var(--app-surface)",
                   },
                 }}
               >
@@ -247,7 +247,7 @@ export default function EventReasonContainer(props: IData & IFunction) {
                                   >
                                     {e.reportEvent.length !== 0 ? (
                                       <>
-                                        <Typography sx={{ color: "black", fontSize: "20px", fontWeight: "bold" }}>Reason of report</Typography>
+                                        <Typography sx={{ color: "var(--app-text)", fontSize: "20px", fontWeight: "bold" }}>Reason of report</Typography>
                                         {e.reportEvent.map((report, index) => (
                                           <Box key={index}>
                                             <ReasonContent

@@ -117,8 +117,8 @@ export default function FriendCard(props: IData) {
                                     sx={{
                                         color: "white",
                                         borderRadius: "5px",
-                                        backgroundColor: "#920EFA",
-                                        "&:hover": { backgroundColor: "white", color: "black" },
+                                        backgroundColor: "var(--app-primary)",
+                                        "&:hover": { backgroundColor: "var(--app-primary-dark)" },
                                     }}
                                 >
                                     View
@@ -126,10 +126,10 @@ export default function FriendCard(props: IData) {
                             </NavLink>
                             <Button
                                 sx={{
-                                    color: "white",
+                                    color: "var(--app-text)",
                                     borderRadius: "5px",
-                                    backgroundColor: "grey",
-                                    "&:hover": { backgroundColor: "white", color: "black" },
+                                    backgroundColor: "var(--app-surface-strong)",
+                                    "&:hover": { backgroundColor: "var(--app-surface-hover)" },
                                 }}
                                 onClick={() => unFriend(props.uid)}
                             >

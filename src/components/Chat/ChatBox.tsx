@@ -266,7 +266,7 @@ export default function ChatBox(props: IFunction & IData) {
 					</Box>
 					<Box
 						sx={{
-							backgroundColor: "white",
+							backgroundColor: "var(--app-paper)",
 							height: "70%",
 							display: "flex",
 							flexDirection: "column",
@@ -323,7 +323,7 @@ export default function ChatBox(props: IFunction & IData) {
 							sx={{
 								borderRadius: "10px",
 								minHeight: "40px",
-								backgroundColor: "primary.contrastText",
+								backgroundColor: "var(--app-surface)",
 								overflow: "auto",
 								width: "100%",
 								"& .MuiOutlinedInput-root": {
@@ -353,7 +353,7 @@ export default function ChatBox(props: IFunction & IData) {
 					</Box>
 
 					{emoji !== "" && (
-						<Box sx={{ backgroundColor: "gray", pl: 1, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+						<Box sx={{ backgroundColor: "var(--app-surface-strong)", pl: 1, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
 							<Box>
 								Emoji: {String.fromCodePoint(parseInt(emoji, 16))}{" "}
 								{convertEmojiCodeToName(emoji)}

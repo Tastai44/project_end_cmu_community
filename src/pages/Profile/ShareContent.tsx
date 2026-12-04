@@ -100,7 +100,7 @@ export default function ShareContent(props: Idata) {
 	};
 
 	return (
-		<Box sx={{ backgroundColor: "primary.contrastText", borderRadius: "10px" }}>
+		<Box sx={{ backgroundColor: "var(--app-surface)", borderRadius: "10px" }}>
 			{props.shareUsers.map((share, index) => (
 				<ListItem key={index}>
 					<ListItemAvatar>

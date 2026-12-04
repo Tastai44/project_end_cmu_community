@@ -170,13 +170,13 @@ export default function ReportContent(props: Idata) {
 											<b>
 												<NavLink
 													to={`/profileBlog/${props.owner}`}
-													style={{ color: "black", fontWeight: "bold" }}
+													style={{ color: "var(--app-text)", fontWeight: "bold" }}
 												>
 													{`${u.firstName} ${u.lastName} `}
 												</NavLink>
 												<NavLink
 													to={`/groupDetail/${props.groupId}`}
-													style={{ color: themeApp.palette.primary.main }}
+													style={{ color: "var(--app-primary)" }}
 												>
 													{props.groupName ? ` (${props.groupName}) ` : ""}
 												</NavLink>
@@ -326,26 +326,26 @@ export default function ReportContent(props: Idata) {
 									))}
 								</ImageList>
 							)}
-							<Divider style={{ background: "#EAEAEA", marginBottom: 10 }} />
+							<Divider style={{ background: "var(--app-divider)", marginBottom: 10 }} />
 
 							<CardActions
 								disableSpacing
 								sx={{ display: "flex", justifyContent: "space-between" }}
 							>
-								<Button aria-label="add to favorites" sx={{ color: "grey" }}>
+								<Button aria-label="add to favorites" sx={{ color: "var(--app-text-secondary)" }}>
 									<FlagOutlinedIcon />
 								</Button>
 								<Box>
 									<Button
 										onClick={handleOpenReason}
 										aria-label="add to favorites"
-										sx={{ color: "grey" }}
+										sx={{ color: "var(--app-text-secondary)" }}
 									>
 										{props.reportNumber} Reports
 									</Button>
 								</Box>
 							</CardActions>
-							<Divider style={{ background: "#EAEAEA", marginBottom: 10 }} />
+							<Divider style={{ background: "var(--app-divider)", marginBottom: 10 }} />
 						</Item>
 					</Stack>
 				</Box>

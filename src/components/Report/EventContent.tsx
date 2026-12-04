@@ -37,7 +37,7 @@ import { themeApp } from "../../utils/Theme";
 import { api } from "../../data";
 
 export const Item = styled(Paper)(({ theme }) => ({
-    backgroundColor: theme.palette.mode === "dark" ? "#1A2027" : "#fff",
+    backgroundColor: theme.palette.background.paper,
     ...theme.typography.body2,
     padding: theme.spacing(1),
     textAlign: "center",
@@ -174,14 +174,14 @@ export default function EventContent(props: Idata) {
                                             <b>
                                                 <NavLink
                                                     to={`/profileBlog/${props.ownerId}`}
-                                                    style={{ color: "black", fontWeight: "bold" }}
+                                                    style={{ color: "var(--app-text)", fontWeight: "bold" }}
                                                 >
                                                     {`${u.firstName} ${u.lastName} `}
                                                 </NavLink>
                                             </b>
                                             <NavLink
                                                 to={`/eventsDetail/${props.eventId}`}
-                                                style={{ color: themeApp.palette.primary.main }}
+                                                style={{ color: "var(--app-primary)" }}
                                             >
                                                 {`(${props.title})`}
                                             </NavLink>
@@ -286,26 +286,26 @@ export default function EventContent(props: Idata) {
                                     />
                                 </ImageListItem>
                             </ImageList>
-                            <Divider style={{ background: "#EAEAEA", marginBottom: 10 }} />
+                            <Divider style={{ background: "var(--app-divider)", marginBottom: 10 }} />
 
                             <CardActions
                                 disableSpacing
                                 sx={{ display: "flex", justifyContent: "space-between" }}
                             >
-                                <Button aria-label="add to favorites" sx={{ color: "grey" }}>
+                                <Button aria-label="add to favorites" sx={{ color: "var(--app-text-secondary)" }}>
                                     <FlagOutlinedIcon />
                                 </Button>
                                 <Box>
                                     <Button
                                         onClick={handleOpenReason}
                                         aria-label="add to favorites"
-                                        sx={{ color: "grey" }}
+                                        sx={{ color: "var(--app-text-secondary)" }}
                                     >
                                         {props.reportNumber} Reports
                                     </Button>
                                 </Box>
                             </CardActions>
-                            <Divider style={{ background: "#EAEAEA", marginBottom: 10 }} />
+                            <Divider style={{ background: "var(--app-divider)", marginBottom: 10 }} />
                         </Item>
                     </Stack>
                 </Box>

@@ -49,7 +49,7 @@ import { createNoti } from "../Functions/NotificationFunction";
 import { api } from "../../data";
 
 const Item = styled(Box)(({ theme }) => ({
-    backgroundColor: theme.palette.mode === "dark" ? "#1A2027" : "#fff",
+    backgroundColor: theme.palette.background.paper,
     ...theme.typography.body2,
     padding: theme.spacing(1),
     color: theme.palette.text.secondary,
@@ -363,7 +363,7 @@ export default function Content(props: IData & IFunction) {
                                                                 <NavLink
                                                                     to={`/groupDetail/${m.groupId}`}
                                                                     style={{
-                                                                        color: themeApp.palette.primary.main,
+                                                                        color: "var(--app-primary)",
                                                                     }}
                                                                 >
                                                                     {m.groupName ? ` (${m.groupName}) ` : ""}
@@ -514,7 +514,7 @@ export default function Content(props: IData & IFunction) {
                                         <Button
                                             aria-label="add to favorites"
                                             sx={{
-                                                color: isLike ? "purple" : !isLike ? "black" : "black",
+                                                color: isLike ? "var(--app-primary)" : !isLike ? "var(--app-text)" : "var(--app-text)",
                                             }}
                                             onClick={
                                                 isLike
@@ -527,11 +527,11 @@ export default function Content(props: IData & IFunction) {
                                         </Button>
                                         <Button
                                             aria-label="add to favorites"
-                                            sx={{ color: "black" }}
+                                            sx={{ color: "var(--app-text)" }}
                                         >
                                             <CommentIcon sx={{ marginRight: 1 }} /> Comment
                                         </Button>
-                                        <Button aria-label="share" sx={{ color: "black" }} onClick={handleOpenShare}>
+                                        <Button aria-label="share" sx={{ color: "var(--app-text)" }} onClick={handleOpenShare}>
                                             <ScreenShareIcon sx={{ marginRight: 1 }} /> Share
                                         </Button>
                                     </CardActions>
@@ -585,12 +585,9 @@ export default function Content(props: IData & IFunction) {
                                                 variant="contained"
                                                 onClick={postComment}
                                                 sx={{
-                                                    backgroundColor: "#8E51E2",
-                                                    color: "white",
-                                                    "&:hover": {
-                                                        color: "black",
-                                                        backgroundColor: "#E1E1E1",
-                                                    },
+                                                    backgroundColor: "primary.main",
+                                                    color: "#fff",
+                                                    "&:hover": { backgroundColor: "primary.dark" },
                                                     maxHeight: "40px",
                                                 }}
                                                 type="submit"

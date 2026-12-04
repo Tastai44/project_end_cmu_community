@@ -123,7 +123,7 @@ export default function ProCoverImage(props: IData) {
 				<Card
 					sx={{
 						width: "95%",
-						backgroundColor: "white",
+						backgroundColor: "var(--app-paper)",
 						display: "flex",
 						borderRadius: "10px",
 						[themeApp.breakpoints.down("md")]: {
@@ -183,11 +183,11 @@ export default function ProCoverImage(props: IData) {
 									onClick={() => handleOpenGroupChat(props.gId)}
 									sx={{
 										fontSize: "16px",
-										backgroundColor: "#8E51E2",
+										backgroundColor: "var(--app-primary)",
 										color: "white",
 										"&:hover": {
-											color: "black",
-											backgroundColor: "#E9E8E8",
+											color: "var(--app-text)",
+											backgroundColor: "var(--app-surface)",
 										},
 									}}
 									size="small"
@@ -201,11 +201,11 @@ export default function ProCoverImage(props: IData) {
 										<Button
 											sx={{
 												fontSize: "16px",
-												backgroundColor: "#8E51E2",
+												backgroundColor: "var(--app-primary)",
 												color: "white",
 												"&:hover": {
-													color: "black",
-													backgroundColor: "#E9E8E8",
+													color: "var(--app-text)",
+													backgroundColor: "var(--app-surface)",
 												},
 											}}
 											size="small"
@@ -222,11 +222,11 @@ export default function ProCoverImage(props: IData) {
 											sx={{
 												fontSize: "16px",
 												mr: 1,
-												backgroundColor: "#8E51E2",
+												backgroundColor: "var(--app-primary)",
 												color: "white",
 												"&:hover": {
-													color: "black",
-													backgroundColor: "#E9E8E8",
+													color: "var(--app-text)",
+													backgroundColor: "var(--app-surface)",
 												},
 											}}
 											size="small"

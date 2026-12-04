@@ -40,7 +40,7 @@ export default function MemberCard(props: IData) {
                     display: "flex",
                     justifyContent: "center",
                     gap: 1,
-                    background: "white",
+                    background: "var(--app-paper)",
                 }}
             >
                 <Button
@@ -48,8 +48,8 @@ export default function MemberCard(props: IData) {
                         fontSize: "14px",
                         color: "white",
                         borderRadius: "5px",
-                        backgroundColor: "#A005FF",
-                        "&:hover": { color: "black", backgroundColor: "#F1F1F1" },
+                        backgroundColor: "var(--app-primary)",
+                        "&:hover": { backgroundColor: "var(--app-primary-dark)" },
                     }}
                     onClick={() => handleAddFriend(props.uId, userInfo.uid)}
                 >
@@ -58,10 +58,10 @@ export default function MemberCard(props: IData) {
                 <NavLink to={`/profileBlog/${props.uId}`}>
                     <Button
                         sx={{
-                            color: "white",
+                            color: "var(--app-text)",
                             borderRadius: "5px",
-                            backgroundColor: "grey",
-                            "&:hover": { backgroundColor: "#F1F1F1", color: "black" },
+                            backgroundColor: "var(--app-surface-strong)",
+                            "&:hover": { backgroundColor: "var(--app-surface-hover)", color: "var(--app-text)" },
                         }}
                     >
                         View
@@ -76,7 +76,7 @@ export default function MemberCard(props: IData) {
                     alt="userPicture"
                 />
             ) : (
-                <Box sx={{ width: "100%", backgroundColor: "primary.contrastText" }}>
+                <Box sx={{ width: "100%", backgroundColor: "var(--app-surface)" }}>
                     <AccountBoxIcon sx={{ fontSize: "200px", color: "white" }} />
                 </Box>
             )}

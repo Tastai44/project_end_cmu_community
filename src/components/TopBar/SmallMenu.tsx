@@ -61,8 +61,8 @@ export default function SmallMenu(props: IData) {
                         style={({ isActive, isPending }) => {
                             return {
                                 fontWeight: isPending ? "bold" : "",
-                                color: isActive ? "black" : "grey",
-                                backgroundColor: isActive ? "#F1F1F1" : "",
+                                color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
+                                backgroundColor: isActive ? "var(--app-surface-hover)" : "",
                                 width: isActive ? "100%" : "100%",
                             };
                         }}
@@ -82,8 +82,8 @@ export default function SmallMenu(props: IData) {
                         style={({ isActive, isPending }) => {
                             return {
                                 fontWeight: isPending ? "bold" : "",
-                                color: isActive ? "black" : "grey",
-                                backgroundColor: isActive ? "#F1F1F1" : "",
+                                color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
+                                backgroundColor: isActive ? "var(--app-surface-hover)" : "",
                                 width: isActive ? "100%" : "100%",
                             };
                         }}
@@ -103,8 +103,8 @@ export default function SmallMenu(props: IData) {
                         style={({ isActive, isPending }) => {
                             return {
                                 fontWeight: isPending ? "bold" : "",
-                                color: isActive ? "black" : "grey",
-                                backgroundColor: isActive ? "#F1F1F1" : "",
+                                color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
+                                backgroundColor: isActive ? "var(--app-surface-hover)" : "",
                                 width: isActive ? "100%" : "100%",
                             };
                         }}
@@ -124,8 +124,8 @@ export default function SmallMenu(props: IData) {
                         style={({ isActive, isPending }) => {
                             return {
                                 fontWeight: isPending ? "bold" : "",
-                                color: isActive ? "black" : "grey",
-                                backgroundColor: isActive ? "#F1F1F1" : "",
+                                color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
+                                backgroundColor: isActive ? "var(--app-surface-hover)" : "",
                                 width: isActive ? "100%" : "100%",
                             };
                         }}
@@ -145,8 +145,8 @@ export default function SmallMenu(props: IData) {
                         style={({ isActive, isPending }) => {
                             return {
                                 fontWeight: isPending ? "bold" : "",
-                                color: isActive ? "black" : "grey",
-                                backgroundColor: isActive ? "#F1F1F1" : "",
+                                color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
+                                backgroundColor: isActive ? "var(--app-surface-hover)" : "",
                                 width: isActive ? "100%" : "100%",
                             };
                         }}
@@ -165,8 +165,8 @@ export default function SmallMenu(props: IData) {
                         style={({ isActive, isPending }) => {
                             return {
                                 fontWeight: isPending ? "bold" : "",
-                                color: isActive ? "black" : "grey",
-                                backgroundColor: isActive ? "#F1F1F1" : "",
+                                color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
+                                backgroundColor: isActive ? "var(--app-surface-hover)" : "",
                                 width: isActive ? "100%" : "100%",
                             };
                         }}
@@ -187,8 +187,8 @@ export default function SmallMenu(props: IData) {
                             style={({ isActive, isPending }) => {
                                 return {
                                     fontWeight: isPending ? "bold" : "",
-                                    color: isActive ? "black" : "grey",
-                                    backgroundColor: isActive ? "#F1F1F1" : "",
+                                    color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
+                                    backgroundColor: isActive ? "var(--app-surface-hover)" : "",
                                     width: isActive ? "100%" : "100%",
                                 };
                             }}
@@ -214,7 +214,7 @@ export default function SmallMenu(props: IData) {
                 <Collapse in={open} timeout="auto" unmountOnExit>
                     <List component="div" disablePadding>
                         {props.inFoUser.map((user) => (
-                            <NavLink key={user.uid} to={`/profileBlog/${user.uid}`} style={{ color: "black" }}>
+                            <NavLink key={user.uid} to={`/profileBlog/${user.uid}`} style={{ color: "var(--app-text)" }}>
                                 <ListItemButton sx={{ pl: 4 }} onClick={props.handleOpenMenu}>
                                     <ListItemIcon>
                                         <Avatar src={props.imageUrls.find((item) => item.includes(user.profilePhoto ?? ""))} />

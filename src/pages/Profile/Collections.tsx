@@ -118,11 +118,11 @@ export default function Collections() {
 							<SearchBar
 								searchValue={searchValue}
 								handleSearch={handleSearch}
-								backgroupColor={'#F1F1F1'}
+								backgroupColor={'var(--app-surface)'}
 							/>
 						</Box>
 					</Box>
-					<Divider light sx={{ background: "grey", mb: 1 }} />
+					<Divider light sx={{ background: "var(--app-divider)", mb: 1 }} />
 					{searchValue === "" ? (
 						<>
 							{postData.some((picture) => picture.photoPost.length !== 0) ? (

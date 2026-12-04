@@ -39,7 +39,7 @@ export default function HomeFeed() {
 			<Loading
 				openLoading={openLoading}
 			/>
-			<Item sx={{ backgroundColor: "#fff", margin: 1, borderRadius: "10px" }}>
+			<Item sx={{ backgroundColor: "var(--app-paper)", margin: 1, borderRadius: "10px" }}>
 				<PostForm inFoUser={inFoUser} />
 			</Item>
 			<Item sx={{ display: "flex", flexDirection: "column", gap: 2 }}>

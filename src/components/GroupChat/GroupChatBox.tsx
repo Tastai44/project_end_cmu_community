@@ -271,7 +271,7 @@ export default function GroupChatBox
 					</Box>
 					<Box
 						sx={{
-							backgroundColor: "white",
+							backgroundColor: "var(--app-paper)",
 							height: "70%",
 							display: "flex",
 							flexDirection: "column",
@@ -325,7 +325,7 @@ export default function GroupChatBox
 							sx={{
 								borderRadius: "10px",
 								height: "40px",
-								backgroundColor: "primary.contrastText",
+								backgroundColor: "var(--app-surface)",
 								overflow: "auto",
 								width: "100%",
 								"& .MuiOutlinedInput-root": {
@@ -354,7 +354,7 @@ export default function GroupChatBox
 						</IconButton>
 					</Box>
 					{emoji !== "" && (
-						<Box sx={{ backgroundColor: "gray", pl: 1 }}>
+						<Box sx={{ backgroundColor: "var(--app-surface-strong)", pl: 1 }}>
 							Emoji: {String.fromCodePoint(parseInt(emoji, 16))}{" "}
 							{convertEmojiCodeToName(emoji)}
 						</Box>

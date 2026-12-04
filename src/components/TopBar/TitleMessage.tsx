@@ -7,12 +7,12 @@ export default function TitleMessage() {
                 fontSize: "20px",
                 padding: "5px",
                 fontWeight: "bold",
-                color: "black",
+                color: "var(--app-text)",
                 margin: 2,
                 width: "300px",
                 borderRadius: "10px",
                 "&:hover": {
-                    color: "black",
+                    color: "var(--app-text)",
                     backgroundColor: "transparent",
                 },
             }}

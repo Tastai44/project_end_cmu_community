@@ -36,7 +36,7 @@ export default function ReasonContent(props: IData) {
 
 	return (
 		<Box>
-			<Paper sx={{ backgroundColor: "primary.contrastText", mb: 1 }}>
+			<Paper sx={{ backgroundColor: "var(--app-surface)", mb: 1 }}>
 				{inFoUser.map((user) => (
 					<ListItem key={user.uid}>
 						<ListItemAvatar>

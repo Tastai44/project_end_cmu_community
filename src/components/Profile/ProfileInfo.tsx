@@ -254,12 +254,12 @@ export default function ProfileInfo(props: IData) {
                                     {user.uid == userInfo.uid && (
                                         <IconButton
                                             sx={{
-                                                backgroundColor: "white",
+                                                backgroundColor: "var(--app-paper)",
                                                 height: "10px",
                                                 width: "10px",
                                                 "&:hover": {
-                                                    color: "white",
-                                                    backgroundColor: "black",
+                                                    color: "var(--app-text)",
+                                                    backgroundColor: "var(--app-surface-strong)",
                                                 },
                                             }}
                                         >
@@ -290,11 +290,11 @@ export default function ProfileInfo(props: IData) {
                                 width: "30px",
                                 fontSize: "16px",
                                 alignItems: "center",
-                                backgroundColor: "#8E51E2",
+                                backgroundColor: "var(--app-primary)",
                                 color: "white",
                                 "&:hover": {
-                                    color: "black",
-                                    backgroundColor: "white",
+                                    color: "var(--app-text)",
+                                    backgroundColor: "var(--app-paper)",
                                 },
                             }}
                             startIcon={<BorderColorOutlinedIcon sx={{ width: "16px" }} />}
@@ -308,11 +308,11 @@ export default function ProfileInfo(props: IData) {
                             size="small"
                             sx={{
                                 width: "100px",
-                                backgroundColor: "#8E51E2",
+                                backgroundColor: "var(--app-primary)",
                                 color: "white",
                                 "&:hover": {
-                                    color: "black",
-                                    backgroundColor: "white",
+                                    color: "var(--app-text)",
+                                    backgroundColor: "var(--app-paper)",
                                 },
                             }}
                         >
@@ -324,11 +324,11 @@ export default function ProfileInfo(props: IData) {
                             size="small"
                             sx={{
                                 width: "100px",
-                                backgroundColor: "#8E51E2",
+                                backgroundColor: "var(--app-primary)",
                                 color: "white",
                                 "&:hover": {
-                                    color: "black",
-                                    backgroundColor: "white",
+                                    color: "var(--app-text)",
+                                    backgroundColor: "var(--app-paper)",
                                 },
                             }}
                         >

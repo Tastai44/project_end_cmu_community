@@ -166,7 +166,7 @@ export default function Members(props: IData) {
                 <Divider light />
                 {props.members.map((member, index) => (
                     <Box key={member + index}>
-                        <NavLink to={`/profileBlog/${member}`} style={{ color: "black" }}>
+                        <NavLink to={`/profileBlog/${member}`} style={{ color: "var(--app-text)" }}>
                             <UserCard userId={member} />
                         </NavLink>
                     </Box>

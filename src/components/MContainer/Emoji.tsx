@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import emojiData from "emoji-datasource-facebook";
 import { Box, Paper, Grid, IconButton, Divider } from "@mui/material";
 import CancelIcon from "@mui/icons-material/Cancel";
-import { themeApp } from "../../utils/Theme";
 import { styleBoxEmoji } from "../../utils/styleBox";
 
 interface IHandle {
@@ -44,7 +43,7 @@ export default function Emoji({ handleClose, handleChangeEmoji }: IHandle) {
             >
                 Emoji Feeling
             </Box>
-            <Divider sx={{ background: "#EAEAEA", marginBottom: 3 }} />
+            <Divider sx={{ background: "var(--app-divider)", marginBottom: 3 }} />
             <Grid container rowSpacing={1} columnSpacing={{ xs: 1, sm: 2, md: 3 }}>
                 {emotionEmojis.map((emoji) => (
                     <Grid item xs={4} key={emoji.unified}>
@@ -52,7 +51,7 @@ export default function Emoji({ handleClose, handleChangeEmoji }: IHandle) {
                             sx={{
                                 textAlign: "center",
                                 "&:hover": {
-                                    backgroundColor: themeApp.palette.primary.main,
+                                    backgroundColor: "var(--app-primary)",
                                 },
                             }}
                             onClick={() => handleGetEmoji(emoji.unified)}

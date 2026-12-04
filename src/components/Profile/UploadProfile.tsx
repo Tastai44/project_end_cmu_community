@@ -23,7 +23,7 @@ export default function UploadProfile(props: IData) {
                     <Box>
                         <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
                             <IconButton onClick={props.handleClearImage}>
-                                <CancelIcon sx={{ color: "black" }} />
+                                <CancelIcon sx={{ color: "var(--app-text)" }} />
                             </IconButton>
                         </Box>
                         <Box sx={{ display: "flex", justifyContent: "center" }}>
@@ -42,12 +42,9 @@ export default function UploadProfile(props: IData) {
                 >
                     <Button
                         sx={{
-                            backgroundColor: "grey",
-                            color: "white",
-                            "&:hover": {
-                                color: "black",
-                                backgroundColor: "#E1E1E1",
-                            },
+                            backgroundColor: "var(--app-surface-strong)",
+                            color: "var(--app-text)",
+                            "&:hover": { backgroundColor: "var(--app-divider)" },
                         }}
                         onClick={props.handleClosePre}
                     >
@@ -55,12 +52,9 @@ export default function UploadProfile(props: IData) {
                     </Button>
                     <Button
                         sx={{
-                            backgroundColor: "#8E51E2",
-                            color: "white",
-                            "&:hover": {
-                                color: "black",
-                                backgroundColor: "#E1E1E1",
-                            },
+                            backgroundColor: "primary.main",
+                            color: "#fff",
+                            "&:hover": { backgroundColor: "primary.dark" },
                         }}
                         onClick={props.handleUpload}
                         type="submit"

@@ -9,7 +9,7 @@ export default function EachTopic({ hashTag }: IData) {
 	return (
 		<div>
 			<nav aria-label="main mailbox folders">
-				<List sx={{ color: "black" }}>
+				<List sx={{ color: "var(--app-text)" }}>
 					<ListItem disablePadding>
 						<ListItemButton>
 							<ListItemIcon>

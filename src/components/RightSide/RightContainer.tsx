@@ -121,19 +121,19 @@ export default function RightContainer() {
                         <SearchBar
                             searchValue={searchValue}
                             handleSearch={handleSearch}
-                            backgroupColor={'#F1F1F1'}
+                            backgroupColor={'var(--app-surface)'}
                         />
                     </Box>
-                    <Divider style={{ background: "#EAEAEA", marginBottom: 5 }} />
+                    <Divider style={{ background: "var(--app-divider)", marginBottom: 5 }} />
                     <Box sx={{ display: "flex", justifyContent: "space-between", p: 1 }}>
                         <Button
                             onClick={() => handleIsActive(true)}
                             sx={{
                                 fontSize: "16px",
-                                color: isActive ? "white" : "black",
+                                color: isActive ? "white" : "var(--app-text)",
                                 backgroundColor: isActive ? "primary.main" : "",
                                 cursor: "pointer",
-                                "&:hover": { color: isActive ? "black" : "black" },
+                                "&:hover": { color: isActive ? "var(--app-text)" : "var(--app-text)" },
                                 borderRadius: "10px"
                             }}
                             size="small"
@@ -145,10 +145,10 @@ export default function RightContainer() {
                             sx={{
                                 p: 1,
                                 fontSize: "16px",
-                                color: isActive ? "black" : "white",
+                                color: isActive ? "var(--app-text)" : "white",
                                 backgroundColor: isActive ? "" : "primary.main",
                                 cursor: "pointer",
-                                "&:hover": { color: isActive ? "black" : "black" },
+                                "&:hover": { color: isActive ? "var(--app-text)" : "var(--app-text)" },
                                 borderRadius: "10px"
                             }}
                             size="small"
@@ -156,7 +156,7 @@ export default function RightContainer() {
                             General
                         </Button>
                     </Box>
-                    <Divider style={{ background: "#EAEAEA", marginBottom: 5 }} />
+                    <Divider style={{ background: "var(--app-divider)", marginBottom: 5 }} />
                     {isActive ? (
                         <Box>
                             {inFoUser.some((user) => user.friendList?.length !== 0) ? (
@@ -233,14 +233,14 @@ export default function RightContainer() {
                         <SearchBar
                             searchValue={searchGroupValue}
                             handleSearch={handleGroupSearch}
-                            backgroupColor={'#F1F1F1'}
+                            backgroupColor={'var(--app-surface)'}
                         />
                     </Box>
                     <div style={{ display: "flex", justifyContent: "space-around" }}>
-                        {/* <Button sx={{ color: "black" }}>Active</Button>
-						<Button sx={{ color: "black" }}>General</Button> */}
+                        {/* <Button sx={{ color: "var(--app-text)" }}>Active</Button>
+						<Button sx={{ color: "var(--app-text)" }}>General</Button> */}
                     </div>
-                    <Divider style={{ background: "#EAEAEA", marginBottom: 10 }} />
+                    <Divider style={{ background: "var(--app-divider)", marginBottom: 10 }} />
                     <Box>
                         {groupData.some(
                             (group) =>

@@ -70,14 +70,14 @@ export default function PostForm({
                                 width: "99%", '& fieldset': {
                                     borderRadius: '20px',
                                 },
-                                color: "black"
+                                color: "var(--app-text)"
                             }}>
                             What is in your mind?
                         </Button>
                     </Box>
                 </Box>
             ))}
-            <Divider style={{ background: "#EAEAEA", marginBottom: 10 }} />
+            <Divider style={{ background: "var(--app-divider)", marginBottom: 10 }} />
             <Box
                 sx={{
                     display: "flex",
@@ -91,7 +91,7 @@ export default function PostForm({
                         display: "flex",
                         alignItems: "center",
                         gap: "5px",
-                        color: "grey",
+                        color: "var(--app-text-secondary)",
                     }}
                 >
                     <InsertPhotoIcon sx={{ color: "green" }} /> Photo
@@ -102,7 +102,7 @@ export default function PostForm({
                         display: "flex",
                         alignItems: "center",
                         gap: "5px",
-                        color: "grey",
+                        color: "var(--app-text-secondary)",
                     }}
                 >
                     <LocationOnIcon color="error" /> Location
@@ -113,7 +113,7 @@ export default function PostForm({
                         display: "flex",
                         alignItems: "center",
                         gap: "5px",
-                        color: "grey",
+                        color: "var(--app-text-secondary)",
                     }}
                 >
                     <EmojiEmotionsIcon sx={{ color: "#FCE205" }} /> Feeling

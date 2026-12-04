@@ -173,12 +173,12 @@ export default function ProCoverImage() {
                             <Button
                                 onClick={handleUploadClick}
                                 sx={{
-                                    backgroundColor: "white",
-                                    color: "black",
+                                    backgroundColor: "var(--app-paper)",
+                                    color: "var(--app-text)",
                                     borderRadius: "5px",
                                     "&:hover": {
-                                        color: "white",
-                                        backgroundColor: "black",
+                                        color: "var(--app-text)",
+                                        backgroundColor: "var(--app-surface-strong)",
                                         border: "0px"
                                     },
                                 }}

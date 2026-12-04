@@ -31,8 +31,8 @@ export default function PageIcons(props: IData) {
                         sx={{
                             fontSize: "30px",
                             "&:hover": {
-                                backgroundColor: "#e8e8e8",
-                                color: "#8E51E2",
+                                backgroundColor: "var(--app-surface-hover)",
+                                color: "var(--app-primary)",
                             },
                             borderRadius: "10px",
                             padding: "10px",
@@ -55,8 +55,8 @@ export default function PageIcons(props: IData) {
                         sx={{
                             fontSize: "30px",
                             "&:hover": {
-                                backgroundColor: "#e8e8e8",
-                                color: "#8E51E2",
+                                backgroundColor: "var(--app-surface-hover)",
+                                color: "var(--app-primary)",
                             },
                             borderRadius: "10px",
                             padding: "10px",
@@ -79,8 +79,8 @@ export default function PageIcons(props: IData) {
                         sx={{
                             fontSize: "30px",
                             "&:hover": {
-                                backgroundColor: "#e8e8e8",
-                                color: "#8E51E2",
+                                backgroundColor: "var(--app-surface-hover)",
+                                color: "var(--app-primary)",
                             },
                             borderRadius: "10px",
                             padding: "10px",
@@ -103,8 +103,8 @@ export default function PageIcons(props: IData) {
                         sx={{
                             fontSize: "30px",
                             "&:hover": {
-                                backgroundColor: "#e8e8e8",
-                                color: "#8E51E2",
+                                backgroundColor: "var(--app-surface-hover)",
+                                color: "var(--app-primary)",
                             },
                             borderRadius: "10px",
                             padding: "10px",
@@ -127,8 +127,8 @@ export default function PageIcons(props: IData) {
                         sx={{
                             fontSize: "30px",
                             "&:hover": {
-                                backgroundColor: "#e8e8e8",
-                                color: "#8E51E2",
+                                backgroundColor: "var(--app-surface-hover)",
+                                color: "var(--app-primary)",
                             },
                             borderRadius: "10px",
                             padding: "10px",
@@ -151,8 +151,8 @@ export default function PageIcons(props: IData) {
                         sx={{
                             fontSize: "30px",
                             "&:hover": {
-                                backgroundColor: "#e8e8e8",
-                                color: "#8E51E2",
+                                backgroundColor: "var(--app-surface-hover)",
+                                color: "var(--app-primary)",
                             },
                             borderRadius: "10px",
                             padding: "10px",
@@ -176,8 +176,8 @@ export default function PageIcons(props: IData) {
                             sx={{
                                 fontSize: "30px",
                                 "&:hover": {
-                                    backgroundColor: "#e8e8e8",
-                                    color: "#8E51E2",
+                                    backgroundColor: "var(--app-surface-hover)",
+                                    color: "var(--app-primary)",
                                 },
                                 borderRadius: "10px",
                                 padding: "10px",

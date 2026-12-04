@@ -74,7 +74,7 @@ export default function MessageBody(props: IData) {
                                             sx={{
                                                 display: "flex",
                                                 flexDirection: "column",
-                                                color: "grey",
+                                                color: "var(--app-text-secondary)",
                                             }}
                                         >
                                             {chat.senderId !== userInfo.uid && (
@@ -112,7 +112,7 @@ export default function MessageBody(props: IData) {
                                             sx={{
                                                 display: "flex",
                                                 flexDirection: "column",
-                                                color: "grey",
+                                                color: "var(--app-text-secondary)",
                                             }}
                                         >
                                             {chat.senderId !== userInfo.uid && (
@@ -144,7 +144,7 @@ export default function MessageBody(props: IData) {
                                         sx={{
                                             display: "flex",
                                             flexDirection: "column",
-                                            color: "grey",
+                                            color: "var(--app-text-secondary)",
                                         }}
                                     >
                                         <Box sx={{ display: "flex", mb: -1.5 }}>
@@ -160,7 +160,7 @@ export default function MessageBody(props: IData) {
                                         </Box>
                                         <Box
                                             sx={{
-                                                color: "black",
+                                                color: "var(--app-text)",
                                                 display: "flex",
                                                 justifyContent:
                                                     chat.senderId === userInfo.uid ? "end" : "start",

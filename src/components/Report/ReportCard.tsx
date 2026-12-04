@@ -58,7 +58,7 @@ export default function ReportCard(props: IFunction & IData) {
 			<Box sx={{ display: "flex", mb: 1 }}>
 				<Box
 					id="modal-modal-title"
-					sx={{ fontSize: "25px", fontWeight: "500", color: "black" }}
+					sx={{ fontSize: "25px", fontWeight: "500", color: "var(--app-text)" }}
 				>
 					Report
 				</Box>
@@ -79,12 +79,9 @@ export default function ReportCard(props: IFunction & IData) {
 			>
 				<Button
 					sx={{
-						backgroundColor: "grey",
-						color: "white",
-						"&:hover": {
-							color: "black",
-							backgroundColor: "#E1E1E1",
-						},
+						backgroundColor: "var(--app-surface-strong)",
+						color: "var(--app-text)",
+						"&:hover": { backgroundColor: "var(--app-divider)" },
 					}}
 					onClick={props.handleCloseReport}
 				>
@@ -92,12 +89,9 @@ export default function ReportCard(props: IFunction & IData) {
 				</Button>
 				<Button
 					sx={{
-						backgroundColor: "#8E51E2",
-						color: "white",
-						"&:hover": {
-							color: "black",
-							backgroundColor: "#E1E1E1",
-						},
+						backgroundColor: "primary.main",
+						color: "#fff",
+						"&:hover": { backgroundColor: "primary.dark" },
 					}}
 					onClick={submitPostReport}
 				>

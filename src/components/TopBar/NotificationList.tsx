@@ -142,7 +142,7 @@ export default function NotificationList(props: IData) {
                             ml: -0.5,
                             mr: 1,
                         },
-                        background: "#f3ebff",
+                        background: "var(--app-primary-soft)",
                         color: "white",
                         "&:before": {
                             content: '""',
@@ -166,19 +166,19 @@ export default function NotificationList(props: IData) {
                         fontSize: "20px",
                         padding: "5px",
                         fontWeight: "bold",
-                        color: "black",
+                        color: "var(--app-text)",
                         margin: 2,
                         width: "300px",
                         borderRadius: "10px",
                         "&:hover": {
-                            color: "black",
+                            color: "var(--app-text)",
                             backgroundColor: "transparent",
                         },
                     }}
                 >
                     Notifications
                 </MenuItem>
-                <Divider style={{ background: "white" }} />
+                <Divider style={{ background: "var(--app-divider)" }} />
                 {props.notifications.length !== 0 && (
                     props.notifications.filter((item) => item.status !== "Private" && item.actionBy != userInfo.uid)
                         .map((noti) => (
@@ -189,9 +189,9 @@ export default function NotificationList(props: IData) {
                                 sx={{
                                     cursor: "pointer",
                                     mb: 0.5,
-                                    backgroundColor: noti.isRead ? "" : "#e0e0e0",
+                                    backgroundColor: noti.isRead ? "" : "var(--app-primary-soft)",
                                     "&:hover": {
-                                        backgroundColor: "primary.contrastText",
+                                        backgroundColor: "var(--app-surface)",
                                     },
                                 }}
                             >
@@ -215,7 +215,7 @@ export default function NotificationList(props: IData) {
                                                     }}
                                                     component="span"
                                                     variant="body2"
-                                                    color="black"
+                                                    color="text.primary"
                                                     fontWeight="bold"
                                                 >
                                                     {`${user.firstName} ${user.lastName}`}
@@ -229,11 +229,11 @@ export default function NotificationList(props: IData) {
                                                 sx={{ display: "inline", fontSize: "16px" }}
                                                 component="span"
                                                 variant="body2"
-                                                color="black"
+                                                color="text.primary"
                                             >
                                                 {noti.actionTo != "" ? (
                                                     inFoUser.filter((item) => item.uid == noti.actionTo).map((user, index) => (
-                                                        <Box key={index} sx={{ color: "black" }}>
+                                                        <Box key={index} sx={{ color: "var(--app-text)" }}>
                                                             {noti.actionMessage.substring(0, 30)}... <br />
                                                             to{" "}
                                                             <b>
@@ -245,7 +245,7 @@ export default function NotificationList(props: IData) {
                                                     noti.actionMessage.substring(0, 30) + "..."
                                                 )}
                                                 <br />
-                                                <Typography color="grey" fontSize={14}>
+                                                <Typography color="text.secondary" fontSize={14}>
                                                     {noti.dateCreated}
                                                 </Typography>
                                             </Typography>

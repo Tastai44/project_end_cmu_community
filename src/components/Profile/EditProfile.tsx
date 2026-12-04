@@ -116,12 +116,12 @@ export default function BasicModal(props: Ihandle & IData) {
     };
 
     return (
-        <div style={{ color: "black" }}>
+        <div style={{ color: "var(--app-text)" }}>
             <Box sx={styleEditProfile}>
                 <Typography id="modal-modal-title" variant="h5">
                     Edit Profile
                 </Typography>
-                <Divider sx={{ background: "grey" }} />
+                <Divider sx={{ background: "var(--app-divider)" }} />
                 <Box sx={{ mt: 1 }}>
                     <Box sx={{ display: "flex", gap: 1 }}>
                         <TextField
@@ -233,12 +233,9 @@ export default function BasicModal(props: Ihandle & IData) {
                 >
                     <Button
                         sx={{
-                            backgroundColor: "grey",
-                            color: "white",
-                            "&:hover": {
-                                color: "black",
-                                backgroundColor: "#E1E1E1",
-                            },
+                            backgroundColor: "var(--app-surface-strong)",
+                            color: "var(--app-text)",
+                            "&:hover": { backgroundColor: "var(--app-divider)" },
                         }}
                         onClick={props.closeEdit}
                     >
@@ -246,12 +243,9 @@ export default function BasicModal(props: Ihandle & IData) {
                     </Button>
                     <Button
                         sx={{
-                            backgroundColor: "#8E51E2",
-                            color: "white",
-                            "&:hover": {
-                                color: "black",
-                                backgroundColor: "#E1E1E1",
-                            },
+                            backgroundColor: "primary.main",
+                            color: "#fff",
+                            "&:hover": { backgroundColor: "primary.dark" },
                         }}
                         onClick={handleEditProfile}
                         type="submit"

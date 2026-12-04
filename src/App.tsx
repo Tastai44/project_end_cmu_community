@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { Routes, Route } from "react-router-dom";
-import "./App.css";
 import Navigation from "./components/Navigation";
 import HomeFeed from "./pages/HomeFeed";
 import Members from "./pages/Members";
@@ -74,7 +73,7 @@ function App() {
 					sx={{
 						color: "white",
 						backgroundColor: "primary.main",
-						"&:hover": { backgroundColor: "grey" },
+						"&:hover": { backgroundColor: "var(--app-surface-strong)" },
 					}}
 				>
 					<ArrowCircleUpIcon />

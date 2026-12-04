@@ -23,7 +23,7 @@ export default function InterestedContainer({ interestedPeople }: IData) {
             </Box>
             <Divider light />
             {interestedPeople.map((item) => (
-                <NavLink key={item.interestBy} to={`/profileBlog/${item.interestBy}`} style={{ color: "black" }}>
+                <NavLink key={item.interestBy} to={`/profileBlog/${item.interestBy}`} style={{ color: "var(--app-text)" }}>
                     <UserCard key={item.interestBy} userId={item.interestBy} />
                 </NavLink>
             ))}

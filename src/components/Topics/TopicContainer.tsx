@@ -181,7 +181,7 @@ export default function TopicContainer() {
 					</Paper>
 				</Box>
 			</Modal>
-			<Box sx={{ width: "100%", bgcolor: "background.paper", color: "black" }}>
+			<Box sx={{ width: "100%", bgcolor: "background.paper", color: "var(--app-text)" }}>
 				<Box
 					sx={{
 						display: "flex",
@@ -202,11 +202,11 @@ export default function TopicContainer() {
 							variant="outlined"
 							startIcon={<SearchIcon />}
 							sx={{
-								border: "1px solid #CCCCCC",
+								border: "1px solid var(--app-divider)",
 								width: "200px",
-								color: "black",
+								color: "var(--app-text)",
 								"&:hover": {
-									backgroundColor: "primary.contrastText"
+									backgroundColor: "var(--app-surface)"
 								}
 							}}
 							onClick={handleOpenSearch}
@@ -239,7 +239,7 @@ export default function TopicContainer() {
 						</FormControl>
 					</Box>
 				</Box>
-				<Divider style={{ background: "#EAEAEA", marginBottom: 10 }} />
+				<Divider style={{ background: "var(--app-divider)", marginBottom: 10 }} />
 				{dataPost
 					.filter(
 						(item) =>

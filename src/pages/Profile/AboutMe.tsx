@@ -28,7 +28,7 @@ export default function AboutMe() {
 					direction="row"
 					divider={<Divider orientation="vertical" flexItem />}
 					sx={{
-						backgroundColor: "white",
+						backgroundColor: "var(--app-paper)",
 						display: "flex",
 						justifyContent: "center",
 						borderRadius: "10px"

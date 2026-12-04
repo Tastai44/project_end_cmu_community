@@ -22,7 +22,7 @@ import Loading from "../components/Loading";
 import { useAuth } from "../auth/AuthContext";
 
 const Item = styled(Paper)(({ theme }) => ({
-	backgroundColor: theme.palette.mode === "dark" ? "#1A2027" : "#fff",
+	backgroundColor: theme.palette.background.paper,
 	...theme.typography.body2,
 	padding: theme.spacing(1),
 	textAlign: "center",
@@ -192,8 +192,8 @@ export default function Login() {
 										backgroundColor: "primary.main",
 										color: "white",
 										"&:hover": {
-											background: "primary.contrastText",
-											color: "black",
+											background: "var(--app-surface)",
+											color: "var(--app-text)",
 										},
 									}}
 								>

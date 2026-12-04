@@ -177,7 +177,7 @@ export default function EditGroup(props: IData & Ihandle) {
 	};
 
 	return (
-		<div style={{ color: "black" }}>
+		<div style={{ color: "var(--app-text)" }}>
 			<Loading
 				openLoading={openLoading}
 			/>
@@ -185,7 +185,7 @@ export default function EditGroup(props: IData & Ihandle) {
 				<Typography id="modal-modal-title" variant="h5">
 					Edit the group
 				</Typography>
-				<Divider sx={{ background: "grey" }} />
+				<Divider sx={{ background: "var(--app-divider)" }} />
 				<Box sx={{ mt: 1 }}>
 					<TextField
 						sx={{ width: "100%" }}
@@ -259,8 +259,8 @@ export default function EditGroup(props: IData & Ihandle) {
 
 						<Box sx={{
 							p: 1, display: "flex", justifyContent: "center", textAlign: "center",
-							cursor: "pointer", "&:hover": { backgroundColor: "#CCCCCC" },
-							border: "1px solid #C5C5C5", borderRadius: "5px"
+							cursor: "pointer", "&:hover": { backgroundColor: "var(--app-surface)" },
+							border: "1px solid var(--app-divider)", borderRadius: "5px"
 						}}>
 							<Box sx={{ flexDirection: "column" }}>
 								<Box>
@@ -279,12 +279,9 @@ export default function EditGroup(props: IData & Ihandle) {
 				>
 					<Button
 						sx={{
-							backgroundColor: "grey",
-							color: "white",
-							"&:hover": {
-								color: "black",
-								backgroundColor: "#E1E1E1",
-							},
+							backgroundColor: "var(--app-surface-strong)",
+							color: "var(--app-text)",
+							"&:hover": { backgroundColor: "var(--app-divider)" },
 						}}
 						onClick={props.closeEdit}
 					>
@@ -292,12 +289,9 @@ export default function EditGroup(props: IData & Ihandle) {
 					</Button>
 					<Button
 						sx={{
-							backgroundColor: "#8E51E2",
-							color: "white",
-							"&:hover": {
-								color: "black",
-								backgroundColor: "#E1E1E1",
-							},
+							backgroundColor: "primary.main",
+							color: "#fff",
+							"&:hover": { backgroundColor: "primary.dark" },
 						}}
 						onClick={handleEditGroup}
 						type="submit"

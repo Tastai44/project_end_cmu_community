@@ -34,7 +34,7 @@ export default function UserMenu(props: IData) {
                         ml: -0.5,
                         mr: 1,
                     },
-                    background: "#B885FF",
+                    background: "var(--app-primary-soft)",
                     "&:before": {
                         content: '""',
                         display: "block",
@@ -58,15 +58,15 @@ export default function UserMenu(props: IData) {
                         key={m.uid}
                         onClick={props.handleMenuClose}
                         sx={{
-                            color: "black",
+                            color: "var(--app-text)",
                             padding: "10px",
                             gap: "10px",
                             margin: 1,
-                            backgroundColor: "white",
+                            backgroundColor: "var(--app-paper)",
                             borderRadius: "10px",
                             "&:hover": {
                                 color: "white",
-                                backgroundColor: "grey",
+                                backgroundColor: "var(--app-surface-strong)",
                             },
                         }}
                     >
@@ -75,7 +75,7 @@ export default function UserMenu(props: IData) {
                     </MenuItem>
                 ))}
             </NavLink>
-            <Divider style={{ background: "white" }} />
+            <Divider style={{ background: "var(--app-divider)" }} />
             <MenuItem onClick={props.handleLogout} sx={{ padding: "20px", color: "white" }}>
                 <ListItemIcon>
                     <Logout fontSize="small" style={{ color: "white" }} />

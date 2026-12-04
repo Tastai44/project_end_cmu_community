@@ -48,7 +48,7 @@ export default function MessageNoti(props: IData) {
                             ml: -0.5,
                             mr: 1,
                         },
-                        background: "#f3ebff",
+                        background: "var(--app-primary-soft)",
                         color: "white",
                         "&:before": {
                             content: '""',
@@ -68,7 +68,7 @@ export default function MessageNoti(props: IData) {
                 anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
             >
                 <TitleMessage />
-                <Divider style={{ background: "white" }} />
+                <Divider style={{ background: "var(--app-divider)" }} />
                 {combinedNotifications.filter((item) => item.senderId !== props.owner).map((noti) => {
                     if ("groupId" in noti) {
                         return (

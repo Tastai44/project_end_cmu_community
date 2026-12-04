@@ -49,7 +49,7 @@ import { createNoti } from "../Functions/NotificationFunction";
 import { api } from "../../data";
 
 export const Item = styled(Paper)(({ theme }) => ({
-    backgroundColor: theme.palette.mode === "dark" ? "#1A2027" : "#fff",
+    backgroundColor: theme.palette.background.paper,
     ...theme.typography.body2,
     padding: theme.spacing(1),
     textAlign: "center",
@@ -282,13 +282,13 @@ export default function MContainer(props: Idata) {
                                                 <b>
                                                     <NavLink
                                                         to={`/profileBlog/${u.uid}`}
-                                                        style={{ color: "black", fontWeight: "bold" }}
+                                                        style={{ color: "var(--app-text)", fontWeight: "bold" }}
                                                     >
                                                         {`${u.firstName} ${u.lastName}`}
                                                     </NavLink>
                                                     <NavLink
                                                         to={`/groupDetail/${props.groupId}`}
-                                                        style={{ color: themeApp.palette.primary.main }}
+                                                        style={{ color: "var(--app-primary)" }}
                                                     >
                                                         {props.groupName ? ` (${props.groupName}) ` : ""}
                                                     </NavLink>
@@ -485,7 +485,7 @@ export default function MContainer(props: Idata) {
                                         ))}
                                     </ImageList>
                                 )}
-                                <Divider style={{ background: "#EAEAEA" }} />
+                                <Divider style={{ background: "var(--app-divider)" }} />
                                 <CardActions
                                     disableSpacing
                                     sx={{ display: "flex", justifyContent: "space-evenly" }}
@@ -493,7 +493,7 @@ export default function MContainer(props: Idata) {
                                     <Button
                                         aria-label="add to favorites"
                                         sx={{
-                                            color: isLike ? "purple" : !isLike ? "black" : "black",
+                                            color: isLike ? "var(--app-primary)" : !isLike ? "var(--app-text)" : "var(--app-text)",
                                         }}
                                         onClick={
                                             isLike
@@ -507,44 +507,44 @@ export default function MContainer(props: Idata) {
                                     <Button
                                         onClick={handletOpenPost}
                                         aria-label="add to favorites"
-                                        sx={{ color: "black" }}
+                                        sx={{ color: "var(--app-text)" }}
                                     >
                                         <CommentIcon sx={{ marginRight: 1 }} /> Comment
                                     </Button>
                                     <Button
                                         onClick={handleOpenShare}
-                                        sx={{ color: "black" }}
+                                        sx={{ color: "var(--app-text)" }}
                                         aria-label="share"
                                     >
                                         <ScreenShareIcon sx={{ marginRight: 1 }} /> Share
                                     </Button>
                                 </CardActions>
-                                <Divider style={{ background: "#EAEAEA", marginBottom: 10 }} />
+                                <Divider style={{ background: "var(--app-divider)", marginBottom: 10 }} />
 
                                 <CardActions
                                     disableSpacing
                                     sx={{ display: "flex", justifyContent: "space-between" }}
                                 >
-                                    <Button aria-label="add to favorites" sx={{ color: "grey" }}>
+                                    <Button aria-label="add to favorites" sx={{ color: "var(--app-text-secondary)" }}>
                                         {props.likeNumber} Likes
                                     </Button>
                                     <Box>
                                         <Button
                                             onClick={handletOpenPost}
                                             aria-label="add to favorites"
-                                            sx={{ color: "grey" }}
+                                            sx={{ color: "var(--app-text-secondary)" }}
                                         >
                                             {props.commentNumber} Comments
                                         </Button>
                                         <Button
                                             aria-label="add to favorites"
-                                            sx={{ color: "grey" }}
+                                            sx={{ color: "var(--app-text-secondary)" }}
                                         >
                                             {props.shareUsers.length} Shares
                                         </Button>
                                     </Box>
                                 </CardActions>
-                                <Divider style={{ background: "#EAEAEA", marginBottom: 10 }} />
+                                <Divider style={{ background: "var(--app-divider)", marginBottom: 10 }} />
                                 {props.userInfo.map((user) => (
                                     <Box
                                         key={user.uid}
@@ -579,8 +579,8 @@ export default function MContainer(props: Idata) {
                                                     width: "99%", '& fieldset': {
                                                         borderRadius: '20px',
                                                     },
-                                                    border: "1px solid black",
-                                                    color: "black"
+                                                    border: "1px solid var(--app-divider)",
+                                                    color: "var(--app-text)"
                                                 }}>
                                                 Comment something...
                                             </Button>

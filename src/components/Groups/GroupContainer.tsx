@@ -43,7 +43,7 @@ export default function GroupContainer({
 	};
 
 	return (
-		<Box sx={{ width: "100%", bgcolor: "background.paper", color: "black" }}>
+		<Box sx={{ width: "100%", bgcolor: "background.paper", color: "var(--app-text)" }}>
 			<SearchContent
 				openSearchBar={openSearch}
 				handleCloseSearchBar={handleCloseSearch}
@@ -68,11 +68,11 @@ export default function GroupContainer({
 						variant="outlined"
 						startIcon={<SearchIcon />}
 						sx={{
-							border: "1px solid #CCCCCC",
+							border: "1px solid var(--app-divider)",
 							width: "100px",
-							color: "black",
+							color: "var(--app-text)",
 							"&:hover": {
-								backgroundColor: "primary.contrastText"
+								backgroundColor: "var(--app-surface)"
 							}
 						}}
 						onClick={handleOpenSearch}
@@ -83,8 +83,8 @@ export default function GroupContainer({
 						size="small"
 						sx={{
 							fontSize: "16px",
-							"&:hover": { backgroundColor: "#e8e8e8", color: "black" },
-							backgroundColor: "#A020F0",
+							"&:hover": { backgroundColor: "var(--app-surface-hover)", color: "var(--app-text)" },
+							backgroundColor: "var(--app-primary)",
 							color: "#fff",
 						}}
 						onClick={openAddGroup}
@@ -93,7 +93,7 @@ export default function GroupContainer({
 					</Button>
 				</Box>
 			</Box>
-			<Divider style={{ background: "#EAEAEA", marginBottom: 10 }} />
+			<Divider style={{ background: "var(--app-divider)", marginBottom: 10 }} />
 			{groupData
 				.filter(
 					(item) =>

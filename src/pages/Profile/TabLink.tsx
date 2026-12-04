@@ -8,11 +8,11 @@ interface IData {
 export default function TabLink(props: IData) {
     return (
         <Box sx={{ borderBottom: 2, borderColor: 'divider', mb: 2, display: { xs: "block", lg: "none" } }}>
-            <Box sx={{ display: "flex", fontSize: "18px", gap: 5, ml: 1, color: "black", fontFamily: "-moz-initial" }}>
+            <Box sx={{ display: "flex", fontSize: "18px", gap: 5, ml: 1, color: "var(--app-text)", fontFamily: "-moz-initial" }}>
                 <NavLink to={`/profileBlog/${props.userId}`}
                     style={({ isActive, isPending }) => {
                         return {
-                            color: !isActive ? "black" : "#8E51E2",
+                            color: !isActive ? "var(--app-text)" : "var(--app-primary)",
                             fontWeight: isPending ? "bold" : "",
                             borderBlockEnd: isActive ? "2px solid #8E51E2" : "",
                         };
@@ -23,7 +23,7 @@ export default function TabLink(props: IData) {
                 <NavLink to={`/aboutMe/${props.userId}`}
                     style={({ isActive, isPending }) => {
                         return {
-                            color: !isActive ? "black" : "#8E51E2",
+                            color: !isActive ? "var(--app-text)" : "var(--app-primary)",
                             fontWeight: isPending ? "bold" : "",
                             borderBlockEnd: isActive ? "2px solid #8E51E2" : "",
                         };
@@ -34,7 +34,7 @@ export default function TabLink(props: IData) {
                 <NavLink to={`/friends/${props.userId}`}
                     style={({ isActive, isPending }) => {
                         return {
-                            color: !isActive ? "black" : "#8E51E2",
+                            color: !isActive ? "var(--app-text)" : "var(--app-primary)",
                             fontWeight: isPending ? "bold" : "",
                             borderBlockEnd: isActive ? "2px solid #8E51E2" : "",
                         };
@@ -45,7 +45,7 @@ export default function TabLink(props: IData) {
                 <NavLink to={`/collections/${props.userId}`}
                     style={({ isActive, isPending }) => {
                         return {
-                            color: !isActive ? "black" : "#8E51E2",
+                            color: !isActive ? "var(--app-text)" : "var(--app-primary)",
                             fontWeight: isPending ? "bold" : "",
                             borderBlockEnd: isActive ? "2px solid #8E51E2" : "",
                         };

@@ -181,11 +181,11 @@ export default function CommentContent(props: IData) {
 									size="small"
 									variant="contained"
 									sx={{
-										backgroundColor: "primary.contrastText",
-										color: "black",
+										backgroundColor: "var(--app-surface)",
+										color: "var(--app-text)",
 										"&:hover": {
-											color: "black",
-											backgroundColor: "#E1E1E1",
+											color: "var(--app-text)",
+											backgroundColor: "var(--app-surface)",
 										},
 										maxHeight: "40px",
 									}}
@@ -199,11 +199,8 @@ export default function CommentContent(props: IData) {
 									onClick={editComment}
 									sx={{
 										backgroundColor: "primary.main",
-										color: "white",
-										"&:hover": {
-											color: "black",
-											backgroundColor: "#E1E1E1",
-										},
+										color: "#fff",
+										"&:hover": { backgroundColor: "primary.dark" },
 										maxHeight: "40px",
 									}}
 									type="submit"
@@ -215,7 +212,7 @@ export default function CommentContent(props: IData) {
 					</Paper>
 				</Box>
 			</Modal>
-			<Paper sx={{ backgroundColor: "primary.contrastText", mb: 1, borderRadius: "10px" }}>
+			<Paper sx={{ backgroundColor: "var(--app-surface)", mb: 1, borderRadius: "10px" }}>
 				{inFoUser.map((user) => (
 					<ListItem key={user.uid}>
 						<ListItemAvatar>

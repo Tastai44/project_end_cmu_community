@@ -264,7 +264,7 @@ export default function ShareCard(props: IData & IFunction) {
             <Box sx={styleTable}>
                 <Box
                     sx={{
-                        color: "black",
+                        color: "var(--app-text)",
                         display: "flex",
                         justifyContent: "space-between",
                         alignItems: "center",
@@ -275,7 +275,7 @@ export default function ShareCard(props: IData & IFunction) {
                         id="modal-modal-title"
                         variant="h5"
                         sx={{
-                            color: "black", [themeApp.breakpoints.down("md")]: {
+                            color: "var(--app-text)", [themeApp.breakpoints.down("md")]: {
                                 fontSize: "16px"
                             },
                         }}
@@ -355,16 +355,16 @@ export default function ShareCard(props: IData & IFunction) {
                             <SearchBar
                                 searchValue={searchValue}
                                 handleSearch={handleSearch}
-                                backgroupColor={'#F1F1F1'}
+                                backgroupColor={'var(--app-surface)'}
                             />
                         </Box>
 
                     </Box>
                 </Box>
-                <Divider sx={{ background: "grey", mb: 1 }} />
+                <Divider sx={{ background: "var(--app-divider)", mb: 1 }} />
 
                 {status === "Public" || status === "Private" ? (
-                    <Typography sx={{ color: "black" }}>
+                    <Typography sx={{ color: "var(--app-text)" }}>
                         {status == "Private" ? `This content will present only on your feed` : `This content will present on public feed`}
                     </Typography>
                 ) : status === "Friend" ? (
@@ -428,12 +428,9 @@ export default function ShareCard(props: IData & IFunction) {
                 >
                     <Button
                         sx={{
-                            backgroundColor: "grey",
-                            color: "white",
-                            "&:hover": {
-                                color: "black",
-                                backgroundColor: "#E1E1E1",
-                            },
+                            backgroundColor: "var(--app-surface-strong)",
+                            color: "var(--app-text)",
+                            "&:hover": { backgroundColor: "var(--app-divider)" },
                         }}
                         onClick={props.handleCloseShare}
                     >
@@ -444,12 +441,9 @@ export default function ShareCard(props: IData & IFunction) {
                             props.postId ? () => handleShare() : () => handleShareEvent()
                         }
                         sx={{
-                            backgroundColor: "#8E51E2",
-                            color: "white",
-                            "&:hover": {
-                                color: "black",
-                                backgroundColor: "#E1E1E1",
-                            },
+                            backgroundColor: "primary.main",
+                            color: "#fff",
+                            "&:hover": { backgroundColor: "primary.dark" },
                         }}
                     >
                         Share

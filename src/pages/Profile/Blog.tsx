@@ -86,7 +86,7 @@ export default function Blog() {
 				userId={userId ?? ""}
 			/>
 			<Box sx={{ margin: 1, display: { xs: "block", lg: "none" } }}>
-				<FormControl fullWidth sx={{ backgroundColor: "white", mb: 1, borderRadius: "10px" }}>
+				<FormControl fullWidth sx={{ backgroundColor: "var(--app-paper)", mb: 1, borderRadius: "10px" }}>
 					<InputLabel id="demo-simple-select-label">
 						Content type
 					</InputLabel>
@@ -103,7 +103,7 @@ export default function Blog() {
 					</Select>
 				</FormControl>
 				{userInfo.uid == userId && (
-					<Box sx={{ backgroundColor: "white", p: 1 }}>
+					<Box sx={{ backgroundColor: "var(--app-paper)", p: 1 }}>
 						<PostForm inFoUser={inFoUser} />
 					</Box>
 				)}
@@ -114,7 +114,7 @@ export default function Blog() {
 					<Grid container spacing={2}>
 						<Grid item lg={9} md={12} sm={12}>
 							{userInfo.uid == userId && (
-								<Item sx={{ backgroundColor: "#fff", borderRadius: "10px", margin: 1, display: { xs: "none", lg: "block" } }}>
+								<Item sx={{ backgroundColor: "var(--app-paper)", borderRadius: "10px", margin: 1, display: { xs: "none", lg: "block" } }}>
 									<PostForm inFoUser={inFoUser} />
 								</Item>
 							)}
@@ -382,7 +382,7 @@ export default function Blog() {
 
 						<Grid item xs={3} sx={{ display: { xs: "none", lg: "block" } }}>
 							<Item>
-								<FormControl fullWidth sx={{ mb: 1, backgroundColor: "white", borderRadius: "10px" }}>
+								<FormControl fullWidth sx={{ mb: 1, backgroundColor: "var(--app-paper)", borderRadius: "10px" }}>
 									<InputLabel id="demo-simple-select-label">
 										Content type
 									</InputLabel>
@@ -413,7 +413,7 @@ export default function Blog() {
 										sx={{
 											textAlign: "left",
 											padding: "10px",
-											color: "#727272",
+											color: "var(--app-text-secondary)",
 										}}
 									>
 										{m.aboutMe}

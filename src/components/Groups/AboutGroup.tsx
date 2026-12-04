@@ -22,7 +22,7 @@ export default function AboutGroup({ details }: IData) {
 					sx={{
 						textAlign: "left",
 						padding: "10px",
-						color: "#727272",
+						color: "var(--app-text-secondary)",
 					}}
 				>
 					{details}

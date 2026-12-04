@@ -22,7 +22,7 @@ import { User } from "../interface/User";
 import { api } from "../data";
 
 const Item = styled(Paper)(({ theme }) => ({
-	backgroundColor: theme.palette.mode === "dark" ? "#1A2027" : "#fff",
+	backgroundColor: theme.palette.background.paper,
 	...theme.typography.body2,
 	padding: theme.spacing(1),
 	textAlign: "center",
@@ -67,7 +67,7 @@ export default function LeftSide() {
 								gap: "10px",
 								fontWeight: "bold",
 								borderRadius: "10px",
-								"&:hover": { backgroundColor: "#F1F1F1" }
+								"&:hover": { backgroundColor: "var(--app-surface-hover)" }
 							}}
 						>
 							<Avatar alt="Remy Sharp" src={imageUrls.find((item) => item.includes(user.profilePhoto ?? ""))} />
@@ -76,7 +76,7 @@ export default function LeftSide() {
 					))}
 				</NavLink>
 
-				<Paper sx={{ backgroundColor: "#FFF", mt: 1, p: 1, borderRadius: "10px" }}>
+				<Paper sx={{ backgroundColor: "var(--app-paper)", mt: 1, p: 1, borderRadius: "10px" }}>
 					<List>
 						<ListItem disablePadding>
 							<NavLink
@@ -84,8 +84,8 @@ export default function LeftSide() {
 								style={({ isActive, isPending }) => {
 									return {
 										fontWeight: isPending ? "bold" : "",
-										color: isActive ? "black" : "grey",
-										backgroundColor: isActive ? "#F1F1F1" : "",
+										color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
+										backgroundColor: isActive ? "var(--app-surface-hover)" : "",
 										width: isActive ? "100%" : "100%",
 										borderRadius: "10px",
 									};
@@ -106,8 +106,8 @@ export default function LeftSide() {
 								style={({ isActive, isPending }) => {
 									return {
 										fontWeight: isPending ? "bold" : "",
-										color: isActive ? "black" : "grey",
-										backgroundColor: isActive ? "#F1F1F1" : "",
+										color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
+										backgroundColor: isActive ? "var(--app-surface-hover)" : "",
 										width: isActive ? "100%" : "100%",
 										borderRadius: "10px",
 									};
@@ -128,8 +128,8 @@ export default function LeftSide() {
 								style={({ isActive, isPending }) => {
 									return {
 										fontWeight: isPending ? "bold" : "",
-										color: isActive ? "black" : "grey",
-										backgroundColor: isActive ? "#F1F1F1" : "",
+										color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
+										backgroundColor: isActive ? "var(--app-surface-hover)" : "",
 										width: isActive ? "100%" : "100%",
 										borderRadius: "10px",
 									};
@@ -150,8 +150,8 @@ export default function LeftSide() {
 								style={({ isActive, isPending }) => {
 									return {
 										fontWeight: isPending ? "bold" : "",
-										color: isActive ? "black" : "grey",
-										backgroundColor: isActive ? "#F1F1F1" : "",
+										color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
+										backgroundColor: isActive ? "var(--app-surface-hover)" : "",
 										width: isActive ? "100%" : "100%",
 										borderRadius: "10px",
 									};
@@ -172,8 +172,8 @@ export default function LeftSide() {
 								style={({ isActive, isPending }) => {
 									return {
 										fontWeight: isPending ? "bold" : "",
-										color: isActive ? "black" : "grey",
-										backgroundColor: isActive ? "#F1F1F1" : "",
+										color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
+										backgroundColor: isActive ? "var(--app-surface-hover)" : "",
 										width: isActive ? "100%" : "100%",
 										borderRadius: "10px",
 									};
@@ -193,8 +193,8 @@ export default function LeftSide() {
 								style={({ isActive, isPending }) => {
 									return {
 										fontWeight: isPending ? "bold" : "",
-										color: isActive ? "black" : "grey",
-										backgroundColor: isActive ? "#F1F1F1" : "",
+										color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
+										backgroundColor: isActive ? "var(--app-surface-hover)" : "",
 										width: isActive ? "100%" : "100%",
 										borderRadius: "10px",
 									};
@@ -216,8 +216,8 @@ export default function LeftSide() {
 									style={({ isActive, isPending }) => {
 										return {
 											fontWeight: isPending ? "bold" : "",
-											color: isActive ? "black" : "grey",
-											backgroundColor: isActive ? "#F1F1F1" : "",
+											color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
+											backgroundColor: isActive ? "var(--app-surface-hover)" : "",
 											width: isActive ? "100%" : "100%",
 											borderRadius: "10px",
 										};

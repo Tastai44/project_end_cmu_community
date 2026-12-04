@@ -11,7 +11,7 @@ export const styleCreatePost = {
     width: 300,
   },
   bgcolor: "background.paper",
-  color: "black",
+  color: "var(--app-text)",
   borderRadius: "10px",
   p: 4,
 };
@@ -24,7 +24,7 @@ export const styleBoxPop = {
   width: "100%",
   height: "100%",
   bgcolor: "background.paper",
-  color: "black",
+  color: "var(--app-text)",
   p: 4,
   overflow: "auto",
 };
@@ -40,7 +40,7 @@ export const styleBoxChat = {
   },
   height: 480,
   backgroundColor: "background.paper",
-  color: "black",
+  color: "var(--app-text)",
   zIndex: 9999,
 };
 
@@ -50,7 +50,7 @@ export const stylePreviewPhoto = {
   left: "50%",
   transform: "translate(-50%, -50%)",
   bgcolor: "background.paper",
-  color: "black",
+  color: "var(--app-text)",
   overflow: "auto",
   borderRadius: "10px",
 };
@@ -96,7 +96,7 @@ export const styleSearchBox = {
   },
   bgcolor: "background.paper",
   borderRadius: "10px",
-  color: "black",
+  color: "var(--app-text)",
   p: 2,
   height: 300,
 };
@@ -110,9 +110,9 @@ export const styleBoxEmoji = {
   [themeApp.breakpoints.down("md")]: {
     width: 300,
   },
-  bgcolor: "white",
+  bgcolor: "var(--app-paper)",
   borderRadius: "10px",
-  color: "black",
+  color: "var(--app-text)",
   p: 3,
   overflowY: "scroll",
   height: 400,
@@ -144,7 +144,7 @@ export const styleCommentBox = {
     width: 300,
   },
   bgcolor: "background.paper",
-  color: "black",
+  color: "var(--app-text)",
   p: 3,
   overflow: "auto",
   borderRadius: "10px",
@@ -160,7 +160,7 @@ export const styleChatList = {
     width: 300,
   },
   bgcolor: "background.paper",
-  color: "black",
+  color: "var(--app-text)",
   borderRadius: "10px",
 };
 
@@ -187,7 +187,7 @@ export const stylePrivacyBox = {
   [themeApp.breakpoints.down("md")]: {
     width: 300,
   },
-  bgcolor: "white",
+  bgcolor: "var(--app-paper)",
   borderRadius: "10px",
   p: 4,
 };

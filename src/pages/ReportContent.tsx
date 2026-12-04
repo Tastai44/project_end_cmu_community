@@ -68,7 +68,7 @@ export default function ReportContent() {
 					}}
 				>
 					<Box sx={{
-						fontSize: "30px", color: "#920EFA", fontWeight: 500,
+						fontSize: "30px", color: "var(--app-primary)", fontWeight: 500,
 						[themeApp.breakpoints.down("md")]: {
 							fontSize: "25px",
 						},
@@ -80,7 +80,7 @@ export default function ReportContent() {
 							width: "100%", mr: 1.5
 						},
 					}}>
-						<SearchBar searchValue={searchValue} handleSearch={handleSearch} backgroupColor={'#FFFFFF'} />
+						<SearchBar searchValue={searchValue} handleSearch={handleSearch} backgroupColor={'var(--app-surface)'} />
 					</Box>
 
 				</Item>
@@ -183,7 +183,7 @@ export default function ReportContent() {
 					{(!openLoading && eventData.flatMap((e) => e.reportEvent).length == 0 &&
 						postData.flatMap((s) => s.reportPost).length == 0) && (
 							<Typography variant="h4" sx={{
-								color: "black", [themeApp.breakpoints.down("md")]: {
+								color: "var(--app-text)", [themeApp.breakpoints.down("md")]: {
 									fontSize: "20px"
 								},
 							}}>

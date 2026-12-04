@@ -86,8 +86,8 @@ export default function UserCard(props: IData) {
 				alignItems: "center",
 				marginBottom: "10px",
 				"&:hover": {
-					backgroundColor: "#F1F1F1",
-					color: "black",
+					backgroundColor: "var(--app-surface-hover)",
+					color: "var(--app-text)",
 				},
 			}}
 		>

@@ -212,10 +212,10 @@ export default function ProLeftside() {
 													{userInfo.uid == m.uid && (
 														<IconButton
 															sx={{
-																backgroundColor: "white",
+																backgroundColor: "var(--app-paper)",
 																"&:hover": {
-																	color: "white",
-																	backgroundColor: "black",
+																	color: "var(--app-text)",
+																	backgroundColor: "var(--app-surface-strong)",
 																},
 															}}
 														>
@@ -261,11 +261,11 @@ export default function ProLeftside() {
 												borderRadius: "5px",
 												fontSize: "16px",
 												alignItems: "center",
-												backgroundColor: "#8E51E2",
+												backgroundColor: "var(--app-primary)",
 												color: "white",
 												"&:hover": {
-													color: "black",
-													backgroundColor: "white",
+													color: "var(--app-text)",
+													backgroundColor: "var(--app-paper)",
 												},
 											}}
 											startIcon={<BorderColorOutlinedIcon sx={{ width: "16px" }} />}
@@ -279,11 +279,11 @@ export default function ProLeftside() {
 											size="small"
 											sx={{
 												width: "100px",
-												backgroundColor: "#8E51E2",
+												backgroundColor: "var(--app-primary)",
 												color: "white",
 												"&:hover": {
-													color: "black",
-													backgroundColor: "white",
+													color: "var(--app-text)",
+													backgroundColor: "var(--app-paper)",
 												},
 											}}
 										>
@@ -295,11 +295,11 @@ export default function ProLeftside() {
 											size="small"
 											sx={{
 												width: "100px",
-												backgroundColor: "#8E51E2",
+												backgroundColor: "var(--app-primary)",
 												color: "white",
 												"&:hover": {
-													color: "black",
-													backgroundColor: "white",
+													color: "var(--app-text)",
+													backgroundColor: "var(--app-paper)",
 												},
 											}}
 										>
@@ -307,7 +307,7 @@ export default function ProLeftside() {
 										</Button>
 									)}
 								</Item>
-								<Divider style={{ background: "#EAEAEA" }} />
+								<Divider style={{ background: "var(--app-divider)" }} />
 
 								<Item>
 									<nav aria-label="secondary mailbox folders">
@@ -318,8 +318,8 @@ export default function ProLeftside() {
 													style={({ isActive, isPending }) => {
 														return {
 															fontWeight: isPending ? "bold" : "",
-															color: isActive ? "black" : "grey",
-															backgroundColor: isActive ? "#B8B8B8" : "",
+															color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
+															backgroundColor: isActive ? "var(--app-surface-strong)" : "",
 															width: isActive ? "100%" : "100%",
 															borderRadius: "10px"
 														};
@@ -336,8 +336,8 @@ export default function ProLeftside() {
 													style={({ isActive, isPending }) => {
 														return {
 															fontWeight: isPending ? "bold" : "",
-															color: isActive ? "black" : "grey",
-															backgroundColor: isActive ? "#B8B8B8" : "",
+															color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
+															backgroundColor: isActive ? "var(--app-surface-strong)" : "",
 															width: isActive ? "100%" : "100%",
 															borderRadius: "10px"
 														};
@@ -354,8 +354,8 @@ export default function ProLeftside() {
 													style={({ isActive, isPending }) => {
 														return {
 															fontWeight: isPending ? "bold" : "",
-															color: isActive ? "black" : "grey",
-															backgroundColor: isActive ? "#B8B8B8" : "",
+															color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
+															backgroundColor: isActive ? "var(--app-surface-strong)" : "",
 															width: isActive ? "100%" : "100%",
 															borderRadius: "10px"
 														};
@@ -372,8 +372,8 @@ export default function ProLeftside() {
 													style={({ isActive, isPending }) => {
 														return {
 															fontWeight: isPending ? "bold" : "",
-															color: isActive ? "black" : "grey",
-															backgroundColor: isActive ? "#B8B8B8" : "",
+															color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
+															backgroundColor: isActive ? "var(--app-surface-strong)" : "",
 															width: isActive ? "100%" : "100%",
 															borderRadius: "10px"
 														};

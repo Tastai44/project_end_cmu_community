@@ -44,7 +44,7 @@ export default function Members() {
                 flexDirection: "column",
                 gap: 2,
                 width: "100%",
-                color: "black",
+                color: "var(--app-text)",
                 [themeApp.breakpoints.down("md")]: {
                     justifyContent: "center"
                 },
@@ -94,7 +94,7 @@ export default function Members() {
                         <SearchBar
                             searchValue={searchValue}
                             handleSearch={handleSearch}
-                            backgroupColor={'white'}
+                            backgroupColor={'var(--app-surface)'}
                         />
                     </Box>
 

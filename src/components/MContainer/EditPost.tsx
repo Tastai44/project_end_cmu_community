@@ -346,7 +346,7 @@ export default function EditPost(props: IHandle & Idata) {
 						</ListItem>
 					))}
 
-					<Typography sx={{ color: "grey", ml: 2, mb: 1 }}>{location ? `Location: ${location}` : ""}</Typography>
+					<Typography sx={{ color: "var(--app-text-secondary)", ml: 2, mb: 1 }}>{location ? `Location: ${location}` : ""}</Typography>
 					<TextField
 						name="caption"
 						label="What is in your mind?"
@@ -422,12 +422,9 @@ export default function EditPost(props: IHandle & Idata) {
 								variant="contained"
 								onClick={updatePost}
 								sx={{
-									backgroundColor: "#8E51E2",
-									color: "white",
-									"&:hover": {
-										color: "black",
-										backgroundColor: "#E1E1E1",
-									},
+									backgroundColor: "primary.main",
+									color: "#fff",
+									"&:hover": { backgroundColor: "primary.dark" },
 								}}
 								type="submit"
 							>
