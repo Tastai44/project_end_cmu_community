@@ -8,6 +8,7 @@ import { Post } from "../../interface/PostContent";
 import { User } from "../../interface/User";
 import { styleCommentBox } from "../../utils/styleBox";
 import { api } from "../../data";
+import PopupAlert from "../PopupAlert";
 
 interface IData {
 	text: string;
@@ -77,7 +78,7 @@ export default function CommentContent(props: IData) {
 					handleDeleteNoti(id);
 				} else {
 					handleCloseUserMenu();
-					alert("You don't have permission to delete this comment");
+					PopupAlert("You don't have permission to delete this comment", "warning");
 					return;
 				}
 			} else {
@@ -109,7 +110,7 @@ export default function CommentContent(props: IData) {
 						comments[props.commentIndex].updateAt = new Date().toLocaleString();
 					} else {
 						setComment({ text: comments[props.commentIndex].text });
-						alert("You don't have permission to edit this comment");
+						PopupAlert("You don't have permission to edit this comment", "warning");
 						return;
 					}
 

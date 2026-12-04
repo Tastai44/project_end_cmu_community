@@ -6,7 +6,8 @@ export const styleCreatePost = {
   left: "50%",
   transform: "translate(-50%, -50%)",
   width: 400,
-  maxHeight: 500,
+  maxHeight: "min(500px, calc(100vh - 32px))",
+  overflowY: "auto",
   [themeApp.breakpoints.down("md")]: {
     width: 300,
   },

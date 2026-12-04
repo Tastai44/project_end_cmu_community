@@ -74,6 +74,10 @@ export default function Content(props: IData & IFunction) {
     const [openReportPost, setOpenReportPost] = useState(false);
     const [userOwner, setUserOwner] = useState<User[]>([]);
     const [openLoading, setOpenLoading] = useState(false);
+    // Openers outside the feed (notifications, topics, collections) don't pass these; fall back to the loaded post/user.
+    const postCaption = props.caption ?? postData[0]?.caption ?? "";
+    const postLocation = props.location || postData[0]?.location || "";
+    const shareFriendList = props.friendList ?? inFoUser[0]?.friendList ?? [];
 
     useEffect(() => {
         setOpenLoading(true);
@@ -151,7 +155,7 @@ export default function Content(props: IData & IFunction) {
             .then(() => {
                 clearState();
                 createNoti(
-                    props.postId, `commented ${props.caption}`, userInfo.uid, postData.find((item) => item)?.status ?? "",
+                    props.postId, `commented ${postCaption}`, userInfo.uid, postData.find((item) => item)?.status ?? "",
                     [
                         props.owner ?? ""
                     ]
@@ -169,7 +173,7 @@ export default function Content(props: IData & IFunction) {
         };
         await api.posts.addLike(props.postId, updateLike);
         createNoti(
-            props.postId, `liked ${props.caption}`, userInfo.uid, postData.find((item) => item)?.status ?? "",
+            props.postId, `liked ${postCaption}`, userInfo.uid, postData.find((item) => item)?.status ?? "",
             [
                 props.owner ?? ""
             ]
@@ -238,9 +242,9 @@ export default function Content(props: IData & IFunction) {
             <ShareCard
                 openShare={openShare}
                 handleCloseShare={handleCloseShare}
-                friendList={props.friendList ?? []}
+                friendList={shareFriendList}
                 postId={props.postId}
-                postCaption={props.caption ?? ""}
+                postCaption={postCaption}
                 imageUrls={props.imageUrls}
                 owner={props.owner ?? ""}
             />
@@ -276,7 +280,7 @@ export default function Content(props: IData & IFunction) {
                                 oldPhoto={m.photoPost}
                                 oldEmoji={m.emoji !== undefined ? m.emoji : ""}
                                 postId={props.postId}
-                                location={props.location}
+                                location={postLocation}
                                 imageUrls={props.imageUrls}
                                 handleRefreshImage={props.handleRefreshImage}
                             />
@@ -371,16 +375,16 @@ export default function Content(props: IData & IFunction) {
                                         {m.status === "Private" && <LockIcon titleAccess="Private" />}
                                         {m.status === "Friend" && <GroupIcon titleAccess="Friends" />}
                                         {m.status === "Public" && <PublicIcon titleAccess="Public" />}
-                                        {props.location && (
+                                        {postLocation && (
                                             <>
                                                 <span aria-hidden>·</span>
                                                 <LocationOnIcon sx={{ color: "error.main" }} />
                                                 <NavLink
-                                                    to={`https://www.google.com/search?q=${props.location}`}
+                                                    to={`https://www.google.com/search?q=${postLocation}`}
                                                     target="_blank"
                                                     style={{ color: "inherit" }}
                                                 >
-                                                    {props.location}
+                                                    {postLocation}
                                                 </NavLink>
                                             </>
                                         )}

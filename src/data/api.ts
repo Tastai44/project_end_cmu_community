@@ -53,7 +53,7 @@ export interface PostFilter {
 	hashTagTopic?: string;
 	/** Exact match on `date` (M/D/YYYY, as stored by the UI) */
 	date?: string;
-	/** Inclusive string range on `date`, same semantics the UI relied on before */
+	/** Inclusive date range on `date` (M/D/YYYY), compared as calendar dates */
 	dateFrom?: string;
 	dateTo?: string;
 	/** Default sort is newest first (dateCreated desc). */

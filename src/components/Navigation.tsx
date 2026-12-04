@@ -1,4 +1,4 @@
-import { useEffect, useState, MouseEvent } from "react";
+import { useEffect, useState, MouseEvent, forwardRef } from "react";
 import { Box, AppBar, Toolbar, IconButton, IconButtonProps, Badge, Avatar, Tooltip } from "@mui/material";
 import ForumRoundedIcon from "@mui/icons-material/ForumRounded";
 import NotificationsRoundedIcon from "@mui/icons-material/NotificationsRounded";
@@ -219,7 +219,10 @@ export default function Navigation() {
 		/>
 	);
 
-	const unreadNotifications = notifications?.filter((noti) => !noti.isRead && noti.status !== "Private").length;
+	// Same rule as NotificationList: your own actions are never shown, so don't count them.
+	const unreadNotifications = notifications?.filter(
+		(noti) => !noti.isRead && noti.status !== "Private" && noti.actionBy !== userInfo.uid
+	).length;
 	const profilePhoto = imageUrls.find((item) => item.includes(inFoUser[0]?.profilePhoto ?? ""));
 
 	return (
@@ -332,11 +335,11 @@ export default function Navigation() {
 	);
 }
 
-/** Round grey action button used on the right side of the top bar. */
-function TopBarButton(props: IconButtonProps) {
-	const { sx, ...rest } = props;
+/** Round grey action button used on the right side of the top bar (forwards its ref so Tooltip works). */
+const TopBarButton = forwardRef<HTMLButtonElement, IconButtonProps>(function TopBarButton({ sx, ...rest }, ref) {
 	return (
 		<IconButton
+			ref={ref}
 			{...rest}
 			sx={[
 				{
@@ -350,4 +353,4 @@ function TopBarButton(props: IconButtonProps) {
 			]}
 		/>
 	);
-}
+});

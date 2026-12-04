@@ -27,6 +27,8 @@ export default function MessageNoti(props: IData) {
         return dateB - dateA;
     });
 
+    const visibleNotifications = combinedNotifications.filter((item) => item.senderId !== props.owner);
+
     return (
         <Box>
             <Menu
@@ -39,7 +41,7 @@ export default function MessageNoti(props: IData) {
                     elevation: 0,
                     sx: {
                         overflow: "auto",
-                        height: "500px",
+                        maxHeight: "500px",
                         filter: "drop-shadow(0px 2px 8px rgba(0,0,0,0.32))",
                         mt: 1.5,
                         "& .MuiAvatar-root": {
@@ -48,8 +50,10 @@ export default function MessageNoti(props: IData) {
                             ml: -0.5,
                             mr: 1,
                         },
-                        background: "var(--app-primary-soft)",
-                        color: "white",
+                        background: "var(--app-paper)",
+                        color: "var(--app-text)",
+                        width: 360,
+                        maxWidth: "calc(100vw - 16px)",
                         "&:before": {
                             content: '""',
                             display: "block",
@@ -69,7 +73,10 @@ export default function MessageNoti(props: IData) {
             >
                 <TitleMessage />
                 <Divider style={{ background: "var(--app-divider)" }} />
-                {combinedNotifications.filter((item) => item.senderId !== props.owner).map((noti) => {
+                {visibleNotifications.length === 0 && (
+                    <Box sx={{ p: 2, textAlign: "center", color: "text.secondary", fontSize: 15 }}>No messages yet</Box>
+                )}
+                {visibleNotifications.map((noti) => {
                     if ("groupId" in noti) {
                         return (
                             <GroupNotiCard

@@ -101,6 +101,8 @@ export default function NotificationList(props: IData) {
         setOpenPost(false);
     };
 
+    const visibleNotifications = props.notifications.filter((item) => item.status !== "Private" && item.actionBy != userInfo.uid);
+
     return (
         <>
             <Modal
@@ -133,7 +135,7 @@ export default function NotificationList(props: IData) {
                     elevation: 0,
                     sx: {
                         overflow: "auto",
-                        height: props.notifications.length !== 0 ? "500px" : "auto",
+                        maxHeight: "500px",
                         filter: "drop-shadow(0px 2px 8px rgba(0,0,0,0.32))",
                         mt: 1.5,
                         "& .MuiAvatar-root": {
@@ -142,8 +144,10 @@ export default function NotificationList(props: IData) {
                             ml: -0.5,
                             mr: 1,
                         },
-                        background: "var(--app-primary-soft)",
-                        color: "white",
+                        background: "var(--app-paper)",
+                        color: "var(--app-text)",
+                        width: 360,
+                        maxWidth: "calc(100vw - 16px)",
                         "&:before": {
                             content: '""',
                             display: "block",
@@ -179,8 +183,11 @@ export default function NotificationList(props: IData) {
                     Notifications
                 </MenuItem>
                 <Divider style={{ background: "var(--app-divider)" }} />
-                {props.notifications.length !== 0 && (
-                    props.notifications.filter((item) => item.status !== "Private" && item.actionBy != userInfo.uid)
+                {visibleNotifications.length === 0 && (
+                    <Box sx={{ p: 2, textAlign: "center", color: "text.secondary", fontSize: 15 }}>No notifications yet</Box>
+                )}
+                {visibleNotifications.length !== 0 && (
+                    visibleNotifications
                         .map((noti) => (
                             <ListItem
                                 key={noti.notiId}
@@ -233,7 +240,7 @@ export default function NotificationList(props: IData) {
                                             >
                                                 {noti.actionTo != "" ? (
                                                     inFoUser.filter((item) => item.uid == noti.actionTo).map((user, index) => (
-                                                        <Box key={index} sx={{ color: "var(--app-text)" }}>
+                                                        <Box key={index} component="span" sx={{ display: "block", color: "var(--app-text)" }}>
                                                             {noti.actionMessage.substring(0, 30)}... <br />
                                                             to{" "}
                                                             <b>
@@ -245,7 +252,7 @@ export default function NotificationList(props: IData) {
                                                     noti.actionMessage.substring(0, 30) + "..."
                                                 )}
                                                 <br />
-                                                <Typography color="text.secondary" fontSize={14}>
+                                                <Typography component="span" display="block" color="text.secondary" fontSize={14}>
                                                     {noti.dateCreated}
                                                 </Typography>
                                             </Typography>

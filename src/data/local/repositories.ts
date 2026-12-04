@@ -31,6 +31,11 @@ export const newId = (): string =>
 		: Math.random().toString(36).slice(2) + Date.now().toString(36);
 
 const nowIso = () => new Date().toISOString();
+/** Parses the UI's M/D/YYYY dates (or ISO) to a comparable timestamp; NaN-safe. */
+const dayOf = (value: string | undefined) => {
+	const time = new Date(value ?? "").getTime();
+	return Number.isNaN(time) ? -Infinity : time;
+};
 const byDesc = <T>(key: (item: T) => string | undefined) => (a: T, b: T) =>
 	(key(b) ?? "").localeCompare(key(a) ?? "");
 
@@ -125,8 +130,8 @@ export function createLocalApi(store: LocalStore): DataApi {
 			(!f.groupId || p.groupId === f.groupId) &&
 			(!f.hashTagTopic || p.hashTagTopic === f.hashTagTopic) &&
 			(!f.date || p.date === f.date) &&
-			(!f.dateFrom || (p.date ?? "") >= f.dateFrom) &&
-			(!f.dateTo || (p.date ?? "") <= f.dateTo),
+			(!f.dateFrom || dayOf(p.date) >= dayOf(f.dateFrom)) &&
+			(!f.dateTo || dayOf(p.date) <= dayOf(f.dateTo)),
 		sort: () => byDesc<Post>((p) => p.dateCreated),
 		prepare: (p) => ({ dateCreated: nowIso(), ...p }),
 	});
