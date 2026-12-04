@@ -1,19 +1,5 @@
 import { useState, ChangeEvent, useEffect } from "react";
-import {
-	ListItem,
-	ListItemAvatar,
-	Avatar,
-	ListItemText,
-	Box,
-	Typography,
-	IconButton,
-	Menu,
-	MenuItem,
-	Paper,
-	Modal,
-	Button,
-	TextField,
-} from "@mui/material";
+import { Avatar, Box, Typography, IconButton, Menu, MenuItem, Paper, Modal, Button, TextField } from "@mui/material";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import BorderColorOutlinedIcon from "@mui/icons-material/BorderColorOutlined";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
@@ -212,99 +198,94 @@ export default function CommentContent(props: IData) {
 					</Paper>
 				</Box>
 			</Modal>
-			<Paper sx={{ backgroundColor: "var(--app-surface)", mb: 1, borderRadius: "10px" }}>
-				{inFoUser.map((user) => (
-					<ListItem key={user.uid}>
-						<ListItemAvatar>
-							<Avatar
-								src={props.imageUrls.find((item) => item.includes(user.profilePhoto ?? ""))}
-								sx={{ width: "40px", height: "40px" }}
-							/>
-						</ListItemAvatar>
-						<ListItemText
-							primary={
-								<Box sx={{ fontSize: "16px" }}>
-									<b>{user.firstName} {user.lastName}</b>
-								</Box>
-							}
-							secondary={
-								<Typography
-									sx={{
-										display: "flex",
-										alignItems: "center",
-										gap: 0.5,
-										fontSize: "12px",
-									}}
-								>
-									{props.createAt}
-								</Typography>
-							}
-						/>
-						<ListItemAvatar>
-							<IconButton onClick={handleOpenUserMenu}>
-								<MoreHorizIcon />
-							</IconButton>
-							<Menu
-								sx={{ mt: "30px" }}
-								id="menu-appbar"
-								anchorEl={anchorElUser}
-								anchorOrigin={{
-									vertical: "top",
-									horizontal: "right",
+			{inFoUser.map((user) => (
+				<Box key={user.uid} sx={{ display: "flex", alignItems: "flex-start", gap: 1, mb: 1.5, "&:hover .comment-options": { opacity: 1 } }}>
+					<Avatar
+						src={props.imageUrls.find((item) => item.includes(user.profilePhoto ?? ""))}
+						sx={{ width: 32, height: 32 }}
+					/>
+					<Box sx={{ minWidth: 0 }}>
+						<Box sx={{ bgcolor: "var(--app-surface)", borderRadius: "18px", px: 1.5, py: 1, display: "inline-block", maxWidth: "100%" }}>
+							<Box sx={{ fontSize: 13, fontWeight: 600, color: "text.primary" }}>
+								{user.firstName} {user.lastName}
+							</Box>
+							<Box sx={{ fontSize: 15, color: "text.primary", whiteSpace: "pre-wrap", wordWrap: "break-word" }}>
+								{props.text}
+							</Box>
+						</Box>
+						<Typography sx={{ fontSize: 12, color: "text.secondary", pl: 1.5, pt: 0.25 }}>
+							{props.createAt}
+						</Typography>
+					</Box>
+					<Box>
+						<IconButton
+							className="comment-options"
+							size="small"
+							onClick={handleOpenUserMenu}
+							aria-label="Comment options"
+							sx={{ mt: 0.5, opacity: { xs: 1, md: 0 }, color: "text.secondary", "&:focus-visible": { opacity: 1 } }}
+						>
+							<MoreHorizIcon fontSize="small" />
+						</IconButton>
+					<Menu
+						sx={{ mt: "30px" }}
+						id="menu-appbar"
+						anchorEl={anchorElUser}
+						anchorOrigin={{
+							vertical: "top",
+							horizontal: "right",
+						}}
+						keepMounted
+						transformOrigin={{
+							vertical: "top",
+							horizontal: "right",
+						}}
+						open={Boolean(anchorElUser)}
+						onClose={handleCloseUserMenu}
+					>
+						<MenuItem onClick={handletOpenEditCom} disabled={props.author !== userInfo.uid}>
+							<Typography
+								textAlign="center"
+								sx={{
+									display: "flex",
+									gap: 1,
+									alignItems: "start",
+									fontSize: "15px",
 								}}
-								keepMounted
-								transformOrigin={{
-									vertical: "top",
-									horizontal: "right",
-								}}
-								open={Boolean(anchorElUser)}
-								onClose={handleCloseUserMenu}
 							>
-								<MenuItem onClick={handletOpenEditCom} disabled={props.author !== userInfo.uid}>
-									<Typography
-										textAlign="center"
-										sx={{
-											display: "flex",
-											gap: 1,
-											alignItems: "start",
-											fontSize: "18px",
-										}}
-									>
-										<BorderColorOutlinedIcon /> Edit
-									</Typography>
-								</MenuItem>
-								<MenuItem onClick={() => handleDelete(props.postId, props.commentIndex)} disabled={props.author !== userInfo.uid}>
-									<Typography
-										textAlign="center"
-										sx={{
-											display: "flex",
-											gap: 1,
-											alignItems: "start",
-											fontSize: "18px",
-										}}
-									>
-										<DeleteOutlineOutlinedIcon /> Delete
-									</Typography>
-								</MenuItem>
-								{/* <MenuItem onClick={handleCloseUserMenu}>
-									<Typography
-										textAlign="center"
-										sx={{
-											display: "flex",
-											gap: 1,
-											alignItems: "start",
-											fontSize: "18px",
-										}}
-									>
-										<FlagOutlinedIcon /> Report
-									</Typography>
-								</MenuItem> */}
-							</Menu>
-						</ListItemAvatar>
-					</ListItem>
-				))}
-				<Box sx={{ ml: 2, pb: 1 }}>{props.text}</Box>
-			</Paper>
+								<BorderColorOutlinedIcon /> Edit
+							</Typography>
+						</MenuItem>
+						<MenuItem onClick={() => handleDelete(props.postId, props.commentIndex)} disabled={props.author !== userInfo.uid}>
+							<Typography
+								textAlign="center"
+								sx={{
+									display: "flex",
+									gap: 1,
+									alignItems: "start",
+									fontSize: "15px",
+								}}
+							>
+								<DeleteOutlineOutlinedIcon /> Delete
+							</Typography>
+						</MenuItem>
+						{/* <MenuItem onClick={handleCloseUserMenu}>
+							<Typography
+								textAlign="center"
+								sx={{
+									display: "flex",
+									gap: 1,
+									alignItems: "start",
+									fontSize: "15px",
+								}}
+							>
+								<FlagOutlinedIcon /> Report
+							</Typography>
+						</MenuItem> */}
+					</Menu>
+					</Box>
+				</Box>
+			))}
 		</Box>
 	);
 }

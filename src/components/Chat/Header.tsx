@@ -42,8 +42,8 @@ export default function Header(props: IData) {
           </ListItemAvatar>
           <ListItemText
             primary={
-              <Box sx={{ fontSize: "16px", ml: -1 }}>
-                <NavLink to={`profileBlog/${user.uid}`} style={{ color: "white" }}>
+              <Box sx={{ fontSize: "15px", ml: -1 }}>
+                <NavLink to={`profileBlog/${user.uid}`} style={{ color: "var(--app-text)" }}>
                   <b>{`${user.firstName} ${user.lastName}`} </b>
                 </NavLink>
               </Box>
@@ -57,10 +57,10 @@ export default function Header(props: IData) {
                   gap: 0.5,
                   fontSize: "12px",
                   ml: -1,
-                  color: 'white',
+                  color: 'text.secondary',
                 }}
               >
-                {user.isActive ? `Active` : "Inactive"}
+                {user.isActive ? "Active now" : "Inactive"}
               </Box>
             }
           />

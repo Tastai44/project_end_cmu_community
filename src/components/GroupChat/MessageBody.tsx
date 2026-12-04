@@ -1,12 +1,5 @@
 import { useState, useEffect } from "react";
-import {
-    Box,
-    Avatar,
-    Chip,
-    ImageList,
-    ImageListItem,
-    Typography,
-} from "@mui/material";
+import { Box, Avatar, ImageList, ImageListItem, Typography } from "@mui/material";
 import { GroupMessage } from "../../interface/Chat";
 import { compareAsc } from "date-fns";
 import { User } from "../../interface/User";
@@ -78,7 +71,7 @@ export default function MessageBody(props: IData) {
                                             }}
                                         >
                                             {chat.senderId !== userInfo.uid && (
-                                                <Typography sx={{ ml: 1 }} fontSize={12}>
+                                                <Typography sx={{ ml: 1.5, color: "text.secondary" }} fontSize={12}>
                                                     {inFoUser
                                                         .filter((user) => user.uid === chat.senderId)
                                                         .map(
@@ -86,13 +79,21 @@ export default function MessageBody(props: IData) {
                                                         )}
                                                 </Typography>
                                             )}
-                                            <Chip
-                                                color="primary"
-                                                label={chat.message}
-                                                variant={
-                                                    chat.senderId === userInfo.uid ? "filled" : "outlined"
-                                                }
-                                            />
+                                            <Box
+                        sx={{
+                          px: 1.5,
+                          py: 1,
+                          borderRadius: "18px",
+                          fontSize: 15,
+                          maxWidth: 220,
+                          whiteSpace: "pre-wrap",
+                          wordWrap: "break-word",
+                          bgcolor: chat.senderId === userInfo.uid ? "primary.main" : "var(--app-surface-strong)",
+                          color: chat.senderId === userInfo.uid ? "#fff" : "text.primary",
+                        }}
+                      >
+                        {chat.message}
+                      </Box>
                                         </Box>
                                     </Box>
                                 )}
@@ -116,7 +117,7 @@ export default function MessageBody(props: IData) {
                                             }}
                                         >
                                             {chat.senderId !== userInfo.uid && (
-                                                <Typography sx={{ ml: 1 }} fontSize={12}>
+                                                <Typography sx={{ ml: 1.5, color: "text.secondary" }} fontSize={12}>
                                                     {inFoUser
                                                         .filter((user) => user.uid === chat.senderId)
                                                         .map(
@@ -124,17 +125,9 @@ export default function MessageBody(props: IData) {
                                                         )}
                                                 </Typography>
                                             )}
-                                            <Chip
-                                                color="primary"
-                                                label={
-                                                    <Box>
-                                                        {String.fromCodePoint(parseInt(chat.emoji, 16))}
-                                                    </Box>
-                                                }
-                                                variant={
-                                                    chat.senderId === userInfo.uid ? "filled" : "outlined"
-                                                }
-                                            />
+                                            <Box sx={{ fontSize: 32, lineHeight: 1.2 }} role="img">
+                        {String.fromCodePoint(parseInt(chat.emoji, 16))}
+                      </Box>
                                         </Box>
                                     </Box>
                                 )}

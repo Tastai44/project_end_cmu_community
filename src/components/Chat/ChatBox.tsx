@@ -10,6 +10,7 @@ import {
 	TextField,
 } from "@mui/material";
 import { styleBoxChat } from "../../utils/styleBox";
+import CloseIcon from "@mui/icons-material/Close";
 import CancelIcon from "@mui/icons-material/Cancel";
 import CameraAltOutlinedIcon from "@mui/icons-material/CameraAltOutlined";
 import EmojiEmotionsIcon from "@mui/icons-material/EmojiEmotions";
@@ -236,38 +237,40 @@ export default function ChatBox(props: IFunction & IData) {
 						display: "flex",
 						flexDirection: "column",
 						height: "100%",
-						justifyContent: "space-between",
-						color: "white",
-						borderRadius: "10px"
+						color: "text.primary",
 					}}
 				>
 					<Box
 						sx={{
-							backgroundColor: "primary.main",
-							height: "15%",
+							flexShrink: 0,
 							display: "flex",
+							alignItems: "center",
 							justifyContent: "space-between",
 							pl: 0.5,
-							borderRadius: "10px"
+							pr: 0.5,
+							boxShadow: "0 1px 2px rgba(0, 0, 0, 0.1)",
+							borderBottom: "1px solid var(--app-divider)",
 						}}
 					>
 						<Header
 							inFoUser={inFoUser}
 							imageUrls={imageUrls}
 						/>
-						<Box sx={{ p: 0.2, display: "flex", flexDirection: "column" }}>
-							<IconButton size="small" onClick={props.handleClose} sx={{ p: 1 }}>
-								<CancelIcon sx={{ color: "white", fontSize: "20px" }} />
-							</IconButton>
-							<IconButton size="small" onClick={isDown ? scrollUp : scrollDown} sx={{ color: "white" }}>
+						<Box sx={{ display: "flex", alignItems: "center" }}>
+							<IconButton size="small" onClick={isDown ? scrollUp : scrollDown} sx={{ color: "primary.main" }} aria-label={isDown ? "Scroll to top" : "Scroll to latest"}>
 								{isDown ? <ArrowCircleUpIcon /> : <ArrowCircleDownIcon />}
+							</IconButton>
+							<IconButton size="small" onClick={props.handleClose} aria-label="Close chat">
+								<CloseIcon sx={{ color: "primary.main", fontSize: "22px" }} />
 							</IconButton>
 						</Box>
 					</Box>
 					<Box
 						sx={{
 							backgroundColor: "var(--app-paper)",
-							height: "70%",
+							flex: 1,
+							minHeight: 0,
+							py: 1,
 							display: "flex",
 							flexDirection: "column",
 							overflowY: "auto",
@@ -286,8 +289,9 @@ export default function ChatBox(props: IFunction & IData) {
 					<Divider />
 					<Box
 						sx={{
-							height: "10%",
-							width: "100%",
+							flexShrink: 0,
+							px: 0.5,
+							py: 0.75,
 							display: "flex",
 							justifyContent: "space-between",
 							alignItems: "center",
@@ -321,8 +325,8 @@ export default function ChatBox(props: IFunction & IData) {
 							multiline
 							maxRows={1}
 							sx={{
-								borderRadius: "10px",
-								minHeight: "40px",
+								borderRadius: "18px",
+								minHeight: "36px",
 								backgroundColor: "var(--app-surface)",
 								overflow: "auto",
 								width: "100%",
@@ -359,7 +363,7 @@ export default function ChatBox(props: IFunction & IData) {
 								{convertEmojiCodeToName(emoji)}
 							</Box>
 							<IconButton onClick={handleClearEmoji}>
-								<CancelIcon style={{ color: "white" }} />
+								<CancelIcon sx={{ color: "text.secondary" }} />
 							</IconButton>
 						</Box>
 					)}

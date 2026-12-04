@@ -132,7 +132,7 @@ export default function EventReasonContainer(props: IData & IFunction) {
         aria-labelledby="modal-modal-title"
         aria-describedby="modal-modal-description"
       >
-        <Box sx={styleBoxPop}>
+        <Box sx={{ ...styleBoxPop, p: { xs: 2, md: 4 } }}>
           <Box sx={{ display: "flex", justifyContent: "space-between", mt: 1 }}>
             <IconButton onClick={props.handleCloseReason}>
               <CancelIcon />
