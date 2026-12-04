@@ -11,7 +11,7 @@
 | Type | Client-only SPA. No backend in this repo; a .NET HTTP API is planned to replace the temporary store. |
 | Language | TypeScript 5 (strict, `noUnusedLocals`/`noUnusedParameters`) |
 | Framework | React 18 + Vite 4 + react-router-dom 6 |
-| UI | MUI 5 (`@mui/lab` pinned to `5.0.0-alpha.170`), Emotion, notistack toasts via `components/PopupAlert.tsx` |
+| UI | MUI 5 (`@mui/lab` pinned to `5.0.0-alpha.170`), Emotion, notistack toasts via `components/PopupAlert.tsx`. Facebook-style layout, CMU purple brand color, light/dark mode (see §6). |
 | Auth | `@supabase/supabase-js` v2 (Google + email/password), or local demo auth when unconfigured |
 | Data | `src/data` repository layer → `src/data/local` IndexedDB store (temporary) |
 | Tests | None. Verify with lint, tsc, build and by running the app. |
@@ -30,8 +30,9 @@ If either is missing, **demo auth** is used.
 
 | Path | Contents |
 |---|---|
-| `src/main.tsx` | Runs `initData()` (loads or seeds the store), then renders ThemeProvider → BrowserRouter → SnackbarProvider → `AuthProvider` → `App` |
-| `src/App.tsx` | All routes, with layout inlined per route. `/login` and `/reset-password` are public; everything else is wrapped in `ProtectedRoute`. |
+| `src/main.tsx` | Runs `initData()` (loads or seeds the store), then renders `ColorModeProvider` (MUI theme + CssBaseline) → BrowserRouter → SnackbarProvider → `AuthProvider` → `App` |
+| `src/App.tsx` | All routes. `/login` and `/reset-password` are public; every other route uses a layout from `components/Layout` (`AppShell` includes `ProtectedRoute`). |
+| `src/components/Layout/` | `AppShell` (top bar + offset content), `FeedLayout` (3 columns: shortcuts lg+, feed, contacts md+), `PageContainer`, `ProfileLayout` (cover header + tabs) |
 | `src/auth/` | `types.ts` (`AuthService` contract), `supabaseAuth.ts`, `demoAuth.ts`, `index.ts` (chooses an implementation from env), `AuthContext.ts` (`useAuth`), `AuthProvider.tsx` |
 | `src/data/` | `api.ts` (the `DataApi` contract, with REST route notes), `index.ts` (exports `api`, `initData`, `newId`), `local/` (`store.ts` IndexedDB engine, `repositories.ts` implementation, `seed.ts` sample data and demo accounts) |
 | `src/pages/` | Route screens: `HomeFeed`, `Members`, `Topics`, `ReportContent` (admin), `Hashtag/`, `Events/`, `Group/`, `Profile/` (Blog, AboutMe, Friends, Collections, ShareContent), `Login.tsx`, `ResetPassword.tsx` |
@@ -39,7 +40,7 @@ If either is missing, **demo auth** is used.
 | `src/components/Functions/` | `AddUnFriend.tsx` (`api.users.addFriend`/`removeFriend`), `NotificationFunction.tsx` (`createNoti`), `ResizeImage.tsx` |
 | `src/components/MessageNotification.tsx` | `createMessageNoti` / `createGroupMessageNoti` → `api.*MessageNotifications.upsert` |
 | `src/interface/` | DTO types shared by the UI and the data layer (`User`, `PostContent`, `Event`, `Group`, `Chat`, `Notification`) |
-| `src/helper/`, `src/utils/` | Static lists (CMU locations, faculties), search, theme, `ProtectedRoute` |
+| `src/helper/`, `src/utils/` | Static lists (CMU locations, faculties), `SearchBar`, `Theme.tsx` (design tokens), `ColorModeProvider`/`ColorModeContext`, `styleBox` (modal styles), `ProtectedRoute` |
 
 ## 3. Auth flow
 
@@ -105,7 +106,24 @@ IGroupMessageNoti { notiId*, conversationId, groupId, senderId, receiverId: uid[
 ```
 Relationships are by id string only. No referential integrity: deleting a post or event removes its notifications but not shares elsewhere.
 
-## 6. Risks and limitations
+## 6. UI and theming
+
+- **Tokens:** `src/utils/Theme.tsx` `buildTheme(mode)` defines the palette for light and dark (Facebook neutrals, primary `#8E51E2`,
+  or `#A97BF0` in dark mode), the system font stack, 8px radii and card shadows. CssBaseline emits the same values as CSS variables:
+  `--app-primary`, `--app-primary-dark`, `--app-primary-soft`, `--app-bg`, `--app-paper`, `--app-text`, `--app-text-secondary`,
+  `--app-divider`, `--app-surface` (inputs, bubbles), `--app-surface-hover`, `--app-surface-strong` (secondary buttons), `--app-shadow`.
+  **Never hardcode colors.** Use palette paths in `sx` (`"text.secondary"`, `"primary.main"`) or `var(--app-*)`, which also works in `style={{}}`.
+  Fixed accent colors are only used where they're the same in both modes (shortcut/composer icons, the green "Create new account" button, the black photo stage).
+- **Dark mode:** `useColorMode()` (`utils/ColorModeContext`). The toggle is in the account menu (`TopBar/UserMenu`) and the mobile drawer (`TopBar/SmallMenu`).
+  The choice is saved in `localStorage["cmu-explore-color-mode"]`; the default follows the OS.
+- `themeApp` (light theme) is still exported only for `themeApp.breakpoints.*`, which many components use. Don't read colors from it.
+- **Key components:** `Navigation` (top bar), `TopBar/PageIcons` (center tabs), `LeftSide` (shortcuts), `RightSide/RightContainer` + `UserCard`
+  (contacts), `MContainer/ComposerBar` (composer row), `MContainer/MContainer` (post card), `MContainer/Content` (post dialog: photo stage +
+  side panel), `MContainer/CommentContent` (comment bubble), `Chat/*` and `GroupChat/*` (Messenger-style window, `styleBoxChat`),
+  `Profile/ProCoverImage` + `ProfileInfo` + `pages/Profile/TabLink` (profile header), `pages/Login.tsx`.
+- Pages not listed (events, groups list, topics, reports, members, forms in modals) keep their original structure and inherit the theme and tokens.
+
+## 7. Risks and limitations
 
 - **Temporary store:** data is per browser and per profile. There is no cross-device or cross-user sharing (two accounts can only interact if both
   sign in in the same browser), clearing site data resets it, and there is no server-side validation or permission checking.

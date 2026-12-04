@@ -23,6 +23,11 @@ There is no test runner. Verify with lint, tsc, build, and by running the app.
 - `localStorage["user"]` (`{ uid, firstName, lastName, email }`) is a session cache written only by `AuthProvider`.
 - `api.*.watch*` callbacks set state, so never list that state in the same effect's dependencies (endless loop).
 
+## UI rules
+- Facebook-style layout with CMU purple as the brand color, in light and dark mode. Never hardcode colors: use MUI palette paths in `sx`
+  or the `var(--app-*)` CSS variables from `src/utils/Theme.tsx` (they also work in `style={{}}`). See CODEBASE_MAP §6.
+- New protected pages go in `App.tsx` wrapped in `AppShell` (plus `FeedLayout`/`PageContainer`/`ProfileLayout` as needed).
+
 ## Conventions
 - Don't change features, UI or styling unless the task requires it.
 - Never commit secrets. Config comes from `VITE_*` env vars, and every variable is listed in `.env.example`.
