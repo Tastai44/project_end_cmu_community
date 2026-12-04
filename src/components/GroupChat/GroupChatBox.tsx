@@ -200,6 +200,8 @@ export default function GroupChatBox
 	};
 
 	const handleSendMessage = async () => {
+		// Text for the message notification; emoji/photo messages have no text of their own.
+		const messagePreview = message || (emoji ? String.fromCodePoint(parseInt(emoji, 16)) : imagePath.length !== 0 ? "📷 Photo" : "");
 		const content: Conversation = {
 			message: message,
 			photoMessage: imagePath,
@@ -211,7 +213,7 @@ export default function GroupChatBox
 
 		try {
 			const conversationId = await api.groupMessages.send(props.groupId, members, content);
-			createGroupMessageNoti(conversationId, userInfo.uid, props.groupId, members, message);
+			createGroupMessageNoti(conversationId, userInfo.uid, props.groupId, members, messagePreview);
 			clearState();
 			setReFreshImage(pre => pre + 1);
 		} catch (error) {

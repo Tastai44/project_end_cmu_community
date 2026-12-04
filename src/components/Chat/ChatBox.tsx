@@ -195,6 +195,8 @@ export default function ChatBox(props: IFunction & IData) {
 	};
 
 	const handleSendMessage = async () => {
+		// Text for the message notification; emoji/photo messages have no text of their own.
+		const messagePreview = message || (emoji ? String.fromCodePoint(parseInt(emoji, 16)) : imagePath.length !== 0 ? "📷 Photo" : "");
 		const content: Conversation = {
 			message: (imagePath.length == 0) ? message : "",
 			photoMessage: imagePath,
@@ -205,7 +207,7 @@ export default function ChatBox(props: IFunction & IData) {
 
 		try {
 			const conversationId = await api.messages.send(userInfo.uid, props.uId, content);
-			createMessageNoti(conversationId, userInfo.uid, props.uId, message);
+			createMessageNoti(conversationId, userInfo.uid, props.uId, messagePreview);
 			clearState();
 			setReFreshImage(pre => pre + 1);
 		} catch (error) {

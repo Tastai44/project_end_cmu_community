@@ -1,8 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
-import { ListItem, ListItemAvatar, Avatar, ListItemText, Typography, Box, Modal } from '@mui/material';
+import { ListItem, ListItemAvatar, Avatar, ListItemText, Typography } from '@mui/material';
 
 import { User } from '../../interface/User';
-import GroupChatBox from '../GroupChat/GroupChatBox';
 import { IGroup } from '../../interface/Group';
 import { api } from "../../data";
 
@@ -14,13 +13,13 @@ interface IData {
     groupId: string;
     isRead: boolean;
     imageUrls: string[];
+    /** Opens the group chat (rendered by the parent, outside the menu). */
+    onOpenGroupChat: (groupId: string) => void;
 }
 
 export default function GroupNotiCard(props: IData) {
     const [inFoUser, setInFoUser] = useState<User[]>([]);
     const [inFoGroup, setInFoGroup] = useState<IGroup[]>([]);
-    const [openChat, setOpenChat] = useState(false);
-    const [senderId, setSenderId] = useState("");
 
     useEffect(() => {
         const unsubscribe = api.users.watchOne(props.senderId, (user) => setInFoUser(user ? [user] : []));
@@ -50,25 +49,13 @@ export default function GroupNotiCard(props: IData) {
         }
     };
 
-    const handleOpenChat = (senderId: string) => {
-        setSenderId(senderId);
+    const handleOpenChat = (groupId: string) => {
         handleReaded();
-        setOpenChat(true);
+        props.onOpenGroupChat(groupId);
     };
-    const handleCloseChat = () => setOpenChat(false);
 
     return (
         <>
-            <Modal
-                open={openChat}
-                onClose={handleCloseChat}
-                aria-labelledby="modal-modal-title"
-                aria-describedby="modal-modal-description"
-            >
-                <Box>
-                    <GroupChatBox groupId={senderId} handleClose={handleCloseChat} />
-                </Box>
-            </Modal>
             <ListItem
                 onClick={() => handleOpenChat(props.groupId)}
                 alignItems="flex-start"
@@ -98,9 +85,8 @@ export default function GroupNotiCard(props: IData) {
                             color="text.primary"
                             fontWeight="bold"
                         >
-                            {`${inFoUser.find((user) => user.firstName)?.firstName} ${inFoUser.find((user) => user.lastName)?.lastName
-                                } (${inFoGroup.find((group) => group.groupName)?.groupName})`
-                            }
+                            {`${inFoUser[0]?.firstName ?? ""} ${inFoUser[0]?.lastName ?? ""}`.trim()}
+                            {inFoGroup[0]?.groupName ? ` (${inFoGroup[0].groupName})` : ""}
                         </Typography>
                     }
                     secondary={

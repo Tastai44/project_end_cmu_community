@@ -27,7 +27,7 @@ export default function Header(props: IData) {
 					</ListItemAvatar>
 					<ListItemText
 						primary={
-							<Box sx={{ fontSize: "15px", ml: -1 }}>
+							<Box component="span" sx={{ display: "block", fontSize: "15px", ml: -1 }}>
 								<NavLink to={`profileBlog/${group.gId}`} style={{ color: "var(--app-text)" }}>
 									<b>{group.groupName} </b>
 								</NavLink>

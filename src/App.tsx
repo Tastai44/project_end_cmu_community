@@ -22,6 +22,7 @@ import LeftSide from "./components/LeftSide";
 import RightContainer from "./components/RightSide/RightContainer";
 import { AppShell, FeedLayout, PageContainer } from "./components/Layout/AppShell";
 import ProfileLayout from "./components/Layout/ProfileLayout";
+import AdminOnly from "./components/Layout/AdminOnly";
 
 export const Item = styled(Box)(({ theme }) => ({
 	...theme.typography.body2,
@@ -90,7 +91,7 @@ function App() {
 
 				<Route path={"/members"} element={page(<Members />)} />
 				<Route path={"/events"} element={page(<Events />)} />
-				<Route path={"/report"} element={page(<ReportContent />)} />
+				<Route path={"/report"} element={page(<AdminOnly><ReportContent /></AdminOnly>)} />
 
 				<Route path={"/profileBlog/:userId"} element={profile(<Blog />)} />
 				<Route path={"/aboutMe/:userId"} element={profile(<AboutMe />)} />

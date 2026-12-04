@@ -42,7 +42,7 @@ export default function Header(props: IData) {
           </ListItemAvatar>
           <ListItemText
             primary={
-              <Box sx={{ fontSize: "15px", ml: -1 }}>
+              <Box component="span" sx={{ display: "block", fontSize: "15px", ml: -1 }}>
                 <NavLink to={`profileBlog/${user.uid}`} style={{ color: "var(--app-text)" }}>
                   <b>{`${user.firstName} ${user.lastName}`} </b>
                 </NavLink>
@@ -50,6 +50,7 @@ export default function Header(props: IData) {
             }
             secondary={
               <Box
+                component="span"
                 sx={{
                   display: "flex",
                   alignItems: "center",

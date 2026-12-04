@@ -1,8 +1,12 @@
+import { useState } from "react";
 import {
     Menu,
     Divider,
     Box,
+    Modal,
 } from "@mui/material";
+import ChatBox from "../Chat/ChatBox";
+import GroupChatBox from "../GroupChat/GroupChatBox";
 import { IGroupMessageNoti, IMessageNoti } from "../../interface/Notification";
 import NotiCard from "./NotiCard";
 import GroupNotiCard from "./GroupNotiCard";
@@ -20,6 +24,17 @@ interface IData {
 }
 
 export default function MessageNoti(props: IData) {
+    // Chats live outside the menu so closing the menu (Tab, Escape, click away) doesn't close them.
+    const [chatUserId, setChatUserId] = useState<string | null>(null);
+    const [chatGroupId, setChatGroupId] = useState<string | null>(null);
+    const openChat = (userId: string) => {
+        props.handleCloseMessageNoti();
+        setChatUserId(userId);
+    };
+    const openGroupChat = (groupId: string) => {
+        props.handleCloseMessageNoti();
+        setChatGroupId(groupId);
+    };
     const combinedNotifications = [...props.messageNoti, ...props.groupMessageNoti];
     combinedNotifications.sort((a, b) => {
         const dateA = new Date(a.dateCreated).getTime();
@@ -31,6 +46,16 @@ export default function MessageNoti(props: IData) {
 
     return (
         <Box>
+            <Modal open={chatUserId !== null} onClose={() => setChatUserId(null)}>
+                <Box>
+                    {chatUserId && <ChatBox uId={chatUserId} handleClose={() => setChatUserId(null)} />}
+                </Box>
+            </Modal>
+            <Modal open={chatGroupId !== null} onClose={() => setChatGroupId(null)}>
+                <Box>
+                    {chatGroupId && <GroupChatBox groupId={chatGroupId} handleClose={() => setChatGroupId(null)} />}
+                </Box>
+            </Modal>
             <Menu
                 anchorEl={props.openMessageNoti}
                 id={props.messageNotiList}
@@ -88,6 +113,7 @@ export default function MessageNoti(props: IData) {
                                 groupId={noti.groupId}
                                 isRead={noti.isRead}
                                 imageUrls={props.imageUrls}
+                                onOpenGroupChat={openGroupChat}
                             />
                         );
                     } else {
@@ -100,6 +126,7 @@ export default function MessageNoti(props: IData) {
                                 notiId={noti.notiId}
                                 isRead={noti.isRead}
                                 imageUrls={props.imageUrls}
+                                onOpenChat={openChat}
                             />
                         );
                     }

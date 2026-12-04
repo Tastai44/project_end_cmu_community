@@ -1,8 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
-import { ListItem, ListItemAvatar, Avatar, ListItemText, Typography, Box, Modal } from '@mui/material';
+import { ListItem, ListItemAvatar, Avatar, ListItemText, Typography } from '@mui/material';
 
 import { User } from '../../interface/User';
-import ChatBox from '../Chat/ChatBox';
 import { api } from "../../data";
 
 interface IData {
@@ -12,12 +11,12 @@ interface IData {
     notiId: string;
     imageUrls: string[];
     isRead: boolean;
+    /** Opens the 1:1 chat (rendered by the parent, outside the menu). */
+    onOpenChat: (senderId: string) => void;
 }
 
 export default function NotiCard(props: IData) {
     const [inFoUser, setInFoUser] = useState<User[]>([]);
-    const [openChat, setOpenChat] = useState(false);
-    const [senderId, setSenderId] = useState("");
 
     useEffect(() => {
         const unsubscribe = api.users.watchOne(props.senderId, (user) => setInFoUser(user ? [user] : []));
@@ -37,22 +36,12 @@ export default function NotiCard(props: IData) {
     };
 
     const handleOpenChat = (senderId: string) => {
-        setSenderId(senderId);
         handleReaded();
-        setOpenChat(true);
+        props.onOpenChat(senderId);
     };
-    const handleCloseChat = () => setOpenChat(false);
 
     return (
         <>
-            <Modal
-                open={openChat}
-                onClose={handleCloseChat}
-            >
-                <Box>
-                    <ChatBox uId={senderId} handleClose={handleCloseChat} />
-                </Box>
-            </Modal>
             <ListItem
                 onClick={() => handleOpenChat(props.senderId)}
                 alignItems="flex-start"
