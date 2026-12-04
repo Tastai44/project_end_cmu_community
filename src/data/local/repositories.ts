@@ -190,6 +190,13 @@ export function createLocalApi(store: LocalStore): DataApi {
 		sort: () => byDesc<IGroupMessageNoti>((n) => n.createAt),
 	});
 
+	/** Server-side cascade: notifications that point at deleted content. */
+	const removeNotificationsFor = async (contentId: string) => {
+		for (const n of store.all<INoti>("notifications").filter((n) => n.contentId === contentId)) {
+			await store.delete("notifications", n.notiId);
+		}
+	};
+
 	return {
 		users: {
 			...users,
@@ -212,6 +219,11 @@ export function createLocalApi(store: LocalStore): DataApi {
 		},
 		posts: {
 			...posts,
+			/** DELETE /posts/{id}: also removes the post's notifications. */
+			async remove(postId) {
+				await removeNotificationsFor(postId);
+				await posts.remove(postId);
+			},
 			async addLike(postId, like) {
 				await mutate<Post>(store, "posts", postId, (p) => {
 					if (!p.likes.some((l) => l.likeBy === like.likeBy)) p.likes = [...p.likes, like as unknown as Post["likes"][number]];
@@ -246,6 +258,11 @@ export function createLocalApi(store: LocalStore): DataApi {
 		},
 		events: {
 			...events,
+			/** DELETE /events/{id}: also removes the event's notifications. */
+			async remove(eventId) {
+				await removeNotificationsFor(eventId);
+				await events.remove(eventId);
+			},
 			async addInterest(eventId, interest) {
 				await mutate<EventPost>(store, "events", eventId, (e) => {
 					if (!e.interest.some((i) => i.interestBy === interest.interestBy))
@@ -269,9 +286,7 @@ export function createLocalApi(store: LocalStore): DataApi {
 			/** DELETE /groups/{id}: the server removes the group's posts, their notifications and the group chat. */
 			async remove(groupId) {
 				for (const post of store.all<Post>("posts").filter((p) => p.groupId === groupId)) {
-					for (const n of store.all<INoti>("notifications").filter((n) => n.contentId === post.id)) {
-						await store.delete("notifications", n.notiId);
-					}
+					await removeNotificationsFor(post.id);
 					await store.delete("posts", post.id);
 				}
 				for (const chat of store.all<GroupMessage>("groupMessages").filter((m) => m.receiverId === groupId)) {

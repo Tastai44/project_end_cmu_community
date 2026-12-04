@@ -111,6 +111,8 @@ export interface UsersApi extends Resource<User, UserFilter> {
 }
 
 export interface PostsApi extends Resource<Post, PostFilter> {
+	/** DELETE /posts/{id}. Also removes the post's notifications. */
+	remove(postId: string): Promise<void>;
 	/** POST /posts/{id}/likes */
 	addLike(postId: string, like: LikeInput): Promise<void>;
 	/** DELETE /posts/{id}/likes/{uid} */
@@ -126,6 +128,8 @@ export interface PostsApi extends Resource<Post, PostFilter> {
 }
 
 export interface EventsApi extends Resource<EventPost, EventFilter> {
+	/** DELETE /events/{id}. Also removes the event's notifications. */
+	remove(eventId: string): Promise<void>;
 	/** POST /events/{id}/interests */
 	addInterest(eventId: string, interest: InterestInput): Promise<void>;
 	/** POST /events/{id}/shares */

@@ -48,20 +48,8 @@ export default function UserCard(props: IData) {
 	const [imageUrls, setImageUrls] = useState<string[]>([]);
 
 	useEffect(() => {
-		const fetchData = async () => {
-			try {
-				api.users.watchOne(props.userId ?? "", (item) => {
-			const queriedData = item ? [item] : [];
-					
-					setInFoUser(queriedData);
-				});
-			} catch (error) {
-				console.error("Error fetching data:", error);
-			}
-		};
-		if (props.userId) {
-			fetchData();
-		}
+		if (!props.userId) return;
+		return api.users.watchOne(props.userId, (item) => setInFoUser(item ? [item] : []));
 	}, [props.userId]);
 
 	useEffect(() => {

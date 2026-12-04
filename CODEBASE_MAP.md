@@ -32,7 +32,8 @@ If either is missing, **demo auth** is used.
 |---|---|
 | `src/main.tsx` | Runs `initData()` (loads or seeds the store), then renders `ColorModeProvider` (MUI theme + CssBaseline) → BrowserRouter → SnackbarProvider → `AuthProvider` → `App` |
 | `src/App.tsx` | All routes. `/login` and `/reset-password` are public; every other route uses a layout from `components/Layout` (`AppShell` includes `ProtectedRoute`). |
-| `src/components/Layout/` | `AppShell` (top bar + offset content), `FeedLayout` (3 columns: shortcuts lg+, feed, contacts md+), `PageContainer`, `ProfileLayout` (cover header + tabs) |
+| `src/components/Layout/` | `AppShell` (top bar + offset content), `FeedLayout` (3 columns: shortcuts lg+, feed, contacts md+), `PageContainer`, `ProfileLayout` (cover header + tabs), `AdminOnly` (route guard for `/report`) |
+| `src/components/NotAvailable.tsx` | "This group/event/page isn't available" card for missing items and non-admins |
 | `src/auth/` | `types.ts` (`AuthService` contract), `supabaseAuth.ts`, `demoAuth.ts`, `index.ts` (chooses an implementation from env), `AuthContext.ts` (`useAuth`), `AuthProvider.tsx` |
 | `src/data/` | `api.ts` (the `DataApi` contract, with REST route notes), `index.ts` (exports `api`, `initData`, `newId`), `local/` (`store.ts` IndexedDB engine, `repositories.ts` implementation, `seed.ts` sample data and demo accounts) |
 | `src/pages/` | Route screens: `HomeFeed`, `Members`, `Topics`, `ReportContent` (admin), `Hashtag/`, `Events/`, `Group/`, `Profile/` (Blog, AboutMe, Friends, Collections, ShareContent), `Login.tsx`, `ResetPassword.tsx` |
@@ -40,7 +41,7 @@ If either is missing, **demo auth** is used.
 | `src/components/Functions/` | `AddUnFriend.tsx` (`api.users.addFriend`/`removeFriend`), `NotificationFunction.tsx` (`createNoti`), `ResizeImage.tsx` |
 | `src/components/MessageNotification.tsx` | `createMessageNoti` / `createGroupMessageNoti` → `api.*MessageNotifications.upsert` |
 | `src/interface/` | DTO types shared by the UI and the data layer (`User`, `PostContent`, `Event`, `Group`, `Chat`, `Notification`) |
-| `src/helper/`, `src/utils/` | Static lists (CMU locations, faculties), `SearchBar`, `Theme.tsx` (design tokens), `ColorModeProvider`/`ColorModeContext`, `styleBox` (modal styles), `ProtectedRoute` |
+| `src/helper/`, `src/utils/` | Static lists (CMU locations, faculties), `SearchBar`, `textMatch.ts` (`containsText` case-insensitive search, `hashtagPath` encodes `#` in links), `Theme.tsx` (design tokens), `ColorModeProvider`/`ColorModeContext`, `styleBox` (modal styles), `ProtectedRoute` |
 
 ## 3. Auth flow
 
@@ -57,7 +58,7 @@ If either is missing, **demo auth** is used.
   `JSON.parse(localStorage.getItem("user"))`. It removes the cache on sign-out. `signOut()` also sets `isActive: false`.
 - **`ProtectedRoute`**: shows `Loading` while `status === "loading"`, redirects to `/login` when there is no user, otherwise renders children.
 - **`Login.tsx`** has sign-in, sign-up and reset modes, plus "Continue with Google". It redirects to `/` once a user exists.
-- **Roles:** `users.userRole === "admin"` unlocks `/report`. This is checked only on the client.
+- **Roles:** `users.userRole === "admin"` unlocks `/report`, guarded by `AdminOnly` in the UI. The future API must enforce it as well.
 
 ## 4. Data layer
 
@@ -67,9 +68,9 @@ If either is missing, **demo auth** is used.
 | Resource (`api.x`) | id field | Filters | Extra methods (REST mapping) |
 |---|---|---|---|
 | `users` | `uid` | `uids`, `excludeUid`, `sortByFirstNameDesc` | `addFriend`/`removeFriend` (`/users/{id}/friends`, both sides) |
-| `posts` | `id` | `owner`, `participant`, `groupId`, `hashTagTopic`, `date`, `dateFrom`/`dateTo` (newest first) | `addLike`, `removeLike`, `addComment`, `setComments`, `addShare`, `addReport` |
-| `events` | `eventId` | `owner`, `topic`, `sort: "startDate"` | `addInterest`, `addShare`, `addReport` |
-| `groups` | `gId` | `member`, `hostId` | `addMembers`, `removeMember` |
+| `posts` | `id` | `owner`, `participant`, `groupId`, `hashTagTopic`, `date`, `dateFrom`/`dateTo` (calendar-date range; newest first) | `addLike`, `removeLike`, `addComment`, `setComments`, `addShare`, `addReport`; `remove` also deletes its notifications |
+| `events` | `eventId` | `owner`, `topic`, `sort: "startDate"` | `addInterest`, `addShare`, `addReport`; `remove` also deletes its notifications |
+| `groups` | `gId` | `member`, `hostId` | `addMembers`, `removeMember`; `remove` also deletes the group's posts (+ notifications), group chat and chat notifications |
 | `messages` (1:1) | `conversationId` | `participant` | `send(sender, receiver, content)` finds or creates the conversation |
 | `groupMessages` | `conversationId` | `participant`, `groupId` | `send(groupId, members, content)`, `addParticipants` |
 | `notifications` | `notiId` | `receiverId`, `contentId` | `removeByContent` |
@@ -104,7 +105,7 @@ INoti { notiId*, contentId→post/event id, actionMessage, actionBy→uid, actio
 IMessageNoti { notiId*, conversationId, message, senderId, receiverId, isRead, createAt, dateCreated }
 IGroupMessageNoti { notiId*, conversationId, groupId, senderId, receiverId: uid[], message, isRead, createAt, dateCreated }
 ```
-Relationships are by id string only. No referential integrity: deleting a post or event removes its notifications but not shares elsewhere.
+Relationships are by id string only. Deletes cascade as noted in §4 (the future API should do the same server-side). `Post.groupName` is a copy of the group name; `EditGroup` keeps it in sync on rename.
 
 ## 6. UI and theming
 
@@ -132,8 +133,9 @@ Relationships are by id string only. No referential integrity: deleting a post o
 - With Supabase "Confirm email" on, sign-up requires clicking the email link before logging in, and the built-in mailer is rate-limited.
   PKCE reset links must be opened in the same browser that requested them.
 - `localStorage["user"]` is a cache, not a credential. Real authorization must happen in the future API (verify the Supabase JWT).
-- Remaining UI-level quirks from the original code: some components remove items by array index (comment edit/delete, report approve,
-  share delete), and mixed date formats (locale strings plus ISO). Deleting a *comment* calls `handleDeleteNoti(postId)`,
-  which now removes **all** notifications for that post. The original removed only the first match, which was also wrong.
-  Fix it by keying notifications per action.
+- Remaining quirks from the original code: comment edit/delete and report approval remove items by array index (safe
+  because the index comes from the same live list); mixed date formats (locale strings plus ISO). Deleting a *comment*
+  removes all notifications for that post (keyed by content id, not by action). A group host can remove themselves
+  from the member list. The Messages menu owns the chat windows it opens (`TopBar/MessageNoti`), so closing the menu
+  doesn't close the chat.
 - The bundle is ~3.8 MB (emoji data). Vite warns about chunk size; this predates the migration.

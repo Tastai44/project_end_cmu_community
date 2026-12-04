@@ -23,30 +23,12 @@ export default function RightContainer() {
     const [openGroupChat, setOpenGroupChat] = useState(false);
 
     useEffect(() => {
-        const fetchData = async () => {
-            try {
-                api.users.watchOne(userInfo.uid, (item) => {
-			const queriedData = item ? [item] : [];
-                    
-                    setInFoUser(queriedData);
-                });
-            } catch (error) {
-                console.error("Error fetching data:", error);
-            }
+        const unsubscribeUser = api.users.watchOne(userInfo.uid, (item) => setInFoUser(item ? [item] : []));
+        const unsubscribeGroups = api.groups.watch({}, setGroupData);
+        return () => {
+            unsubscribeUser();
+            unsubscribeGroups();
         };
-
-        const fetchGroupData = async () => {
-            try {
-                api.groups.watch({}, (queriedData) => {
-                    setGroupData(queriedData);
-                });
-            } catch (error) {
-                console.error("Error fetching data:", error);
-            }
-        };
-
-        fetchGroupData();
-        fetchData();
     }, [userInfo.uid]);
 
     useEffect(() => {

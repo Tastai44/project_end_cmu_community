@@ -1,24 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-    Menu,
-    MenuItem,
-    Divider,
-    ListItem,
-    ListItemAvatar,
-    Avatar,
-    ListItemText,
-    Typography,
-    Box,
-    Modal,
-    Paper,
-} from "@mui/material";
+import { Menu, MenuItem, Divider, ListItem, ListItemAvatar, Avatar, ListItemText, Typography, Box, Modal, Paper } from "@mui/material";
 import { INoti } from "../../interface/Notification";
 import { User } from "../../interface/User";
 import { styleBoxPop } from "../../utils/styleBox";
 import Content from "../MContainer/Content";
-import { Like, Post } from "../../interface/PostContent";
+import { Like } from "../../interface/PostContent";
 import { api } from "../../data";
+import PopupAlert from "../PopupAlert";
 // import PopupAlert from "../PopupAlert";
 
 interface IData {
@@ -59,39 +48,22 @@ export default function NotificationList(props: IData) {
         }
     };
 
-    const handletOpenPost = (postId: string, notiId: string) => {
+    // One-off lookups: live subscriptions here were never cleaned up and re-opened
+    // the post dialog whenever the post changed later.
+    const handletOpenPost = async (contentId: string, notiId: string) => {
         try {
-            const unsubscribeEvent = api.events.watchOne(postId, (item) => {
-			const queriedData = item ? [item] : [];
-                    const queriedEventData = queriedData;
-                    if (queriedEventData.length !== 0) {
-                        handleReaded(notiId);
-                        navigate(`/eventsDetail/${postId}`);
-                    }
-                    // else {
-                    //     PopupAlert("This event was deleted already!", "error");
-                    // }
-                });
-
-            const unsubscribe = api.posts.watchOne(postId, (post) => {
-                    const queriedData: Post[] = post ? [post] : [];
-                    if (queriedData.length !== 0) {
-                        setOpenPost(true);
-                        setPostId(postId);
-                        handleReaded(notiId);
-                        setLikes(queriedData.flatMap((post) => post.likes));
-                        setPostOwner(queriedData.flatMap((post) => post.owner)[0]);
-                    }
-                    // else {
-                    //     PopupAlert("This post was deleted already!", "error");
-                    // }
-                });
-
-            return () => {
-                unsubscribe();
-                unsubscribeEvent();
-            };
-
+            const [event, post] = await Promise.all([api.events.get(contentId), api.posts.get(contentId)]);
+            handleReaded(notiId);
+            if (event) {
+                navigate(`/eventsDetail/${contentId}`);
+            } else if (post) {
+                setPostId(contentId);
+                setLikes(post.likes);
+                setPostOwner(post.owner);
+                setOpenPost(true);
+            } else {
+                PopupAlert("This content is no longer available", "info");
+            }
         } catch (error) {
             console.error(error);
         }
