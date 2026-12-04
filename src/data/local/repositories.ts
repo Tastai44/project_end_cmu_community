@@ -266,6 +266,22 @@ export function createLocalApi(store: LocalStore): DataApi {
 		},
 		groups: {
 			...groups,
+			/** DELETE /groups/{id}: the server removes the group's posts, their notifications and the group chat. */
+			async remove(groupId) {
+				for (const post of store.all<Post>("posts").filter((p) => p.groupId === groupId)) {
+					for (const n of store.all<INoti>("notifications").filter((n) => n.contentId === post.id)) {
+						await store.delete("notifications", n.notiId);
+					}
+					await store.delete("posts", post.id);
+				}
+				for (const chat of store.all<GroupMessage>("groupMessages").filter((m) => m.receiverId === groupId)) {
+					await store.delete("groupMessages", chat.conversationId);
+				}
+				for (const n of store.all<IGroupMessageNoti>("groupMessageNotifications").filter((n) => n.groupId === groupId)) {
+					await store.delete("groupMessageNotifications", n.notiId);
+				}
+				await groups.remove(groupId);
+			},
 			async addMembers(groupId, uids) {
 				await mutate<IGroup>(store, "groups", groupId, (g) => {
 					g.members = addUnique(g.members, uids);

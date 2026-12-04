@@ -31,7 +31,7 @@ export default function UploadProfile(props: IData) {
                                 <CardMedia
                                     component="img"
                                     image={props.previewImages}
-                                    alt="Paella dish"
+                                    alt="Selected photo preview"
                                 />
                             </Card>
                         </Box>

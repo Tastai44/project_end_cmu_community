@@ -160,12 +160,17 @@ export default function EditGroup(props: IData & Ihandle) {
 				.then(async (docSnap) => {
 					if (docSnap && docSnap.hostId === userInfo.uid) {
 						await api.groups.update(props.gId, updatedGroup);
+						// Posts keep a copy of the group name; keep them in sync after a rename.
+						if (updatedGroup.groupName && updatedGroup.groupName !== docSnap.groupName) {
+							const groupPosts = await api.posts.list({ groupId: props.gId });
+							await Promise.all(groupPosts.map((post) => api.posts.update(post.id, { groupName: updatedGroup.groupName })));
+						}
 						clearState();
 						props.closeEdit();
 						PopupAlert("Group edited successfully", "success");
 						setLopenLoading(false);
 					} else {
-						PopupAlert("You don't have permission to delete this post", "warning");
+						PopupAlert("Only the group host can edit this group", "warning");
 					}
 				})
 				.catch((error) => {

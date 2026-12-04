@@ -106,7 +106,7 @@ export default function UserCard(props: IData) {
 									anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
 									variant={u.isActive ? "dot" : "standard"}
 								>
-									<Avatar alt="Remy Sharp" src={imageUrls.find((item) => item.includes(u.profilePhoto ?? ""))} />
+									<Avatar alt={`${u.firstName} ${u.lastName}`} src={imageUrls.find((item) => item.includes(u.profilePhoto ?? ""))} />
 								</StyledBadge>
 
 								<Typography sx={{ fontSize: "15px", fontWeight: 500 }}>
@@ -117,7 +117,7 @@ export default function UserCard(props: IData) {
 				</>
 			) : (
 				<Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-					<Avatar alt="Remy Sharp" src={imageUrls.find((item) => item.includes(props.profilePhoto ?? ""))} />
+					<Avatar alt={props.username} src={imageUrls.find((item) => item.includes(props.profilePhoto ?? ""))} />
 					<Typography sx={{ fontSize: "15px", fontWeight: 500 }}>{props.username}</Typography>
 				</Box>
 			)}

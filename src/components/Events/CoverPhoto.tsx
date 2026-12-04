@@ -151,7 +151,7 @@ export default function ProCoverImage(props: IData & IFunction) {
                 <CardMedia
                     sx={{ height: 300, borderRadius: "10px" }}
                     image={props.imageUrls.find((item) => item.includes(props.coverPhoto ?? ""))}
-                    title="green iguana"
+                    title="Event cover photo"
                 />
             </Card>
             <Box

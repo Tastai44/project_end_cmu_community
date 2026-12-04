@@ -312,7 +312,7 @@ export default function EditEvent(props: IData & Ihandle) {
                     <Autocomplete
                         disablePortal
                         options={locations}
-                        value={location}
+                        value={location || null}
                         onChange={handleChangeLocation}
                         isOptionEqualToValue={(option, value) => option === value}
                         sx={{ width: "100%", mb: 1 }}
@@ -376,7 +376,7 @@ export default function EditEvent(props: IData & Ihandle) {
                         <TextField
                             name="ageRage"
                             sx={{ width: "50%", mb: 1 }}
-                            label="Rage Age"
+                            label="Minimum age"
                             type="number"
                             variant="outlined"
                             multiline

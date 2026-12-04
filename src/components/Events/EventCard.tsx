@@ -55,7 +55,7 @@ export default function MediaCard(props: IData) {
 					<CardMedia
 						sx={{ height: 194 }}
 						image={imageUrls.find((item) => item.includes(props.coverPhoto ?? ""))}
-						title="green iguana"
+						title="Event cover photo"
 					/>
 				)}
 				<CardContent sx={{ textAlign: "justify" }}>

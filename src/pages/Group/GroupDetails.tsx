@@ -14,12 +14,14 @@ import Content from "../../components/Report/Content";
 import ShareContent from "../Profile/ShareContent";
 import { themeApp } from "../../utils/Theme";
 import { api } from "../../data";
+import NotAvailable from "../../components/NotAvailable";
 
 export default function GroupDetails() {
     const userInfo = JSON.parse(localStorage.getItem("user") || "null");
     const [inFoUser, setInFoUser] = useState<User[]>([]);
     const { groupId } = useParams();
     const [groupData, setGroupData] = useState<IGroup[]>([]);
+    const [loaded, setLoaded] = useState(false);
     const [type, setType] = useState("General");
     const [postData, setPostData] = useState<Post[]>([]);
     const [shareGroupPost, setShareGroupPost] = useState<Post[]>([]);
@@ -31,6 +33,8 @@ export default function GroupDetails() {
 			const queriedData = item ? [item] : [];
                 
                 setGroupData(queriedData);
+                
+                setLoaded(true);
             });
         return () => {
             unsubscribe();
@@ -84,6 +88,10 @@ export default function GroupDetails() {
     };
 
     const isHost = groupData.some((group) => group.hostId == userInfo.uid);
+
+    if (loaded && groupData.length === 0) {
+        return <NotAvailable kind="group" backTo="/groups" backLabel="Go to Groups" />;
+    }
 
     return (
         <div>

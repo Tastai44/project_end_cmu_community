@@ -333,7 +333,7 @@ export default function GroupChatBox
 								borderRadius: "18px",
 								height: "36px",
 								backgroundColor: "var(--app-surface)",
-								overflow: "auto",
+								overflow: "hidden",
 								width: "100%",
 								"& .MuiOutlinedInput-root": {
 									"& fieldset": {

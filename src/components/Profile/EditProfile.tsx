@@ -174,7 +174,7 @@ export default function BasicModal(props: Ihandle & IData) {
                     <Autocomplete
                         disablePortal
                         options={faculties}
-                        value={faculty}
+                        value={faculty || null}
                         onChange={handleChangeFaclty}
                         isOptionEqualToValue={(option, value) => option === value}
                         sx={{ width: "100%", mt: 1, mb: 1 }}

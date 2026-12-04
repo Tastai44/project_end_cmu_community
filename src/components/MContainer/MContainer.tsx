@@ -27,6 +27,7 @@ import ReportCard from "../Report/ReportCard";
 import ShareCard from "./ShareCard";
 import { createNoti } from "../Functions/NotificationFunction";
 import { api } from "../../data";
+import AskPopup from "../AskPopup";
 import { hashtagPath } from "../../helper/textMatch";
 
 const actionSx = {
@@ -75,6 +76,7 @@ interface Idata {
 }
 
 export default function MContainer(props: Idata) {
+    const [openAskDelete, setOpenAskDelete] = useState(false);
     const [anchorElUser, setAnchorElUser] = useState<null | HTMLElement>(null);
     const [openPost, setOpenPost] = useState(false);
     const [openEditPost, setOpenEditPost] = useState(false);
@@ -199,6 +201,17 @@ export default function MContainer(props: Idata) {
 
     return (
         <Box>
+            <Modal open={openAskDelete} onClose={() => setOpenAskDelete(false)}>
+                <Box>
+                    <AskPopup
+                        handleCloseAsk={() => setOpenAskDelete(false)}
+                        handleDelete={() => {
+                            setOpenAskDelete(false);
+                            handleDelete(props.postId);
+                        }}
+                    />
+                </Box>
+            </Modal>
             {inFoUser.map((u) => (
                 <Box key={u.uid}>
                     <Modal
@@ -367,7 +380,7 @@ export default function MContainer(props: Idata) {
                                             </MenuItem>
                                             <MenuItem
                                                 disabled={props.owner !== userInfo.uid}
-                                                onClick={() => handleDelete(props.postId)}
+                                                onClick={() => { handleCloseUserMenu(); setOpenAskDelete(true); }}
                                             >
                                                 <Typography
                                                     textAlign="center"

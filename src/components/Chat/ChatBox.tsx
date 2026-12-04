@@ -328,7 +328,7 @@ export default function ChatBox(props: IFunction & IData) {
 								borderRadius: "18px",
 								minHeight: "36px",
 								backgroundColor: "var(--app-surface)",
-								overflow: "auto",
+								overflow: "hidden",
 								width: "100%",
 								"& .MuiOutlinedInput-root": {
 									"& fieldset": {

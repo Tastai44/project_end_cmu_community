@@ -29,6 +29,7 @@ import ShareCard from "./ShareCard";
 import Loading from "../Loading";
 import { createNoti } from "../Functions/NotificationFunction";
 import { api } from "../../data";
+import AskPopup from "../AskPopup";
 
 const actionSx = {
     flex: 1,
@@ -55,6 +56,7 @@ interface IFunction {
 }
 
 export default function Content(props: IData & IFunction) {
+    const [openAskDelete, setOpenAskDelete] = useState(false);
     const [anchorElUser, setAnchorElUser] = useState<null | HTMLElement>(
         null
     );
@@ -236,6 +238,17 @@ export default function Content(props: IData & IFunction) {
 
     return (
         <Box sx={{ height: "100%" }}>
+            <Modal open={openAskDelete} onClose={() => setOpenAskDelete(false)}>
+                <Box>
+                    <AskPopup
+                        handleCloseAsk={() => setOpenAskDelete(false)}
+                        handleDelete={() => {
+                            setOpenAskDelete(false);
+                            handleDelete(props.postId);
+                        }}
+                    />
+                </Box>
+            </Modal>
             <Loading
                 openLoading={openLoading}
             />
@@ -426,7 +439,7 @@ export default function Content(props: IData & IFunction) {
                                         </Typography>
                                     </MenuItem>
                                     <MenuItem
-                                        onClick={() => handleDelete(props.postId)}
+                                        onClick={() => { handleCloseUserMenu(); setOpenAskDelete(true); }}
                                         disabled={props.owner !== props.userId}
                                     >
                                         <Typography

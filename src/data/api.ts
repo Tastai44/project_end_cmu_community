@@ -135,6 +135,8 @@ export interface EventsApi extends Resource<EventPost, EventFilter> {
 }
 
 export interface GroupsApi extends Resource<IGroup, GroupFilter> {
+	/** DELETE /groups/{id}. Also removes the group's posts (and their notifications) and its group chat. */
+	remove(groupId: string): Promise<void>;
 	/** POST /groups/{id}/members  { uids } */
 	addMembers(groupId: string, uids: string[]): Promise<void>;
 	/** DELETE /groups/{id}/members/{uid} */

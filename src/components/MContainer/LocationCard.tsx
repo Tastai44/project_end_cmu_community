@@ -33,7 +33,7 @@ export default function LocationCard(props: IData) {
                 <Autocomplete
                     disablePortal
                     options={locations}
-                    value={props.location}
+                    value={props.location || null}
                     onChange={props.handleChangeLocation}
                     isOptionEqualToValue={(option, value) => option === value}
                     sx={{ width: "100%", mt: 2 }}

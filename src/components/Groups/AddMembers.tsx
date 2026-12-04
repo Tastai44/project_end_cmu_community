@@ -102,10 +102,10 @@ export default function AddMembers(props: IFunction & IData) {
 							const temp = JSON.parse(option);
 							return `${temp.firstName + " " + temp.lastName}`;
 						}}
-						renderOption={(props, option, { selected }) => {
+						renderOption={({ key, ...optionProps }, option, { selected }) => {
 							const temp = JSON.parse(option);
 							return (
-								<li {...props}>
+								<li key={key} {...optionProps}>
 									<Checkbox
 										icon={<CheckBoxOutlineBlankIcon fontSize="small" />}
 										checkedIcon={<CheckBoxIcon fontSize="small" />}

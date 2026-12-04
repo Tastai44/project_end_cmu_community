@@ -10,6 +10,7 @@ import { User } from "../../interface/User";
 import { themeApp } from "../../utils/Theme";
 import InterestedContainer from "../../components/Events/InterestedContainer";
 import { api } from "../../data";
+import NotAvailable from "../../components/NotAvailable";
 
 const Item = styled(Box)(({ theme }) => ({
 	...theme.typography.body2,
@@ -21,6 +22,7 @@ export default function EventDetail() {
 	const { eventId } = useParams();
 	const [openShare, setOpenShare] = useState(false);
 	const [data, setData] = useState<EventPost[]>([]);
+    const [loaded, setLoaded] = useState(false);
 	const [inFoUser, setInFoUser] = useState<User[]>([]);
 	const userInfo = JSON.parse(localStorage.getItem("user") || "null");
 	const [imageUrls, setImageUrls] = useState<string[]>([]);
@@ -31,6 +33,8 @@ export default function EventDetail() {
 			const queriedData = item ? [item] : [];
 				
 				setData(queriedData);
+				
+				setLoaded(true);
 			});
 		return () => {
 			unsubscribe();
@@ -64,6 +68,10 @@ export default function EventDetail() {
 
 	const handleOpenShare = () => setOpenShare(true);
 	const handleCloseShare = () => setOpenShare(false);
+
+	if (loaded && data.length === 0) {
+		return <NotAvailable kind="event" backTo="/events" backLabel="Go to Events" />;
+	}
 
 	return (
 		<div>
