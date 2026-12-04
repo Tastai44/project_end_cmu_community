@@ -1,157 +1,121 @@
 # Codebase Map: CMU Explore
 
-> Snapshot of commit `e9c8e52` (branch `updateCode`). **Pre-migration:** this describes the code
-> while it still uses Firebase and CMU OAuth. Update this file when the auth/data layer changes.
+> **Post-migration** (branch `updateCode`). CMU OAuth and Firebase have been removed. Auth is Supabase (with a
+> local demo fallback). Data goes through a repository layer backed by a **temporary** IndexedDB store.
+> Keep this file up to date when auth, the data layer, routes or the data model change.
 
 ## 1. Tech stack and commands
 
 | | |
 |---|---|
-| Type | Client-only SPA. There is **no backend or API server** in this repo. The browser talks to Firebase directly. |
-| Language | TypeScript 5 (strict, `noUnusedLocals`/`noUnusedParameters` on) |
-| Framework | React 18 + Vite 4 + react-router-dom 6 (`BrowserRouter`) |
-| UI | MUI 5 (`@mui/material`, `icons`, `lab`, `x-date-pickers`, `x-data-grid`), Emotion, notistack (toasts via `components/PopupAlert.tsx`) |
-| Data/auth | Firebase JS SDK v9 (modular): Auth, Firestore, Storage. RTDB is initialised but never used. |
-| Other | `heic2any` (HEIC→JPG), `emoji-datasource-facebook`, `dayjs`/`date-fns`, `axios` (CMU OAuth only) |
-| Tests | **None.** There is no test runner configured. |
+| Type | Client-only SPA. No backend in this repo; a .NET HTTP API is planned to replace the temporary store. |
+| Language | TypeScript 5 (strict, `noUnusedLocals`/`noUnusedParameters`) |
+| Framework | React 18 + Vite 4 + react-router-dom 6 |
+| UI | MUI 5 (`@mui/lab` pinned to `5.0.0-alpha.170`), Emotion, notistack toasts via `components/PopupAlert.tsx` |
+| Auth | `@supabase/supabase-js` v2 (Google + email/password), or local demo auth when unconfigured |
+| Data | `src/data` repository layer → `src/data/local` IndexedDB store (temporary) |
+| Tests | None. Verify with lint, tsc, build and by running the app. |
 
 ```sh
-npm install        # FAILS today: "@mui/lab": "latest" resolves to v9 (needs MUI 9). Pin to 5.0.0-alpha.170.
-npm run dev        # vite dev server
-npm run lint       # eslint, --max-warnings 0 (passes at baseline)
-npx tsc --noEmit   # FAILS at baseline: TS2688 from the @types/firebase stub package (only error)
-npm run build      # = tsc && vite build, so it fails because of the tsc error above. `npx vite build` alone succeeds.
+npm install
+npm run dev        # http://localhost:5173
+npm run lint       # eslint, --max-warnings 0
+npx tsc --noEmit
+npm run build      # tsc && vite build
 ```
-`package-lock.json` is gitignored, so installs aren't reproducible. There are no `.env` files in the repo.
+Env (see `.env.example`; put values in `.env.local`, which is gitignored): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
+If either is missing, **demo auth** is used.
 
 ## 2. Folders
 
 | Path | Contents |
 |---|---|
-| `src/main.tsx` | Root: ThemeProvider → StrictMode → BrowserRouter → SnackbarProvider → `App` |
-| `src/App.tsx` | All routes, with layout inlined per route (LeftSide / centre / RightContainer columns). Every route except `/login` and `/callback` is wrapped in `ProtectedRoute`. |
-| `src/pages/` | Route-level screens: `HomeFeed`, `Members`, `Topics`, `ReportContent` (admin), `Hashtag/`, `Events/` (list, detail), `Group/` (list, detail), `Profile/` (Blog, AboutMe, Friends, Collections, ShareContent, TabLink), `Login.tsx` (**active** login), `Login/Login.tsx` (CMU login, **not routed**), `OauthRedirect.tsx` (CMU callback, routed at `/callback`) |
-| `src/components/` | Feature components. Most of them query Firestore directly. `MContainer/` = posts (create/edit/view/comment/share), `Events/`, `Groups/`, `Chat/` (1:1), `GroupChat/`, `Profile/`, `Report/` (report posts/events, admin review), `TopBar/` (notifications, chat list, search, menus), `RightSide/` (friends/groups sidebar), `Topics/`, `Members/` |
-| `src/components/Functions/` | Shared helpers: `AddUnFriend.tsx` (friend/unfriend), `NotificationFunction.tsx` (`createNoti`), `ResizeImage.tsx` |
-| `src/components/MessageNotification.tsx` | `createMessageNoti`, `createGroupMessageNoti` |
-| `src/config/` | `firebase.tsx` (init, **hard-coded config/API key**), `data.json` (unused schema notes) |
-| `src/api/AccessToken.tsx` | CMU OAuth: exchange code via `VITE_BASE_URL`, fetch CMU basic info via `VITE_GETUSER_URL` |
-| `src/interface/` | TS types: `User`, `PostContent`, `Event`, `Group`, `Chat`, `Notification`, `ProtectedRouteProps` |
-| `src/helper/` | Static lists (`CMULocations`, `Faculties`), `SearchBar`, `ImageLastName` (valid extensions), `UserExample.tsx` (unused CMU sample payload) |
-| `src/utils/` | `ProtectedRoute`, `Theme`, `styleBox` |
-| `src/rules.json` | Unused Firebase RTDB rules |
-| `public/images/`, `src/assets/` | Logos and the login illustration |
+| `src/main.tsx` | Runs `initData()` (loads or seeds the store), then renders ThemeProvider → BrowserRouter → SnackbarProvider → `AuthProvider` → `App` |
+| `src/App.tsx` | All routes, with layout inlined per route. `/login` and `/reset-password` are public; everything else is wrapped in `ProtectedRoute`. |
+| `src/auth/` | `types.ts` (`AuthService` contract), `supabaseAuth.ts`, `demoAuth.ts`, `index.ts` (chooses an implementation from env), `AuthContext.ts` (`useAuth`), `AuthProvider.tsx` |
+| `src/data/` | `api.ts` (the `DataApi` contract, with REST route notes), `index.ts` (exports `api`, `initData`, `newId`), `local/` (`store.ts` IndexedDB engine, `repositories.ts` implementation, `seed.ts` sample data and demo accounts) |
+| `src/pages/` | Route screens: `HomeFeed`, `Members`, `Topics`, `ReportContent` (admin), `Hashtag/`, `Events/`, `Group/`, `Profile/` (Blog, AboutMe, Friends, Collections, ShareContent), `Login.tsx`, `ResetPassword.tsx` |
+| `src/components/` | Feature components (posts `MContainer/`, `Events/`, `Groups/`, `Chat/`, `GroupChat/`, `Profile/`, `Report/`, `TopBar/`, `RightSide/`, `Topics/`, `Members/`). They call `api.*` and never touch storage directly. |
+| `src/components/Functions/` | `AddUnFriend.tsx` (`api.users.addFriend`/`removeFriend`), `NotificationFunction.tsx` (`createNoti`), `ResizeImage.tsx` |
+| `src/components/MessageNotification.tsx` | `createMessageNoti` / `createGroupMessageNoti` → `api.*MessageNotifications.upsert` |
+| `src/interface/` | DTO types shared by the UI and the data layer (`User`, `PostContent`, `Event`, `Group`, `Chat`, `Notification`) |
+| `src/helper/`, `src/utils/` | Static lists (CMU locations, faculties), search, theme, `ProtectedRoute` |
 
-## 3. Auth flow (current)
+## 3. Auth flow
 
-There are two login implementations:
+- **`AuthService`** (`src/auth/types.ts`): `getUser`, `onChange`, `signUpWithEmail`, `signInWithEmail`, `signInWithGoogle`,
+  `sendPasswordReset`, `updatePassword`, `isRecoveryPending`, `signOut`.
+  - **Supabase** (`supabaseAuth.ts`): PKCE flow with `detectSessionInUrl`. Google and email-confirmation links return to `/`, and the
+    password-reset link returns to `/reset-password` (the `PASSWORD_RECOVERY` event then allows `updateUser({ password })`).
+  - **Demo** (`demoAuth.ts`, TEMPORARY): accounts in `localStorage["cmu-explore-demo-auth"]` with SHA-256-hashed passwords.
+    Seed accounts are `alice|bob|chai|admin@example.com` with password `password123`. "Google" signs in the fixed `google.demo@example.com`
+    account, and reset jumps straight to `/reset-password` without sending an email. Not secure; for local use only.
+- **`AuthProvider`**: restores the session and, for a signed-in user, `ensureProfile()` creates `users/{authUserId}` on first
+  login (name taken from provider metadata or the email prefix) or sets `isActive: true`. It then writes the **session cache**
+  `localStorage["user"] = { uid, firstName, lastName, email }`, which ~50 components read synchronously via
+  `JSON.parse(localStorage.getItem("user"))`. It removes the cache on sign-out. `signOut()` also sets `isActive: false`.
+- **`ProtectedRoute`**: shows `Loading` while `status === "loading"`, redirects to `/login` when there is no user, otherwise renders children.
+- **`Login.tsx`** has sign-in, sign-up and reset modes, plus "Continue with Google". It redirects to `/` once a user exists.
+- **Roles:** `users.userRole === "admin"` unlocks `/report`. This is checked only on the client.
 
-1. **Active: `/login` → `src/pages/Login.tsx`.** Firebase `signInWithEmailAndPassword`. On success it writes
-   `localStorage.user = JSON.stringify(auth.currentUser)`, then looks up `users where uid == user.uid`. It sets
-   `isActive: true`, or creates a profile doc with placeholder names. There's **no sign-up UI, no Google, and no
-   password reset.** Accounts must have been created in the Firebase console.
-2. **CMU OAuth (dormant but reachable).** `pages/Login/Login.tsx` (import commented out in `App.tsx`) redirects to
-   `VITE_OAUTH?client_id=VITE_OAUTH_CLIENT_ID&redirect_uri=VITE_CLIENT_ENDPOINT/callback`. `/callback` →
-   `OauthRedirect.tsx` → `api/AccessToken.tsx` (backend `VITE_BASE_URL/getToken/:code` is not in this repo) → CMU
-   `basicinfo`. Here `uid = SHA-256(student_id || cmuitaccount)`. It writes `localStorage.user = {uid, firstName, lastName}`
-   and upserts `users`.
+## 4. Data layer
 
-**Session handling:** the only session is `localStorage["user"]`. About 50 components do
-`JSON.parse(localStorage.getItem("user"))` and use `userInfo.uid` (some also use `firstName`/`lastName`).
-Firebase's own auth session is **not** consulted after login.
-**Protected routes:** `utils/ProtectedRoute.tsx` redirects to `/login` if `localStorage.user` is missing. The
-`onAuthStateChanged` code is commented out.
-**Logout:** `components/Navigation.tsx` `handleLogout` sets `isActive:false`, calls `signOut(auth)`, removes
-`localStorage.user`, and navigates to `/login`.
-**Roles:** `users.userRole === "admin"` unlocks the `/report` page and moderation. This is checked only on the client.
+`api` (`src/data/index.ts`) implements `DataApi` (`src/data/api.ts`). Every resource has
+`list(filter)`, `get(id)`, `watch(filter, cb)`, `watchOne(id, cb)`, `create`, `update(id, patch)` and `remove(id)`, plus sub-resource methods:
 
-## 4. Firebase usage
+| Resource (`api.x`) | id field | Filters | Extra methods (REST mapping) |
+|---|---|---|---|
+| `users` | `uid` | `uids`, `excludeUid`, `sortByFirstNameDesc` | `addFriend`/`removeFriend` (`/users/{id}/friends`, both sides) |
+| `posts` | `id` | `owner`, `participant`, `groupId`, `hashTagTopic`, `date`, `dateFrom`/`dateTo` (newest first) | `addLike`, `removeLike`, `addComment`, `setComments`, `addShare`, `addReport` |
+| `events` | `eventId` | `owner`, `topic`, `sort: "startDate"` | `addInterest`, `addShare`, `addReport` |
+| `groups` | `gId` | `member`, `hostId` | `addMembers`, `removeMember` |
+| `messages` (1:1) | `conversationId` | `participant` | `send(sender, receiver, content)` finds or creates the conversation |
+| `groupMessages` | `conversationId` | `participant`, `groupId` | `send(groupId, members, content)`, `addParticipants` |
+| `notifications` | `notiId` | `receiverId`, `contentId` | `removeByContent` |
+| `messageNotifications` / `groupMessageNotifications` | `notiId` | `receiverId` (+`groupId`) | `upsert` (one per sender→receiver/group) |
+| `files` | file name | – | `upload(name, blob)`, `listUrls()` (each URL contains the file name; the UI matches with `urls.find(u => u.includes(name))`) |
 
-`src/config/firebase.tsx` exports `auth`, `db` (RTDB, unused), `dbFireStore`, `storage`. **70 files** import
-Firebase. That's roughly 161 `collection()`, 68 `onSnapshot` (real-time listeners), 69 `getDocs`, 49 `updateDoc`,
-16 `deleteDoc`, 11 `setDoc`, 18 `arrayUnion`, 12 `uploadBytes`, and 24 `listAll`+`getDownloadURL`.
-
-### 4a. Cross-cutting patterns (apply to most files)
-- **Current user's profile:** `onSnapshot(query(users, where("uid","==",userInfo.uid)))`. This is copy-pasted in about 40 components.
-- **Images:** uploads go to `Images/<prefix>_<uid><fileName>`. The prefixes are `post_`, `event_`, `group_`, `chat_`, `groupChat_`, and none for profile/cover.
-  Only the *file name* is stored in Firestore. To display images, **25 components each `listAll('/Images')`, download
-  every URL in the bucket**, then do `imageUrls.find(u => u.includes(fileName))` (59 call sites).
-- **IDs:** for `posts`, `events`, `groups`, `notifications`, `messages`, `groupMessages` and the noti collections, the doc ID equals the id field
-  (`id`/`eventId`/`gId`/`notiId`/`conversationId`). For `users`, the doc ID is random and the `uid` field is the key (always queried by `where`).
-- **Timestamps:** `serverTimestamp()` in `createAt`/`dateCreated` (Firestore `Timestamp` type in `interface/Chat.tsx` and
-  `Notification.tsx`), plus locale strings (`createAt`, `date` = `M/D/YYYY`).
-- Arrays are embedded in docs and mutated with `arrayUnion` or read-modify-write: likes, comments, shares, reports, friends, members, interest.
-
-### 4b. Per-file table (C=create, R=read, L=live listener, U=update, D=delete, S=storage)
-
-| File | Collections / paths | Does |
-|---|---|---|
-| `config/firebase.tsx` | – | SDK init. Hard-coded config. |
-| `pages/Login.tsx` | users | Auth sign-in, R/U/C user profile |
-| `pages/OauthRedirect.tsx` | users | CMU callback, R/U/C user profile |
-| `utils/ProtectedRoute.tsx` | – | `onAuthStateChanged` import commented out |
-| `components/Navigation.tsx` | users, groups, notifications, messageNotifications, groupMessageNotications, S | L badges/counts, U isActive, `signOut`, S listAll |
-| `pages/HomeFeed.tsx` | posts (orderBy dateCreated), users | L feed with Public/Friend/own filter |
-| `pages/Topics.tsx`, `components/Topics/TopicContainer.tsx` | posts, users, S | L/R posts by `hashTagTopic` |
-| `pages/Hashtag/Hashtag.tsx` | posts, events, users | L by hashtag/topic |
-| `pages/Members.tsx`, `Members/MemberCard.tsx` | users, S | L all users (orderBy firstName), add friend |
-| `pages/Profile/{Blog,Collections,AboutMe,Friends}.tsx` | users, posts, events, S | L profile, own posts/events, `uid in [...]` for friends |
-| `pages/Profile/ShareContent.tsx` | users, posts, events, notifications | R/U/D shared items |
-| `components/Profile/{ProfileInfo,ProLeftside,ProCoverImage,EditProfile,FriendCard}.tsx` | users, S | L/U profile, S upload profile/cover photo |
-| `components/Functions/AddUnFriend.tsx` | users | U friendList on both users |
-| `components/MContainer/CreatePost.tsx`, `Groups/CreateGroupPost.tsx` | posts, users, S | C post, S upload |
-| `components/MContainer/EditPost.tsx` | posts, users, S | U post, S upload |
-| `components/MContainer/MContainer.tsx` | posts, users, notifications, S | like/unlike (U), D post + its noti |
-| `components/MContainer/Content.tsx`, `CommentContent.tsx` | posts, users, notifications | post modal: C/U/D comments (array), likes |
-| `components/MContainer/ShareCard.tsx` | posts, events, groups, users | U `shareUsers` (arrayUnion) |
-| `components/MContainer/PostForm.tsx`, `Events/EventCard.tsx`, `Events/ShareEvent.tsx`, `Groups/Members.tsx`, `LeftSide.tsx`, `RightSide/UserCard.tsx` | users, S | R/L user + S listAll |
-| `components/Functions/NotificationFunction.tsx` | notifications | C noti (`receiverId: string[]`) |
-| `components/TopBar/NotificationList.tsx` | notifications, posts, events, users | L, U isRead |
-| `pages/Events/{Events,EventDetail}.tsx` | events (date range, orderBy startDate), users, S | L events |
-| `components/Events/{AddEvent,EditEvent,CoverPhoto,Host,InterestedContainer}.tsx` | events, users, S | C/U/D event, `interest` arrayUnion |
-| `pages/Group/{Groups,GroupDetails}.tsx` | groups (`members array-contains`), posts (`groupId`), users, S | L groups/group posts |
-| `components/Groups/{AddGroup,EditGroup,AddMembers,DeleteMember,CoverPhoto}.tsx` | groups, users, groupMessages, S | C/U/D group, members |
-| `components/Chat/{ChatBox,MessageBody}.tsx` | messages, users, S | L conversation (`participants array-contains`), C/U message (read all docs to find conversation) |
-| `components/GroupChat/{GroupChatBox,MessageBody}.tsx` | groupMessages, groups, users, S | same as above for groups |
-| `components/MessageNotification.tsx` | messageNotifications, groupMessageNotications | upsert message notis (scans whole collection) |
-| `components/TopBar/{ChatLists,NotiCard,GroupNotiCard,MessageNoti}.tsx` | users, groups, message notis | L, U isRead |
-| `components/TopBar/SearchContent.tsx` | posts, groups | L, client-side search |
-| `components/RightSide/RightContainer.tsx` | users, groups | L friends and groups |
-| `pages/ReportContent.tsx`, `components/Report/*` | posts, events, users, notifications, S | admin: L reported items, U `reportPost`/`reportEvent` (arrayUnion), D post/event |
-
-**Collections:** `users`, `posts`, `events`, `groups`, `notifications`, `messages`, `groupMessages`,
-`messageNotifications`, `groupMessageNotications` (sic, misspelt, so keep the name if you migrate data).
-**Storage:** a single flat folder `Images/`. **RTDB:** none used.
+- `create` keeps an id the caller supplies (`newId()` from `src/data`); otherwise it generates one.
+- `watch*` callbacks fire asynchronously, once immediately and then on every change to that table (including from other tabs via `BroadcastChannel`).
+  **Never put a watched state variable in the same effect's dependency list**, or it causes an endless resubscribe loop.
+- **Local store** (`local/store.ts`): IndexedDB database `cmu-explore-temp`. Object store `tables` holds one entry per table (the whole table),
+  and `files` holds image Blobs exposed as `blob:` URLs with a `#<name>` fragment. Tables are kept in memory and the whole table is rewritten on each write.
+- **Seed** (`local/seed.ts`): 4 users (admin = `seed-admin`), 5 posts (one in a group, one Friends-only), 1 event, 1 group, a 1:1 chat,
+  a group chat, 1 notification, and SVG avatars/covers. It is applied only when the database is empty.
+- **Swapping to the .NET API:** add `src/data/http/` implementing `DataApi` (the routes are noted in `api.ts`; implement `watch*` by polling or
+  SignalR), then export it from `src/data/index.ts`. `initData()` can become a no-op. No UI changes are needed.
 
 ## 5. Data model
 
 ```
-User { uid*, email, firstName, lastName, username?, userRole('user'|'admin'), faculty, year, aboutMe, instagram,
+User { uid*, email, firstName, lastName, username, userRole('user'|'admin'), faculty, year, aboutMe, instagram,
        profilePhoto, coverPhoto (file names), isActive, friendList: {friendId, createdAt}[], createdAt }
-Post { id*, owner→User.uid, caption, hashTagTopic, status('Public'|'Friend'|'Private'), photoPost: fileName[],
-       emoji, location, groupId?→Group.gId, groupName?, likes: {likeBy, createdAt}[],
-       comments: {text, author→uid, createdAt}[], shareUsers: {shareBy, shareTo, status, createdAt}[],
-       reportPost: {uid, postId, reason, createAt}[], participants: uid[], createAt(str), dateCreated(ts), date('M/D/YYYY') }
-EventPost { eventId*, owner→uid, title, startDate/Time, endDate/Time, location, topic, ageRage, details, status,
-       coverPhoto, interest: {interestBy,...}[], shareUsers[], reportEvent: {reportBy, eventId, reason, createAt}[], createAt(ts) }
-IGroup { gId*, groupName, hostId→uid, members: uid[], status, details, coverPhoto, createAt }
-Message (1:1 conversation) { conversationId*, participants: uid[2], content: {message, photoMessage[], emoji, senderId, receiverId}[], createAt, timestamp }
-GroupMessage { conversationId*, receiverId→gId, participants: uid[], content[] (same shape), createAt }
-INoti { notiId*, contentId→post/event id, actionMessage, actionBy→uid, actionTo?, receiverId: uid[], isRead, status, createAt(ts), dateCreated }
-IMessageNoti { notiId*, conversationId, message, senderId, receiverId, isRead, createAt }
-IGroupMessageNoti { notiId*, conversationId, groupId, senderId, receiverId: uid[], message, isRead, createAt }
+Post { id*, owner→uid, caption, hashTagTopic('#tag'), status('Public'|'Friend'|'Private'), photoPost: fileName[], emoji,
+       location, groupId?→gId, groupName?, likes: {likeBy, createdAt}[], comments: {id, text, author→uid, createdAt, updateAt?}[],
+       shareUsers: {shareBy, shareTo, status, createdAt}[], reportPost: {uid, postId, reason, createAt}[], participants: uid[],
+       createAt (locale str), date ('M/D/YYYY'), dateCreated (ISO, used for sort) }
+EventPost { eventId*, owner→uid, title, startDate/Time, endDate/Time, location, topic, ageRage, details, status, coverPhoto,
+       interest: {interestBy, createdAt}[], shareUsers[], reportEvent: {reportBy, eventId, reason, createAt}[], participants?, createAt, dateCreated }
+IGroup { gId*, groupName, hostId→uid, members: uid[], status, details, coverPhoto, createAt, dateCreated }
+Message { conversationId*, senderId, participants: [uid, uid], content: {message, photoMessage[], emoji, senderId, receiverId}[], createAt (ISO), timestamp }
+GroupMessage { conversationId*, receiverId→gId, participants: uid[], content[], createAt, timestamp }
+INoti { notiId*, contentId→post/event id, actionMessage, actionBy→uid, actionTo?, receiverId: uid[], isRead, status, createAt (ISO), dateCreated }
+IMessageNoti { notiId*, conversationId, message, senderId, receiverId, isRead, createAt, dateCreated }
+IGroupMessageNoti { notiId*, conversationId, groupId, senderId, receiverId: uid[], message, isRead, createAt, dateCreated }
 ```
-Relationships are by `uid`/id string only. There are no FK constraints and nothing cascades. When a post is deleted, only the *first* matching noti is deleted.
+Relationships are by id string only. No referential integrity: deleting a post or event removes its notifications but not shares elsewhere.
 
-## 6. Risks and unclear areas
+## 6. Risks and limitations
 
-- **Build is red on a clean checkout:** `@mui/lab@latest` breaks `npm install`, and `@types/firebase` breaks `tsc`.
-- **Firebase web config is committed** in `src/config/firebase.tsx`, and it stays in git history.
-- **No real security.** The session is an unsigned `localStorage` blob, so anyone can set `{uid: "<someone>"}` and act as them.
-  The admin check is client-side only. The real protection was Firestore rules, which aren't in the repo (`rules.json` is for RTDB and unused).
-- **Two user ID schemes:** CMU users have `uid = sha256(studentId)`. Email users have the Firebase Auth uid.
-- **Inefficient patterns** are baked into the UI: every component lists the whole `Images/` bucket, and chat or noti send scans whole collections.
-  A replacement data layer should provide `getImageUrl(fileName)` rather than reproduce `listAll`.
-- `unFriend` and `decreaseLike` remove by index computed from possibly stale props, so they can remove the wrong entry.
-- Mixed date formats (locale strings, `M/D/YYYY`, Firestore Timestamps). Sorting relies on `dateCreated`/`createAt` timestamps.
-- Unknown: the CMU token backend (`VITE_BASE_URL`), Firestore indexes and security rules. None of these are in the repo.
+- **Temporary store:** data is per browser and per profile. There is no cross-device or cross-user sharing (two accounts can only interact if both
+  sign in in the same browser), clearing site data resets it, and there is no server-side validation or permission checking.
+- **Demo auth is not secure.** It exists only so the app runs before Supabase is configured.
+- **Supabase user ids** (UUIDs) key the local `users` table. When the real backend arrives, it must create a profile for each Supabase user (or keep `ensureProfile`).
+- With Supabase "Confirm email" on, sign-up requires clicking the email link before logging in, and the built-in mailer is rate-limited.
+  PKCE reset links must be opened in the same browser that requested them.
+- `localStorage["user"]` is a cache, not a credential. Real authorization must happen in the future API (verify the Supabase JWT).
+- Remaining UI-level quirks from the original code: some components remove items by array index (comment edit/delete, report approve,
+  share delete), and mixed date formats (locale strings plus ISO). Deleting a *comment* calls `handleDeleteNoti(postId)`,
+  which now removes **all** notifications for that post. The original removed only the first match, which was also wrong.
+  Fix it by keying notifications per action.
+- The bundle is ~3.8 MB (emoji data). Vite warns about chunk size; this predates the migration.
