@@ -18,9 +18,11 @@ import { IGroup } from "../interface/Group";
 import SmallMenu from "./TopBar/SmallMenu";
 import ChatLists from "./TopBar/ChatLists";
 import { api } from "../data";
+import { useAuth } from "../auth/AuthContext";
 
 export default function Navigation() {
 	const navigate = useNavigate();
+	const { signOut } = useAuth();
 	const userInfo = JSON.parse(localStorage.getItem("user") || "null");
 	const [openSearch, setOpenSearch] = useState<boolean>(false);
 	const [openMessageNoti, setOpenMessageNoti] = useState<null | HTMLElement>(null);
@@ -112,16 +114,12 @@ export default function Navigation() {
 		setOpenSearch(false);
 	};
 
-	const handleActiveUser = async (userId: string) => {
-		try {
-			await api.users.update(userId, { isActive: false });
-		} catch (error) {
-			console.error("Error updating profile: ", error);
-		}
-	};
 	const handleLogout = async () => {
-		await handleActiveUser(userInfo.uid);
-		localStorage.removeItem("user");
+		try {
+			await signOut();
+		} catch (error) {
+			console.error("Error signing out: ", error);
+		}
 		navigate("/login");
 	};
 

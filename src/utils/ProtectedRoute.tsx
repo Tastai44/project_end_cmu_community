@@ -1,27 +1,17 @@
 import React from "react";
 import { Navigate } from "react-router-dom";
 import { ProtectedRouteProps } from "../interface/ProtectedRouteProps";
+import { useAuth } from "../auth/AuthContext";
+import Loading from "../components/Loading";
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
-  // const auth = getAuth();
-  // const navigate = useNavigate();
+  const { status, user } = useAuth();
 
-  // useEffect(() => {
-  //   const unsubscribe = onAuthStateChanged(auth, (user: User | null) => {
-  //     if (!user) {
-  //       navigate("/login");
-  //     }
-  //   });
-  //   return () => unsubscribe();
-  // }, [auth, navigate]);
-
-  const user = JSON.parse(localStorage.getItem("user") || "null");
-  // useEffect(() => {
-  //   localStorage.setItem("user", JSON.stringify(user));
-  // }, [user]);
-
+  if (status === "loading") {
+    return <Loading openLoading={true} />;
+  }
   if (!user) {
-    return <Navigate to="/login" />;
+    return <Navigate to="/login" replace />;
   }
   return <React.Fragment>{children}</React.Fragment>;
 };

@@ -7,6 +7,7 @@ import { BrowserRouter } from "react-router-dom";
 import { ThemeProvider } from "@emotion/react";
 import { themeApp } from "./utils/Theme.tsx";
 import { initData } from "./data";
+import AuthProvider from "./auth/AuthProvider";
 
 const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
 
@@ -18,7 +19,9 @@ initData()
 		<React.StrictMode>
 			<BrowserRouter>
 				<SnackbarProvider>
-					<App />
+					<AuthProvider>
+						<App />
+					</AuthProvider>
 				</SnackbarProvider>
 			</BrowserRouter>
 		</React.StrictMode>

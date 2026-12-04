@@ -14,6 +14,7 @@ import Collections from "./pages/Profile/Collections";
 import EventDetail from "./pages/Events/EventDetail";
 import GroupDetails from "./pages/Group/GroupDetails";
 import Login from "./pages/Login";
+import ResetPassword from "./pages/ResetPassword";
 import ProtectedRoute from "./utils/ProtectedRoute";
 import { Box, Stack } from "@mui/material";
 import LeftSide from "./components/LeftSide";
@@ -88,6 +89,15 @@ function App() {
 						}
 					}}>
 						<Login />
+					</Box>
+				} />
+				<Route path={"/reset-password"} element={
+					<Box sx={{
+						ml: 5, mr: 5, [themeApp.breakpoints.down("lg")]: {
+							ml: 2, mr: 2
+						}
+					}}>
+						<ResetPassword />
 					</Box>
 				} />
 

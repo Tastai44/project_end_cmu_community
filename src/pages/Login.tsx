@@ -1,24 +1,25 @@
-import { useState } from "react";
+import { FormEvent, useState } from "react";
 import {
 	Box,
 	Button,
 	CardMedia,
+	Divider,
 	Grid,
+	Link,
 	Modal,
 	Paper,
 	TextField,
 	styled,
 } from "@mui/material";
-import { signInWithEmailAndPassword } from "firebase/auth";
-import { auth, dbFireStore } from "../config/firebase";
-import { useNavigate } from "react-router-dom";
+import GoogleIcon from "@mui/icons-material/Google";
+import { Navigate, useNavigate } from "react-router-dom";
 import community from "/images/communityPic.png";
 
-import "firebase/database";
-import { doc, getDocs, query, updateDoc, where } from "firebase/firestore";
-import { collection, setDoc } from "firebase/firestore";
 import { themeApp } from "../utils/Theme";
 import Privacy from "../components/Privacy";
+import PopupAlert from "../components/PopupAlert";
+import Loading from "../components/Loading";
+import { useAuth } from "../auth/AuthContext";
 
 const Item = styled(Paper)(({ theme }) => ({
 	backgroundColor: theme.palette.mode === "dark" ? "#1A2027" : "#fff",
@@ -29,85 +30,76 @@ const Item = styled(Paper)(({ theme }) => ({
 	height: "600px",
 }));
 
+type Mode = "signIn" | "signUp" | "reset";
+
+const titles: Record<Mode, string> = { signIn: "Log in", signUp: "Sign up", reset: "Reset password" };
+const submitLabels: Record<Mode, string> = { signIn: "Sign In", signUp: "Sign Up", reset: "Send reset link" };
+
+const errorMessage = (error: unknown) => (error instanceof Error ? error.message : "Something went wrong");
 
 export default function Login() {
 	const navigate = useNavigate();
+	const auth = useAuth();
 	const [openPrivacy, setOpenPrivacy] = useState(false);
+	const [mode, setMode] = useState<Mode>("signIn");
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
+	const [busy, setBusy] = useState(false);
 
-	const handleActiveUser = async (userId: string) => {
-		try {
-			const q = query(
-				collection(dbFireStore, "users"),
-				where("uid", "==", userId)
-			);
-			const querySnapshot = await getDocs(q);
-			const doc = querySnapshot.docs[0];
+	if (auth.status === "ready" && auth.user) {
+		return <Navigate to="/" replace />;
+	}
 
-			if (doc.exists()) {
-				await updateDoc(doc.ref, { isActive: true });
-			} else {
-				console.log("Profile does not exist");
-			}
-		} catch (error) {
-			console.error("Error updating profile: ", error);
-		}
+	const switchMode = (next: Mode) => {
+		setMode(next);
+		setPassword("");
 	};
-	const handleSignIn = async () => {
-		const userCollection = collection(dbFireStore, "users");
+
+	const handleSubmit = async (event: FormEvent) => {
+		event.preventDefault();
+		if (!email || (mode !== "reset" && !password)) {
+			PopupAlert("Please fill in all information", "warning");
+			return;
+		}
+		setBusy(true);
 		try {
-			await signInWithEmailAndPassword(auth, email, password);
-			const user = auth.currentUser;
-			localStorage.setItem("user", JSON.stringify(user));
-			const q = query(
-				collection(dbFireStore, "users"),
-				where("uid", "==", user?.uid)
-			);
-			const querySnapshot = await getDocs(q);
-			const docUser = querySnapshot.docs[0];
-
-			if (docUser) {
-				handleActiveUser(user?.uid ?? "");
-				navigate("/");
+			if (mode === "signIn") {
+				await auth.signInWithEmail(email, password);
+			} else if (mode === "signUp") {
+				const { needsEmailConfirmation } = await auth.signUpWithEmail(email, password);
+				if (needsEmailConfirmation) {
+					PopupAlert("Check your email to confirm your account, then log in", "info");
+					switchMode("signIn");
+				}
 			} else {
-				const newUser = {
-					uid: user?.uid,
-					email: user?.email,
-					firstName: "FirstName",
-					lastName: "LastName",
-					faculty: "None",
-					friendList: [],
-					posts: [],
-					userRole: "user",
-					isActive: true,
-					createdAt: new Date().toLocaleString(),
-					profilePhoto: 'default.png',
-					coverPhoto: 'default.png',
-					year: 0
-				};
-				const docRef = doc(userCollection);
-				await setDoc(docRef, newUser);
-				navigate("/");
+				const { demoRedirectTo } = await auth.sendPasswordReset(email);
+				if (demoRedirectTo) {
+					navigate(demoRedirectTo);
+				} else {
+					PopupAlert("If that email has an account, a reset link is on its way", "info");
+					switchMode("signIn");
+				}
 			}
-
 		} catch (error) {
-			console.error("Error login user:", error);
+			PopupAlert(errorMessage(error), "error");
+		} finally {
+			setBusy(false);
 		}
 	};
 
-	// const fakeData = () => {
-	// 	const userData = {
-	// 		uid: 'f99559e425b34b93c2aded5f447ac0ba38c3f3bd1e844a2ad6062f3b75130ff3',
-	// 		firstName: 'TASTAI',
-	// 		lastName: 'KHIANHAI'
-	// 	};
-	// 	localStorage.setItem("user", JSON.stringify(userData));
-	// 	navigate("/");
-	// };
+	const handleGoogle = async () => {
+		setBusy(true);
+		try {
+			await auth.signInWithGoogle();
+		} catch (error) {
+			PopupAlert(errorMessage(error), "error");
+			setBusy(false);
+		}
+	};
 
 	return (
 		<>
+			<Loading openLoading={busy || auth.status === "loading"} />
 			<Modal
 				open={openPrivacy}
 			>
@@ -147,37 +139,56 @@ export default function Login() {
 					<Grid item xs={12} md={6}>
 						<Item>
 							<Box
+								component="form"
+								onSubmit={handleSubmit}
+								noValidate
 								sx={{
-									mt: "20%",
+									mt: "10%",
+									mx: "auto",
+									maxWidth: "420px",
 									display: "flex",
 									flexDirection: "column",
 									gap: 1,
 								}}
 							>
-								<Box sx={{ fontSize: "40px", mb: 5 }}>Log in</Box>
+								<Box sx={{ fontSize: "40px", mb: 3 }}>{titles[mode]}</Box>
 								<TextField
 									required
 									id="email"
 									label="Email"
 									variant="outlined"
 									type="email"
+									autoComplete="email"
 									value={email}
 									onChange={(e) => setEmail(e.target.value)}
 								/>
-								<TextField
-									required
-									id="password"
-									label="Password"
-									variant="outlined"
-									type="password"
-									value={password}
-									onChange={(e) => setPassword(e.target.value)}
-								/>
+								{mode !== "reset" && (
+									<TextField
+										required
+										id="password"
+										label="Password"
+										variant="outlined"
+										type="password"
+										autoComplete={mode === "signUp" ? "new-password" : "current-password"}
+										helperText={mode === "signUp" ? "At least 6 characters" : undefined}
+										value={password}
+										onChange={(e) => setPassword(e.target.value)}
+									/>
+								)}
+								{mode === "signIn" && (
+									<Link component="button" type="button" variant="body2" sx={{ alignSelf: "flex-end" }}
+										onClick={() => switchMode("reset")}>
+										Forgot password?
+									</Link>
+								)}
 								<Button
+									type="submit"
 									size="small"
+									disabled={busy}
 									sx={{
 										display: "flex",
-										width: "50px",
+										alignSelf: "flex-start",
+										px: 2,
 										backgroundColor: "primary.main",
 										color: "white",
 										"&:hover": {
@@ -185,10 +196,48 @@ export default function Login() {
 											color: "black",
 										},
 									}}
-									onClick={handleSignIn}
 								>
-									Sign In
+									{submitLabels[mode]}
 								</Button>
+
+								{mode !== "reset" && (
+									<>
+										<Divider sx={{ my: 1 }}>or</Divider>
+										<Button
+											variant="outlined"
+											startIcon={<GoogleIcon />}
+											onClick={handleGoogle}
+											disabled={busy}
+										>
+											Continue with Google
+										</Button>
+									</>
+								)}
+
+								<Box sx={{ mt: 2 }}>
+									{mode === "signIn" ? (
+										<>
+											Don't have an account?{" "}
+											<Link component="button" type="button" variant="body2" onClick={() => switchMode("signUp")}>
+												Sign up
+											</Link>
+										</>
+									) : (
+										<>
+											{mode === "signUp" ? "Already have an account? " : "Remembered it? "}
+											<Link component="button" type="button" variant="body2" onClick={() => switchMode("signIn")}>
+												Log in
+											</Link>
+										</>
+									)}
+								</Box>
+
+								{auth.mode === "demo" && (
+									<Box sx={{ mt: 2, fontSize: "12px", color: "text.disabled" }}>
+										Demo mode (Supabase not configured): accounts live only in this browser.
+										Try alice@example.com / password123
+									</Box>
+								)}
 							</Box>
 						</Item>
 					</Grid>
