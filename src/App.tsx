@@ -13,7 +13,6 @@ import Friends from "./pages/Profile/Friends";
 import Collections from "./pages/Profile/Collections";
 import EventDetail from "./pages/Events/EventDetail";
 import GroupDetails from "./pages/Group/GroupDetails";
-// import Login from "./pages/Login/Login";
 import Login from "./pages/Login";
 import ProtectedRoute from "./utils/ProtectedRoute";
 import { Box, Stack } from "@mui/material";
@@ -27,7 +26,6 @@ import ReportContent from "./pages/ReportContent";
 import { themeApp } from "./utils/Theme";
 import { IconButton } from "@mui/material";
 import ArrowCircleUpIcon from "@mui/icons-material/ArrowCircleUp";
-import OAuthRedirect from "./pages/OauthRedirect";
 import Hashtag from "./pages/Hashtag/Hashtag";
 
 export const Item = styled(Box)(({ theme }) => ({
@@ -92,17 +90,6 @@ function App() {
 						<Login />
 					</Box>
 				} />
-
-				<Route path={"/callback"} element={
-					<Box sx={{
-						ml: 5, mr: 5, [themeApp.breakpoints.down("lg")]: {
-							ml: 2, mr: 2
-						}
-					}}>
-						<OAuthRedirect />
-					</Box>
-				} />
-
 
 				<Route
 					path={"/"}
