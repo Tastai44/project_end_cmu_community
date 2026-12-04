@@ -20,7 +20,6 @@ import { Item } from "../../App";
 import ShareContent from "./ShareContent";
 import { EventPost } from "../../interface/Event";
 import ShareEvent from "../../components/Events/ShareEvent";
-import TabLink from "./TabLink";
 import { api } from "../../data";
 
 export default function Blog() {
@@ -82,9 +81,6 @@ export default function Blog() {
 
 	return (
 		<div>
-			<TabLink
-				userId={userId ?? ""}
-			/>
 			<Box sx={{ margin: 1, display: { xs: "block", lg: "none" } }}>
 				<FormControl fullWidth sx={{ backgroundColor: "var(--app-paper)", mb: 1, borderRadius: "10px" }}>
 					<InputLabel id="demo-simple-select-label">

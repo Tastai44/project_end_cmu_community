@@ -6,7 +6,6 @@ import { User } from "../../interface/User";
 import SearchFriend from "../../components/Profile/SearchFriend";
 import SearchBar from "../../helper/SearchBar";
 import { themeApp } from "../../utils/Theme";
-import TabLink from "./TabLink";
 import { api } from "../../data";
 
 export default function Friends() {
@@ -38,9 +37,6 @@ export default function Friends() {
 
 	return (
 		<>
-			<TabLink
-				userId={userId ?? ""}
-			/>
 			<Box sx={{ width: "100%" }}>
 				<Paper
 					sx={{

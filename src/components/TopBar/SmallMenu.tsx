@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Divider, Box, IconButton, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Collapse, Avatar } from '@mui/material';
+import { Divider, Box, IconButton, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Collapse, Avatar, Switch } from '@mui/material';
+import DarkModeIcon from '@mui/icons-material/DarkMode';
+import { useColorMode } from '../../utils/ColorModeContext';
 import CancelIcon from '@mui/icons-material/Cancel';
 import HomeIcon from "@mui/icons-material/Home";
 import PeopleAltIcon from "@mui/icons-material/PeopleAlt";
@@ -30,6 +32,7 @@ export default function SmallMenu(props: IData) {
     const drawerWidth = "100%";
     const userInfo = JSON.parse(localStorage.getItem("user") || "null");
     const [open, setOpen] = useState(true);
+    const { mode, toggleColorMode } = useColorMode();
 
     const handleClick = () => {
         setOpen(!open);
@@ -223,6 +226,13 @@ export default function SmallMenu(props: IData) {
                                 </ListItemButton>
                             </NavLink>
                         ))}
+                        <ListItemButton onClick={toggleColorMode} sx={{ pl: 4 }}>
+                            <ListItemIcon>
+                                <DarkModeIcon />
+                            </ListItemIcon>
+                            <ListItemText primary="Dark mode" />
+                            <Switch edge="end" checked={mode === "dark"} tabIndex={-1} inputProps={{ "aria-label": "Dark mode" }} />
+                        </ListItemButton>
                         <ListItemButton onClick={props.handleLogout} sx={{ pl: 4 }}>
                             <ListItemIcon>
                                 <Logout />

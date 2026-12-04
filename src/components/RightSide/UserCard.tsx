@@ -81,13 +81,14 @@ export default function UserCard(props: IData) {
 			direction="row"
 			spacing={2}
 			sx={{
-				p: 1,
+				px: 1,
+				py: 0.75,
 				display: "flex",
 				alignItems: "center",
-				marginBottom: "10px",
+				borderRadius: 2,
+				color: "text.primary",
 				"&:hover": {
 					backgroundColor: "var(--app-surface-hover)",
-					color: "var(--app-text)",
 				},
 			}}
 		>
@@ -108,7 +109,7 @@ export default function UserCard(props: IData) {
 									<Avatar alt="Remy Sharp" src={imageUrls.find((item) => item.includes(u.profilePhoto ?? ""))} />
 								</StyledBadge>
 
-								<Typography sx={{ fontSize: "16px" }}>
+								<Typography sx={{ fontSize: "15px", fontWeight: 500 }}>
 									{u.username !== null ? u.firstName + " " + u.lastName : ""}
 								</Typography>
 							</Box>
@@ -117,7 +118,7 @@ export default function UserCard(props: IData) {
 			) : (
 				<Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
 					<Avatar alt="Remy Sharp" src={imageUrls.find((item) => item.includes(props.profilePhoto ?? ""))} />
-					<Typography sx={{ fontSize: "16px" }}>{props.username}</Typography>
+					<Typography sx={{ fontSize: "15px", fontWeight: 500 }}>{props.username}</Typography>
 				</Box>
 			)}
 		</Stack>

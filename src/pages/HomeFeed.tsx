@@ -1,11 +1,10 @@
 import { useState, useEffect } from "react";
 import MContainer from "../components/MContainer/MContainer";
 import PostForm from "../components/MContainer/PostForm";
-import Box from "@mui/material/Box";
+import { Box, Paper } from "@mui/material";
 
 import { Post } from "../interface/PostContent";
 import { User } from "../interface/User";
-import { Item } from "../App";
 import Loading from "../components/Loading";
 import { api } from "../data";
 
@@ -39,10 +38,10 @@ export default function HomeFeed() {
 			<Loading
 				openLoading={openLoading}
 			/>
-			<Item sx={{ backgroundColor: "var(--app-paper)", margin: 1, borderRadius: "10px" }}>
+			<Paper sx={{ px: 2, pt: 1.5, pb: 1, mb: 2 }}>
 				<PostForm inFoUser={inFoUser} />
-			</Item>
-			<Item sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+			</Paper>
+			<Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
 				{postData
 					.filter(
 						(post) =>
@@ -79,7 +78,7 @@ export default function HomeFeed() {
 							)}
 						</Box>
 					))}
-			</Item>
+			</Box>
 		</>
 	);
 }

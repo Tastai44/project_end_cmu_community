@@ -16,7 +16,6 @@ import { styleBoxPop } from "../../utils/styleBox";
 import SearchPost from "../../components/Profile/SearchPost";
 import SearchBar from "../../helper/SearchBar";
 import { themeApp } from "../../utils/Theme";
-import TabLink from "./TabLink";
 import { api } from "../../data";
 
 export default function Collections() {
@@ -69,7 +68,6 @@ export default function Collections() {
 
 	return (
 		<>
-			<TabLink userId={userId ?? ""} />
 			<Modal
 				open={openPost}
 				onClose={handleClosePost}

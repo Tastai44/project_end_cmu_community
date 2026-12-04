@@ -1,5 +1,5 @@
 import { ChangeEvent, useEffect, useState } from "react";
-import { Button, Divider, Modal, Typography, Paper, Box } from "@mui/material";
+import { Button, Divider, Modal, Typography, Box } from "@mui/material";
 import UserCard from "./UserCard";
 import { User } from "../../interface/User";
 import { IGroup } from "../../interface/Group";
@@ -83,7 +83,7 @@ export default function RightContainer() {
     };
 
     return (
-        <Box sx={{ width: "100%", display: { xs: "none", lg: "flex" } }}>
+        <Box sx={{ width: "100%", display: "flex" }}>
             <Modal
                 open={openChat}
                 onClose={handleCloseChat}
@@ -104,15 +104,17 @@ export default function RightContainer() {
                     <GroupChatBox groupId={groupId} handleClose={handleCloseGroupChat} />
                 </Box>
             </Modal>
-            <Box sx={{ width: "100%", mr: 5 }}>
-                <Paper sx={{ display: "flex", flexDirection: "column", mb: 2, borderRadius: "10px" }}>
+            <Box sx={{ width: "100%" }}>
+                <Box sx={{ display: "flex", flexDirection: "column", mb: 1 }}>
                     <Box
                         sx={{
                             display: "flex",
                             justifyContent: "start",
-                            fontSize: "18px",
-                            fontWeight: "bold",
-                            padding: 1,
+                            fontSize: "17px",
+                            fontWeight: 600,
+                            color: "text.secondary",
+                            px: 1,
+                            pt: 1,
                         }}
                     >
                         Friend
@@ -125,16 +127,16 @@ export default function RightContainer() {
                         />
                     </Box>
                     <Divider style={{ background: "var(--app-divider)", marginBottom: 5 }} />
-                    <Box sx={{ display: "flex", justifyContent: "space-between", p: 1 }}>
+                    <Box sx={{ display: "flex", gap: 1, px: 1, pb: 1 }}>
                         <Button
                             onClick={() => handleIsActive(true)}
                             sx={{
-                                fontSize: "16px",
-                                color: isActive ? "white" : "var(--app-text)",
-                                backgroundColor: isActive ? "primary.main" : "",
-                                cursor: "pointer",
-                                "&:hover": { color: isActive ? "var(--app-text)" : "var(--app-text)" },
-                                borderRadius: "10px"
+                                px: 1.5,
+                                fontSize: "15px",
+                                borderRadius: "999px",
+                                color: isActive ? "primary.main" : "text.secondary",
+                                bgcolor: isActive ? "var(--app-primary-soft)" : "transparent",
+                                "&:hover": { bgcolor: isActive ? "var(--app-primary-soft)" : "var(--app-surface-hover)" },
                             }}
                             size="small"
                         >
@@ -143,13 +145,12 @@ export default function RightContainer() {
                         <Button
                             onClick={() => handleIsActive(false)}
                             sx={{
-                                p: 1,
-                                fontSize: "16px",
-                                color: isActive ? "var(--app-text)" : "white",
-                                backgroundColor: isActive ? "" : "primary.main",
-                                cursor: "pointer",
-                                "&:hover": { color: isActive ? "var(--app-text)" : "var(--app-text)" },
-                                borderRadius: "10px"
+                                px: 1.5,
+                                fontSize: "15px",
+                                borderRadius: "999px",
+                                color: !isActive ? "primary.main" : "text.secondary",
+                                bgcolor: !isActive ? "var(--app-primary-soft)" : "transparent",
+                                "&:hover": { bgcolor: !isActive ? "var(--app-primary-soft)" : "var(--app-surface-hover)" },
                             }}
                             size="small"
                         >
@@ -215,16 +216,18 @@ export default function RightContainer() {
                             )}
                         </Box>
                     )}
-                </Paper>
+                </Box>
 
-                <Paper sx={{ display: "flex", flexDirection: "column", borderRadius: "10px" }}>
+                <Box sx={{ display: "flex", flexDirection: "column" }}>
                     <Box
                         sx={{
                             display: "flex",
                             justifyContent: "start",
-                            fontSize: "18px",
-                            fontWeight: "bold",
-                            padding: 1,
+                            fontSize: "17px",
+                            fontWeight: 600,
+                            color: "text.secondary",
+                            px: 1,
+                            pt: 1,
                         }}
                     >
                         Groups
@@ -277,7 +280,7 @@ export default function RightContainer() {
                             <Typography sx={{ p: 1 }}>You have no group</Typography>
                         )}
                     </Box>
-                </Paper>
+                </Box>
             </Box>
         </Box>
     );

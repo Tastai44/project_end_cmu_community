@@ -1,7 +1,6 @@
 import { ChangeEvent } from "react";
 import SearchIcon from "@mui/icons-material/Search";
 import { styled, alpha, InputBase, Box } from "@mui/material";
-import { themeApp } from "../utils/Theme";
 
 export const Search = styled("div")(({ theme }) => ({
     position: "relative",
@@ -54,11 +53,10 @@ export default function SearchBar(props: IData) {
                     backgroundColor: `${props.backgroupColor}`,
                     m: 1,
                     "&:hover": { backgroundColor: "var(--app-surface-strong)" },
-                    width: "100px",
-                    [themeApp.breakpoints.down("md")]: {
-                        width: "100%",
-                    },
-                    borderRadius: "20px"
+                    width: "auto",
+                    flexGrow: 1,
+                    color: "text.primary",
+                    borderRadius: "999px"
                 }}
             >
                 <SearchIconWrapper>

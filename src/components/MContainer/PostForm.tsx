@@ -7,6 +7,15 @@ import CreatePost from "./CreatePost";
 import { User } from "../../interface/User";
 import { api } from "../../data";
 
+const composerActionSx = {
+    flex: 1,
+    color: "text.secondary",
+    fontSize: 15,
+    py: 1,
+    "& .MuiButton-startIcon > *:nth-of-type(1)": { fontSize: 24 },
+    "&:hover": { bgcolor: "var(--app-surface-hover)" },
+};
+
 interface IData {
     inFoUser: User[];
 }
@@ -47,76 +56,45 @@ export default function PostForm({
                 </Box>
             </Modal>
             {inFoUser.map((u) => (
-                <Box
-                    key={u.uid}
-                    style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-evenly",
-                        marginBottom: 10,
-                    }}
-                >
+                <Box key={u.uid} sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                     <Avatar
-                        alt="User"
+                        alt={`${u.firstName} ${u.lastName}`}
                         src={imageUrls.find((item) => item.includes(u.profilePhoto ?? ""))}
-                        sx={{ width: "40px", height: "40px", m: 1 }}
+                        sx={{ width: 40, height: 40 }}
                     />
-                    <Box style={{ width: "98%" }}>
-                        <Button
-                            onClick={handletOpenCratePost}
-                            variant="outlined"
-                            sx={{
-                                borderRadius: '20px',
-                                width: "99%", '& fieldset': {
-                                    borderRadius: '20px',
-                                },
-                                color: "var(--app-text)"
-                            }}>
-                            What is in your mind?
-                        </Button>
+                    <Box
+                        component="button"
+                        type="button"
+                        onClick={handletOpenCratePost}
+                        sx={{
+                            flexGrow: 1,
+                            height: 40,
+                            px: 1.5,
+                            border: 0,
+                            borderRadius: "999px",
+                            textAlign: "left",
+                            font: "inherit",
+                            fontSize: 17,
+                            cursor: "pointer",
+                            color: "text.secondary",
+                            bgcolor: "var(--app-surface)",
+                            "&:hover": { bgcolor: "var(--app-surface-strong)" },
+                        }}
+                    >
+                        {`What's on your mind, ${u.firstName}?`}
                     </Box>
                 </Box>
             ))}
-            <Divider style={{ background: "var(--app-divider)", marginBottom: 10 }} />
-            <Box
-                sx={{
-                    display: "flex",
-                    justifyContent: "space-evenly",
-                    fontSize: "16px",
-                }}
-            >
-                <Button
-                    onClick={handletOpenCratePost}
-                    style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "5px",
-                        color: "var(--app-text-secondary)",
-                    }}
-                >
-                    <InsertPhotoIcon sx={{ color: "green" }} /> Photo
+            <Divider sx={{ mt: 1.5, mb: 1 }} />
+            <Box sx={{ display: "flex", gap: 0.5 }}>
+                <Button onClick={handletOpenCratePost} startIcon={<InsertPhotoIcon sx={{ color: "#45BD62" }} />} sx={composerActionSx}>
+                    Photo
                 </Button>
-                <Button
-                    onClick={handletOpenCratePost}
-                    style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "5px",
-                        color: "var(--app-text-secondary)",
-                    }}
-                >
-                    <LocationOnIcon color="error" /> Location
+                <Button onClick={handletOpenCratePost} startIcon={<LocationOnIcon sx={{ color: "#F5533D" }} />} sx={composerActionSx}>
+                    Location
                 </Button>
-                <Button
-                    onClick={handletOpenCratePost}
-                    style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "5px",
-                        color: "var(--app-text-secondary)",
-                    }}
-                >
-                    <EmojiEmotionsIcon sx={{ color: "#FCE205" }} /> Feeling
+                <Button onClick={handletOpenCratePost} startIcon={<EmojiEmotionsIcon sx={{ color: "#F7B928" }} />} sx={composerActionSx}>
+                    Feeling
                 </Button>
             </Box>
         </Box>

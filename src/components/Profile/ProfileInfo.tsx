@@ -1,5 +1,7 @@
 import { ChangeEvent, useEffect, useRef, useState } from "react";
-import { Avatar, Paper, Box, Button, Modal, Badge, IconButton } from "@mui/material";
+import { Avatar, Box, Button, Modal, Badge, IconButton, Typography } from "@mui/material";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
+import PersonRemoveIcon from "@mui/icons-material/PersonRemove";
 import BorderColorOutlinedIcon from "@mui/icons-material/BorderColorOutlined";
 import { User } from "../../interface/User";
 import EditProfile from "./EditProfile";
@@ -210,17 +212,15 @@ export default function ProfileInfo(props: IData) {
                 handleUpload={handleUpload}
             />
             {inFoUser.map((user) => (
-                <Paper
+                <Box
                     key={user.uid}
                     sx={{
-                        mt: 5,
-                        display: { xs: "flex", lg: "none" },
-                        alignItems: "center",
-                        p: 2,
-                        mr: 1,
-                        ml: 1,
-                        justifyContent: "space-between",
-                        borderRadius: "10px"
+                        px: { xs: 2, md: 4 },
+                        pb: 2,
+                        display: "flex",
+                        flexDirection: { xs: "column", md: "row" },
+                        alignItems: { xs: "center", md: "flex-end" },
+                        gap: { xs: 1, md: 2 },
                     }}
                 >
                     <Modal
@@ -245,97 +245,92 @@ export default function ProfileInfo(props: IData) {
                             />
                         </Box>
                     </Modal>
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 3 }}>
-                        <Badge
-                            overlap="circular"
-                            anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-                            badgeContent={
-                                <Box onClick={handleUploadClick}>
-                                    {user.uid == userInfo.uid && (
-                                        <IconButton
-                                            sx={{
-                                                backgroundColor: "var(--app-paper)",
-                                                height: "10px",
-                                                width: "10px",
-                                                "&:hover": {
-                                                    color: "var(--app-text)",
-                                                    backgroundColor: "var(--app-surface-strong)",
-                                                },
-                                            }}
-                                        >
-                                            <input
-                                                type="file"
-                                                ref={fileInputRef}
-                                                onChange={handleFileChange}
-                                                multiple
-                                                hidden
-                                                accept="*"
-                                            />
-                                            <AddAPhotoIcon style={{ fontSize: "10px" }} />
-                                        </IconButton>
-                                    )}
-                                </Box>
-                            }
-                        >
-                            <Avatar src={imageUrls.find((item) => item.includes(user.profilePhoto ?? ""))} />
-                        </Badge>
-                        <Box sx={{ fontSize: "20px" }}>
-                            {`${user.firstName} ${user.lastName}`}{" "}
-                        </Box>
+                    <Badge
+                        overlap="circular"
+                        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+                        badgeContent={
+                            <Box onClick={handleUploadClick}>
+                                {user.uid == userInfo.uid && (
+                                    <IconButton
+                                        aria-label="Change profile picture"
+                                        sx={{
+                                            width: 36,
+                                            height: 36,
+                                            bgcolor: "var(--app-surface-strong)",
+                                            color: "var(--app-text)",
+                                            "&:hover": { bgcolor: "var(--app-divider)" },
+                                        }}
+                                    >
+                                        <input
+                                            type="file"
+                                            ref={fileInputRef}
+                                            onChange={handleFileChange}
+                                            multiple
+                                            hidden
+                                            accept="*"
+                                        />
+                                        <AddAPhotoIcon fontSize="small" />
+                                    </IconButton>
+                                )}
+                            </Box>
+                        }
+                    >
+                        <Avatar
+                            src={imageUrls.find((item) => item.includes(user.profilePhoto ?? ""))}
+                            sx={{
+                                width: { xs: 140, md: 168 },
+                                height: { xs: 140, md: 168 },
+                                mt: { xs: -9, md: -4 },
+                                border: "4px solid var(--app-paper)",
+                                fontSize: 56,
+                            }}
+                        />
+                    </Badge>
+                    <Box sx={{ flexGrow: 1, textAlign: { xs: "center", md: "left" }, pb: { md: 1 } }}>
+                        <Typography sx={{ fontSize: { xs: 26, md: 32 }, fontWeight: 700, lineHeight: 1.2, color: "text.primary" }}>
+                            {`${user.firstName} ${user.lastName}`}
+                        </Typography>
+                        <Typography sx={{ color: "text.secondary", fontWeight: 600, fontSize: 15 }}>
+                            {`${user.friendList?.length ?? 0} friends`}
+                            {user.username ? ` · @${user.username}` : ""}
+                        </Typography>
                     </Box>
-                    {userInfo.uid == user.uid ? (
-                        <Button
-                            size="small"
-                            sx={{
-                                width: "30px",
-                                fontSize: "16px",
-                                alignItems: "center",
-                                backgroundColor: "var(--app-primary)",
-                                color: "white",
-                                "&:hover": {
-                                    color: "var(--app-text)",
-                                    backgroundColor: "var(--app-paper)",
-                                },
+                    <Box sx={{ pb: { md: 1 } }}>
+                        {userInfo.uid == user.uid ? (
+                            <Button
+                                startIcon={<BorderColorOutlinedIcon fontSize="small" />}
+                                onClick={handleOpen}
+                                sx={{
+                                bgcolor: "var(--app-surface-strong)",
+                                color: "var(--app-text)",
+                                "&:hover": { bgcolor: "var(--app-divider)" },
                             }}
-                            startIcon={<BorderColorOutlinedIcon sx={{ width: "16px" }} />}
-                            onClick={handleOpen}
-                        >
-                            Edit
-                        </Button>
-                    ) : (user.friendList?.some((friend) => friend.friendId === userInfo.uid)) ? (
-                        <Button
-                            onClick={() => unFriend(props.userId ?? "")}
-                            size="small"
-                            sx={{
-                                width: "100px",
-                                backgroundColor: "var(--app-primary)",
-                                color: "white",
-                                "&:hover": {
-                                    color: "var(--app-text)",
-                                    backgroundColor: "var(--app-paper)",
-                                },
+                            >
+                                Edit profile
+                            </Button>
+                        ) : (user.friendList?.some((friend) => friend.friendId === userInfo.uid)) ? (
+                            <Button
+                                startIcon={<PersonRemoveIcon fontSize="small" />}
+                                onClick={() => unFriend(props.userId ?? "")}
+                                sx={{
+                                bgcolor: "var(--app-surface-strong)",
+                                color: "var(--app-text)",
+                                "&:hover": { bgcolor: "var(--app-divider)" },
                             }}
-                        >
-                            UnFriend
-                        </Button>
-                    ) : (
-                        <Button
-                            onClick={() => handleAddFriend(userId, userInfo.uid)}
-                            size="small"
-                            sx={{
-                                width: "100px",
-                                backgroundColor: "var(--app-primary)",
-                                color: "white",
-                                "&:hover": {
-                                    color: "var(--app-text)",
-                                    backgroundColor: "var(--app-paper)",
-                                },
-                            }}
-                        >
-                            Add Friend
-                        </Button>
-                    )}
-                </Paper>
+                            >
+                                Unfriend
+                            </Button>
+                        ) : (
+                            <Button
+                                variant="contained"
+                                startIcon={<PersonAddIcon fontSize="small" />}
+                                onClick={() => handleAddFriend(userId, userInfo.uid)}
+                            >
+                                Add friend
+                            </Button>
+                        )}
+                    </Box>
+                </Box>
             ))}
         </>
     );

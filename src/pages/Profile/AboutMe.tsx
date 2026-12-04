@@ -4,7 +4,6 @@ import { User } from "../../interface/User";
 import { Item } from "../../App";
 
 import { useParams } from "react-router-dom";
-import TabLink from "./TabLink";
 import { api } from "../../data";
 
 export default function AboutMe() {
@@ -20,9 +19,6 @@ export default function AboutMe() {
 
 	return (
 		<div>
-			<TabLink
-				userId={userId ?? ""}
-			/>
 			<Box>
 				<Stack
 					direction="row"

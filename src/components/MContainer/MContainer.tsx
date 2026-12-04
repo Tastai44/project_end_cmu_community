@@ -1,28 +1,9 @@
 import { useState, useEffect, MouseEvent } from "react";
-import {
-    Avatar,
-    Button,
-    CardActions,
-    CardContent,
-    Divider,
-    ImageList,
-    ImageListItem,
-    ListItem,
-    ListItemAvatar,
-    ListItemText,
-    Menu,
-    Typography,
-    MenuItem,
-    IconButton,
-    Modal,
-    Box,
-    Paper,
-    Stack,
-    styled,
-} from "@mui/material";
+import { Avatar, Button, Divider, ImageList, ImageListItem, Menu, Typography, MenuItem, IconButton, Modal, Box, Paper, styled } from "@mui/material";
 
-import ScreenShareIcon from "@mui/icons-material/ScreenShare";
-import CommentIcon from "@mui/icons-material/Comment";
+import ShareOutlinedIcon from "@mui/icons-material/ShareOutlined";
+import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutline";
+import ThumbUpOutlinedIcon from "@mui/icons-material/ThumbUpOutlined";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import BorderColorOutlinedIcon from "@mui/icons-material/BorderColorOutlined";
 import ThumbUpIcon from "@mui/icons-material/ThumbUp";
@@ -41,12 +22,29 @@ import { Like, ShareUser } from "../../interface/PostContent";
 import { styleBoxPop } from "../../utils/styleBox";
 import { User } from "../../interface/User";
 import { NavLink } from "react-router-dom";
-import { themeApp } from "../../utils/Theme";
 import PopupAlert from "../PopupAlert";
 import ReportCard from "../Report/ReportCard";
 import ShareCard from "./ShareCard";
 import { createNoti } from "../Functions/NotificationFunction";
 import { api } from "../../data";
+
+const actionSx = {
+    flex: 1,
+    color: "text.secondary",
+    fontSize: 15,
+    py: 0.75,
+    "&:hover": { bgcolor: "var(--app-surface-hover)" },
+};
+
+const countLinkSx = {
+    border: 0,
+    p: 0,
+    bgcolor: "transparent",
+    color: "inherit",
+    font: "inherit",
+    cursor: "pointer",
+    "&:hover": { textDecoration: "underline" },
+};
 
 export const Item = styled(Paper)(({ theme }) => ({
     backgroundColor: theme.palette.background.paper,
@@ -262,86 +260,78 @@ export default function MContainer(props: Idata) {
                         </Box>
                     </Modal>
 
-                    <Box sx={{ width: "100%" }}>
-                        <Stack spacing={2}>
-                            <Item sx={{ display: "flex", flexDirection: "column", borderRadius: "10px" }}>
-                                <ListItem>
-                                    <ListItemAvatar>
-                                        <Avatar
-                                            src={imageUrls.find(item => item.includes(u.profilePhoto ?? ""))}
-                                            sx={{
-                                                width: "60px",
-                                                height: "60px",
-                                                marginRight: "10px",
-                                            }}
-                                        />
-                                    </ListItemAvatar>
-                                    <ListItemText
-                                        primary={
-                                            <Box sx={{ fontSize: "16px" }}>
-                                                <b>
-                                                    <NavLink
-                                                        to={`/profileBlog/${u.uid}`}
-                                                        style={{ color: "var(--app-text)", fontWeight: "bold" }}
-                                                    >
-                                                        {`${u.firstName} ${u.lastName}`}
-                                                    </NavLink>
-                                                    <NavLink
-                                                        to={`/groupDetail/${props.groupId}`}
-                                                        style={{ color: "var(--app-primary)" }}
-                                                    >
-                                                        {props.groupName ? ` (${props.groupName}) ` : ""}
-                                                    </NavLink>
-                                                </b>
-                                                {props.emoji && (
-                                                    <>
-                                                        {" "}
-                                                        is feeling{" "}
-                                                        {String.fromCodePoint(
-                                                            parseInt(props.emoji, 16)
-                                                        )}{" "}
-                                                        {convertEmojiCodeToName(
-                                                            props.emoji
-                                                        )?.toLocaleLowerCase()}
-                                                    </>
-                                                )}
-                                            </Box>
-                                        }
-                                        secondary={
-                                            <Typography
-                                                sx={{
-                                                    display: "flex",
-                                                    alignItems: "center",
-                                                    gap: 0.5,
-                                                    fontSize: "14px",
-                                                    [themeApp.breakpoints.down("md")]: {
-                                                        flexWrap: "wrap",
-                                                    },
-                                                }}
+                    <Paper sx={{ width: "100%", pt: 1.5, overflow: "hidden" }}>
+                        {/* Header */}
+                        <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1, px: 2 }}>
+                            <NavLink to={`/profileBlog/${u.uid}`}>
+                                <Avatar
+                                    src={imageUrls.find(item => item.includes(u.profilePhoto ?? ""))}
+                                    sx={{ width: 40, height: 40 }}
+                                />
+                            </NavLink>
+                            <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                                <Box sx={{ fontSize: 15, color: "text.primary", lineHeight: 1.33 }}>
+                                    <NavLink to={`/profileBlog/${u.uid}`} style={{ fontWeight: 600 }}>
+                                        {`${u.firstName} ${u.lastName}`}
+                                    </NavLink>
+                                    {props.groupName && (
+                                        <>
+                                            {" "}
+                                            <Box component="span" sx={{ color: "text.secondary" }}>▸</Box>{" "}
+                                            <NavLink to={`/groupDetail/${props.groupId}`} style={{ fontWeight: 600 }}>
+                                                {props.groupName}
+                                            </NavLink>
+                                        </>
+                                    )}
+                                    {props.emoji && (
+                                        <>
+                                            {" "}
+                                            is feeling{" "}
+                                            {String.fromCodePoint(
+                                                parseInt(props.emoji, 16)
+                                            )}{" "}
+                                            {convertEmojiCodeToName(
+                                                props.emoji
+                                            )?.toLocaleLowerCase()}
+                                        </>
+                                    )}
+                                </Box>
+                                <Typography
+                                    component="div"
+                                    sx={{
+                                        display: "flex",
+                                        alignItems: "center",
+                                        flexWrap: "wrap",
+                                        gap: 0.5,
+                                        fontSize: 13,
+                                        color: "text.secondary",
+                                        "& svg": { fontSize: 14 },
+                                    }}
+                                >
+                                    {props.createAt}
+                                    <span aria-hidden>·</span>
+                                    {props.status === "Private" && <LockIcon titleAccess="Private" />}
+                                    {props.status === "Friend" && <GroupIcon titleAccess="Friends" />}
+                                    {props.status === "Public" && <PublicIcon titleAccess="Public" />}
+                                    {props.location && (
+                                        <>
+                                            <span aria-hidden>·</span>
+                                            <LocationOnIcon sx={{ color: "error.main" }} />
+                                            <NavLink
+                                                to={`https://www.google.com/search?q=${props.location} Chiang Mai University`}
+                                                target="_blank"
+                                                style={{ color: "inherit" }}
                                             >
-                                                {props.createAt}
-                                                {props.status === "Private" && <LockIcon />}
-                                                {props.status === "Friend" && <GroupIcon />}
-                                                {props.status === "Public" && <PublicIcon />}
-                                                {props.status}
-                                                {props.location && (
-                                                    <>
-                                                        <LocationOnIcon color="error" />
-                                                        <NavLink
-                                                            to={`https://www.google.com/search?q=${props.location} Chiang Mai University`}
-                                                            target="_blank"
-                                                        >
-                                                            {props.location}
-                                                        </NavLink>
-                                                    </>
-                                                )}
-                                            </Typography>
-                                        }
-                                    />
-                                    <ListItemAvatar>
-                                        <IconButton onClick={handleOpenUserMenu}>
-                                            <MoreHorizIcon />
-                                        </IconButton>
+                                                {props.location}
+                                            </NavLink>
+                                        </>
+                                    )}
+                                </Typography>
+                            </Box>
+                            <Box>
+                                <IconButton onClick={handleOpenUserMenu} aria-label="Post options" sx={{ color: "text.secondary" }}>
+                                    <MoreHorizIcon />
+                                </IconButton>
                                         <Menu
                                             sx={{ mt: "30px" }}
                                             id="menu-appbar"
@@ -368,7 +358,7 @@ export default function MContainer(props: Idata) {
                                                         display: "flex",
                                                         gap: 1,
                                                         alignItems: "start",
-                                                        fontSize: "18px",
+                                                        fontSize: "15px",
                                                     }}
                                                 >
                                                     <BorderColorOutlinedIcon /> Edit
@@ -384,7 +374,7 @@ export default function MContainer(props: Idata) {
                                                         display: "flex",
                                                         gap: 1,
                                                         alignItems: "start",
-                                                        fontSize: "18px",
+                                                        fontSize: "15px",
                                                     }}
                                                 >
                                                     <DeleteOutlineOutlinedIcon /> Delete
@@ -398,198 +388,153 @@ export default function MContainer(props: Idata) {
                                                         display: "flex",
                                                         gap: 1,
                                                         alignItems: "start",
-                                                        fontSize: "18px",
+                                                        fontSize: "15px",
                                                     }}
                                                 >
                                                     <FlagOutlinedIcon /> Report
                                                 </Typography>
                                             </MenuItem>
                                         </Menu>
-                                    </ListItemAvatar>
-                                </ListItem>
+                            </Box>
+                        </Box>
 
-                                <CardContent>
-                                    <Typography
-                                        variant="body1"
-                                        color="text.secondary"
-                                        sx={{
-                                            textAlign: "justify",
-                                            overflow: "hidden",
-                                            textOverflow: "ellipsis",
-                                            whiteSpace: "pre-wrap",
-                                            wordWrap: "break-word",
-                                        }}
-                                    >
-                                        {props.caption}
-                                    </Typography>
-                                    <NavLink to={`/hashtag/${props.hashTagTopic}`}>
-                                        <Typography
-                                            sx={{
-                                                textAlign: "justify",
-                                                overflow: "hidden",
-                                                textOverflow: "ellipsis",
-                                                whiteSpace: "pre-wrap",
-                                                wordWrap: "break-word",
-                                            }}
-                                        >
-                                            {props.hashTagTopic.startsWith("#")
-                                                ? props.hashTagTopic
-                                                : `#${props.hashTagTopic}`}
-                                        </Typography>
-                                    </NavLink>
-                                </CardContent>
+                        {/* Caption */}
+                        <Box sx={{ px: 2, pt: 1, pb: 1.5 }}>
+                            <Typography
+                                sx={{
+                                    fontSize: 15,
+                                    color: "text.primary",
+                                    whiteSpace: "pre-wrap",
+                                    wordWrap: "break-word",
+                                }}
+                            >
+                                {props.caption}
+                            </Typography>
+                            <NavLink to={`/hashtag/${props.hashTagTopic}`}>
+                                <Typography sx={{ fontSize: 15, fontWeight: 600, color: "primary.main", wordWrap: "break-word" }}>
+                                    {props.hashTagTopic.startsWith("#")
+                                        ? props.hashTagTopic
+                                        : `#${props.hashTagTopic}`}
+                                </Typography>
+                            </NavLink>
+                        </Box>
 
-                                {props.photoPost.length == 1 ? (
-                                    <ImageList
-                                        cols={1}
-                                        onClick={handletOpenPost}
-                                    >
-                                        {props.photoPost.map((image, index) => (
-                                            <ImageListItem key={index} sx={{ cursor: "pointer" }}>
-                                                <img
-                                                    src={imageUrls.find((item) => item.includes(image))}
-                                                    alt={`Preview ${index}`}
-                                                    loading="lazy"
-                                                    style={{
-                                                        display: "flex",
-                                                        flexDirection: "column",
-                                                        alignItems: "center",
-                                                        width: "100%",
-                                                        minHeight: "300px",
-                                                        maxHeight: "300px",
-                                                        justifyContent: "center",
-                                                        cursor: "pointer",
-                                                        borderRadius: "20px",
-                                                        overflow: "hidden",
-                                                    }}
-                                                />
-                                            </ImageListItem>
-                                        ))}
-                                    </ImageList>
-                                ) : (
-                                    <ImageList
-                                        variant="masonry"
-                                        cols={2}
-                                        gap={2}
-                                        onClick={handletOpenPost}
-                                        sx={{ borderRadius: "20px" }}
-                                    >
-                                        {props.photoPost.map((image, index) => (
-                                            <ImageListItem key={index} sx={{ cursor: "pointer" }}>
-                                                <img
-                                                    src={imageUrls.find((item) => item.includes(image))}
-                                                    alt={`Preview ${index}`}
-                                                    loading="lazy"
-                                                />
-                                            </ImageListItem>
-                                        ))}
-                                    </ImageList>
-                                )}
-                                <Divider style={{ background: "var(--app-divider)" }} />
-                                <CardActions
-                                    disableSpacing
-                                    sx={{ display: "flex", justifyContent: "space-evenly" }}
-                                >
-                                    <Button
-                                        aria-label="add to favorites"
-                                        sx={{
-                                            color: isLike ? "var(--app-primary)" : !isLike ? "var(--app-text)" : "var(--app-text)",
-                                        }}
-                                        onClick={
-                                            isLike
-                                                ? () => decreaseLike(props.postId)
-                                                : () => increaseLike()
-                                        }
-                                    >
-                                        <ThumbUpIcon sx={{ marginRight: 1 }} />
-                                        Like
-                                    </Button>
-                                    <Button
-                                        onClick={handletOpenPost}
-                                        aria-label="add to favorites"
-                                        sx={{ color: "var(--app-text)" }}
-                                    >
-                                        <CommentIcon sx={{ marginRight: 1 }} /> Comment
-                                    </Button>
-                                    <Button
-                                        onClick={handleOpenShare}
-                                        sx={{ color: "var(--app-text)" }}
-                                        aria-label="share"
-                                    >
-                                        <ScreenShareIcon sx={{ marginRight: 1 }} /> Share
-                                    </Button>
-                                </CardActions>
-                                <Divider style={{ background: "var(--app-divider)", marginBottom: 10 }} />
-
-                                <CardActions
-                                    disableSpacing
-                                    sx={{ display: "flex", justifyContent: "space-between" }}
-                                >
-                                    <Button aria-label="add to favorites" sx={{ color: "var(--app-text-secondary)" }}>
-                                        {props.likeNumber} Likes
-                                    </Button>
-                                    <Box>
-                                        <Button
-                                            onClick={handletOpenPost}
-                                            aria-label="add to favorites"
-                                            sx={{ color: "var(--app-text-secondary)" }}
-                                        >
-                                            {props.commentNumber} Comments
-                                        </Button>
-                                        <Button
-                                            aria-label="add to favorites"
-                                            sx={{ color: "var(--app-text-secondary)" }}
-                                        >
-                                            {props.shareUsers.length} Shares
-                                        </Button>
-                                    </Box>
-                                </CardActions>
-                                <Divider style={{ background: "var(--app-divider)", marginBottom: 10 }} />
-                                {props.userInfo.map((user) => (
-                                    <Box
-                                        key={user.uid}
-                                        sx={{
-                                            display: "flex",
-                                            alignItems: "center",
-                                            justifyContent: "space-evenly",
-                                            mb: 1,
-                                            gap: "10px",
-                                        }}
-                                    >
-                                        <ShareCard
-                                            openShare={openShare}
-                                            handleCloseShare={handleCloseShare}
-                                            friendList={user.friendList ?? []}
-                                            postId={props.postId}
-                                            postCaption={props.caption ?? ""}
-                                            imageUrls={imageUrls}
-                                            owner={props.owner}
+                        {/* Photos */}
+                        {props.photoPost.length == 1 ? (
+                            <Box onClick={handletOpenPost} sx={{ cursor: "pointer", bgcolor: "var(--app-surface)" }}>
+                                <img
+                                    src={imageUrls.find((item) => item.includes(props.photoPost[0]))}
+                                    alt="Post photo"
+                                    loading="lazy"
+                                    style={{ display: "block", width: "100%", maxHeight: 600, objectFit: "cover" }}
+                                />
+                            </Box>
+                        ) : props.photoPost.length > 1 && (
+                            <ImageList
+                                variant="masonry"
+                                cols={2}
+                                gap={2}
+                                onClick={handletOpenPost}
+                                sx={{ m: 0 }}
+                            >
+                                {props.photoPost.map((image, index) => (
+                                    <ImageListItem key={index} sx={{ cursor: "pointer" }}>
+                                        <img
+                                            src={imageUrls.find((item) => item.includes(image))}
+                                            alt={`Post photo ${index + 1}`}
+                                            loading="lazy"
                                         />
-                                        <Avatar
-                                            alt="User"
-                                            src={imageUrls.find((item) => item.includes(user.profilePhoto ?? ""))}
-                                            sx={{ width: "40px", height: "40px" }}
-                                        />
-                                        <Box style={{ width: "98%" }}>
-                                            <Button
-                                                onClick={handletOpenPost}
-                                                variant="outlined"
-                                                sx={{
-                                                    borderRadius: '20px',
-                                                    width: "99%", '& fieldset': {
-                                                        borderRadius: '20px',
-                                                    },
-                                                    border: "1px solid var(--app-divider)",
-                                                    color: "var(--app-text)"
-                                                }}>
-                                                Comment something...
-                                            </Button>
-                                        </Box>
-                                    </Box>
+                                    </ImageListItem>
                                 ))}
-                            </Item>
-                        </Stack>
-                    </Box>
+                            </ImageList>
+                        )}
+
+                        {/* Counts */}
+                        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 2, py: 1.25, fontSize: 15, color: "text.secondary" }}>
+                            <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+                                {props.likeNumber > 0 && (
+                                    <Box sx={{ width: 18, height: 18, borderRadius: "50%", bgcolor: "primary.main", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                                        <ThumbUpIcon sx={{ fontSize: 11 }} />
+                                    </Box>
+                                )}
+                                {props.likeNumber > 0 ? props.likeNumber : ""}
+                            </Box>
+                            <Box sx={{ display: "flex", gap: 1.5 }}>
+                                <Box component="button" type="button" onClick={handletOpenPost} sx={countLinkSx}>
+                                    {props.commentNumber} {props.commentNumber === 1 ? "comment" : "comments"}
+                                </Box>
+                                <Box component="span">
+                                    {props.shareUsers.length} {props.shareUsers.length === 1 ? "share" : "shares"}
+                                </Box>
+                            </Box>
+                        </Box>
+
+                        {/* Actions */}
+                        <Divider sx={{ mx: 2 }} />
+                        <Box sx={{ display: "flex", gap: 0.5, px: 1, py: 0.5 }}>
+                            <Button
+                                aria-label="Like"
+                                aria-pressed={isLike}
+                                startIcon={isLike ? <ThumbUpIcon /> : <ThumbUpOutlinedIcon />}
+                                sx={{ ...actionSx, color: isLike ? "primary.main" : "text.secondary" }}
+                                onClick={
+                                    isLike
+                                        ? () => decreaseLike(props.postId)
+                                        : () => increaseLike()
+                                }
+                            >
+                                Like
+                            </Button>
+                            <Button onClick={handletOpenPost} startIcon={<ChatBubbleOutlineIcon />} sx={actionSx}>
+                                Comment
+                            </Button>
+                            <Button onClick={handleOpenShare} startIcon={<ShareOutlinedIcon />} sx={actionSx}>
+                                Share
+                            </Button>
+                        </Box>
+                        <Divider sx={{ mx: 2 }} />
+
+                        {/* Comment shortcut */}
+                        {props.userInfo.map((user) => (
+                            <Box key={user.uid} sx={{ display: "flex", alignItems: "center", gap: 1, px: 2, py: 1 }}>
+                                <ShareCard
+                                    openShare={openShare}
+                                    handleCloseShare={handleCloseShare}
+                                    friendList={user.friendList ?? []}
+                                    postId={props.postId}
+                                    postCaption={props.caption ?? ""}
+                                    imageUrls={imageUrls}
+                                    owner={props.owner}
+                                />
+                                <Avatar
+                                    alt="User"
+                                    src={imageUrls.find((item) => item.includes(user.profilePhoto ?? ""))}
+                                    sx={{ width: 32, height: 32 }}
+                                />
+                                <Box
+                                    component="button"
+                                    type="button"
+                                    onClick={handletOpenPost}
+                                    sx={{
+                                        flexGrow: 1,
+                                        height: 36,
+                                        px: 1.5,
+                                        border: 0,
+                                        borderRadius: "999px",
+                                        textAlign: "left",
+                                        font: "inherit",
+                                        fontSize: 15,
+                                        cursor: "pointer",
+                                        color: "text.secondary",
+                                        bgcolor: "var(--app-surface)",
+                                        "&:hover": { bgcolor: "var(--app-surface-strong)" },
+                                    }}
+                                >
+                                    Write a comment…
+                                </Box>
+                            </Box>
+                        ))}
+                    </Paper>
                 </Box>
             ))}
         </Box>

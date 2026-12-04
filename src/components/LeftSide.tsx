@@ -1,14 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, ComponentType } from "react";
 import {
-	styled,
-	Paper,
 	Box,
 	Avatar,
+	Divider,
 	List,
 	ListItem,
 	ListItemButton,
-	ListItemIcon,
 	ListItemText,
+	SvgIconProps,
 } from "@mui/material";
 import FlagIcon from "@mui/icons-material/Flag";
 import HomeIcon from "@mui/icons-material/Home";
@@ -21,13 +20,46 @@ import { NavLink } from "react-router-dom";
 import { User } from "../interface/User";
 import { api } from "../data";
 
-const Item = styled(Paper)(({ theme }) => ({
-	backgroundColor: theme.palette.background.paper,
-	...theme.typography.body2,
-	padding: theme.spacing(1),
-	textAlign: "center",
-	color: theme.palette.text.secondary,
-}));
+interface Shortcut {
+	to: string;
+	label: string;
+	icon: ComponentType<SvgIconProps>;
+	color: string;
+}
+
+function ShortcutRow({ to, label, icon: Icon, color }: Shortcut) {
+	return (
+		<ListItem disablePadding>
+			<ListItemButton component={NavLink} to={to} end={to === "/"} sx={rowSx}>
+				<Box
+					sx={{
+						width: 36,
+						height: 36,
+						borderRadius: "50%",
+						display: "flex",
+						alignItems: "center",
+						justifyContent: "center",
+						bgcolor: "var(--app-surface-strong)",
+						color,
+						mr: 1.5,
+						flexShrink: 0,
+					}}
+				>
+					<Icon fontSize="small" />
+				</Box>
+				<ListItemText primary={label} primaryTypographyProps={{ fontWeight: 500, fontSize: 15 }} />
+			</ListItemButton>
+		</ListItem>
+	);
+}
+
+const rowSx = {
+	py: 1,
+	px: 1,
+	color: "text.primary",
+	"&:hover": { bgcolor: "var(--app-surface-hover)" },
+	"&.active": { bgcolor: "var(--app-primary-soft)", color: "primary.main" },
+};
 
 export default function LeftSide() {
 	const userInfo = JSON.parse(localStorage.getItem("user") || "null");
@@ -54,188 +86,40 @@ export default function LeftSide() {
 		fetchImages();
 	}, []);
 
+	const shortcuts: Shortcut[] = [
+		{ to: "/", label: "Home", icon: HomeIcon, color: "#1B74E4" },
+		{ to: `/friends/${userInfo.uid}`, label: "Friends", icon: PeopleAltIcon, color: "#1B9AE4" },
+		{ to: "/members", label: "Members", icon: GroupsIcon, color: "#8E51E2" },
+		{ to: "/events", label: "Events", icon: DateRangeIcon, color: "#E4405F" },
+		{ to: "/topics", label: "Topics", icon: TagIcon, color: "#F7A21B" },
+		{ to: "/groups", label: "Groups", icon: Diversity3Icon, color: "#2ABBA7" },
+		...(IsAdmin ? [{ to: "/report", label: "Reports", icon: FlagIcon, color: "#F02849" }] : []),
+	];
+
 	return (
-		<Box sx={{ width: "100%", display: { xs: "none", lg: "flex" } }}>
-			<Box sx={{ width: "100%", flexDirection: "column", ml: 5 }}>
-				<NavLink to={`/profileBlog/${userInfo.uid}`}>
-					{inFoUser.map((user) => (
-						<Item
-							key={user.uid}
-							sx={{
-								display: "flex",
-								alignItems: "center",
-								gap: "10px",
-								fontWeight: "bold",
-								borderRadius: "10px",
-								"&:hover": { backgroundColor: "var(--app-surface-hover)" }
-							}}
-						>
-							<Avatar alt="Remy Sharp" src={imageUrls.find((item) => item.includes(user.profilePhoto ?? ""))} />
-							{user.firstName} {user.lastName}
-						</Item>
-					))}
-				</NavLink>
-
-				<Paper sx={{ backgroundColor: "var(--app-paper)", mt: 1, p: 1, borderRadius: "10px" }}>
-					<List>
-						<ListItem disablePadding>
-							<NavLink
-								to="/"
-								style={({ isActive, isPending }) => {
-									return {
-										fontWeight: isPending ? "bold" : "",
-										color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
-										backgroundColor: isActive ? "var(--app-surface-hover)" : "",
-										width: isActive ? "100%" : "100%",
-										borderRadius: "10px",
-									};
-								}}
-							>
-								<ListItemButton sx={{ "&:hover": { borderRadius: "10px" } }}>
-									<ListItemIcon>
-										<HomeIcon />
-									</ListItemIcon>
-									<ListItemText primary="Home" />
-								</ListItemButton>
-							</NavLink>
-						</ListItem>
-
-						<ListItem disablePadding>
-							<NavLink
-								to={`/friends/${userInfo.uid}`}
-								style={({ isActive, isPending }) => {
-									return {
-										fontWeight: isPending ? "bold" : "",
-										color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
-										backgroundColor: isActive ? "var(--app-surface-hover)" : "",
-										width: isActive ? "100%" : "100%",
-										borderRadius: "10px",
-									};
-								}}
-							>
-								<ListItemButton sx={{ "&:hover": { borderRadius: "10px" } }}>
-									<ListItemIcon>
-										<PeopleAltIcon />
-									</ListItemIcon>
-									<ListItemText primary="Friends" />
-								</ListItemButton>
-							</NavLink>
-						</ListItem>
-
-						<ListItem disablePadding>
-							<NavLink
-								to="/members"
-								style={({ isActive, isPending }) => {
-									return {
-										fontWeight: isPending ? "bold" : "",
-										color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
-										backgroundColor: isActive ? "var(--app-surface-hover)" : "",
-										width: isActive ? "100%" : "100%",
-										borderRadius: "10px",
-									};
-								}}
-							>
-								<ListItemButton sx={{ "&:hover": { borderRadius: "10px" } }}>
-									<ListItemIcon>
-										<GroupsIcon />
-									</ListItemIcon>
-									<ListItemText primary="Members" />
-								</ListItemButton>
-							</NavLink>
-						</ListItem>
-
-						<ListItem disablePadding>
-							<NavLink
-								to="/events"
-								style={({ isActive, isPending }) => {
-									return {
-										fontWeight: isPending ? "bold" : "",
-										color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
-										backgroundColor: isActive ? "var(--app-surface-hover)" : "",
-										width: isActive ? "100%" : "100%",
-										borderRadius: "10px",
-									};
-								}}
-							>
-								<ListItemButton sx={{ "&:hover": { borderRadius: "10px" } }}>
-									<ListItemIcon>
-										<DateRangeIcon />
-									</ListItemIcon>
-									<ListItemText primary="Events" />
-								</ListItemButton>
-							</NavLink>
-						</ListItem>
-
-						<ListItem disablePadding>
-							<NavLink
-								to="/topics"
-								style={({ isActive, isPending }) => {
-									return {
-										fontWeight: isPending ? "bold" : "",
-										color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
-										backgroundColor: isActive ? "var(--app-surface-hover)" : "",
-										width: isActive ? "100%" : "100%",
-										borderRadius: "10px",
-									};
-								}}
-							>
-								<ListItemButton sx={{ "&:hover": { borderRadius: "10px" } }}>
-									<ListItemIcon>
-										<TagIcon />
-									</ListItemIcon>
-									<ListItemText primary="Topics" />
-								</ListItemButton>
-							</NavLink>
-						</ListItem>
-						<ListItem disablePadding>
-							<NavLink
-								to="/groups"
-								style={({ isActive, isPending }) => {
-									return {
-										fontWeight: isPending ? "bold" : "",
-										color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
-										backgroundColor: isActive ? "var(--app-surface-hover)" : "",
-										width: isActive ? "100%" : "100%",
-										borderRadius: "10px",
-									};
-								}}
-							>
-								<ListItemButton sx={{ "&:hover": { borderRadius: "10px" } }}>
-									<ListItemIcon>
-										<Diversity3Icon />
-									</ListItemIcon>
-									<ListItemText primary="Groups" />
-								</ListItemButton>
-							</NavLink>
-						</ListItem>
-
-						{IsAdmin && (
-							<ListItem disablePadding>
-								<NavLink
-									to="/Report"
-									style={({ isActive, isPending }) => {
-										return {
-											fontWeight: isPending ? "bold" : "",
-											color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
-											backgroundColor: isActive ? "var(--app-surface-hover)" : "",
-											width: isActive ? "100%" : "100%",
-											borderRadius: "10px",
-										};
-									}}
-								>
-									<ListItemButton sx={{ "&:hover": { borderRadius: "10px" } }}>
-										<ListItemIcon>
-											<FlagIcon />
-										</ListItemIcon>
-										<ListItemText primary="Reports" />
-									</ListItemButton>
-								</NavLink>
-							</ListItem>
-						)}
-
-					</List>
-				</Paper>
-			</Box>
-		</Box >
+		<Box component="nav" aria-label="Shortcuts">
+			<List disablePadding>
+				{inFoUser.map((user) => (
+					<ListItem key={user.uid} disablePadding>
+						<ListItemButton component={NavLink} to={`/profileBlog/${userInfo.uid}`} sx={rowSx}>
+							<Avatar
+								alt={`${user.firstName} ${user.lastName}`}
+								src={imageUrls.find((item) => item.includes(user.profilePhoto ?? ""))}
+								sx={{ width: 36, height: 36, mr: 1.5 }}
+							/>
+							<ListItemText
+								primary={`${user.firstName} ${user.lastName}`}
+								primaryTypographyProps={{ fontWeight: 500, fontSize: 15 }}
+							/>
+						</ListItemButton>
+					</ListItem>
+				))}
+				{shortcuts.map((shortcut) => (
+					<ShortcutRow key={shortcut.label} {...shortcut} />
+				))}
+			</List>
+			<Divider sx={{ my: 1, mx: 1 }} />
+			<Box sx={{ px: 1, fontSize: 13, color: "text.secondary" }}>CMU Explore</Box>
+		</Box>
 	);
 }

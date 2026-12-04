@@ -1,5 +1,5 @@
 import { useState, useRef, ChangeEvent, useEffect } from "react";
-import { Box, Button, Card, CardMedia } from "@mui/material";
+import { Box, Button, CardMedia } from "@mui/material";
 import AddAPhotoIcon from "@mui/icons-material/AddAPhoto";
 import { useParams } from "react-router-dom";
 import { User } from "../../interface/User";
@@ -152,38 +152,30 @@ export default function ProCoverImage() {
                 handleClosePre={handleClosePre}
                 handleUpload={handleUpload}
             />
-            {inFoUser.map((info, index) => (
-                <Box key={index}>
-                    {imageUrls.length !== 0 && (
-                        <Card sx={{ maxWidth: "100%", borderRadius: "10px" }}>
-                            <CardMedia sx={{ height: 300 }} image={imageUrls.find((item) => item.includes(info.coverPhoto ?? ""))} title="green iguana" />
-                        </Card>
-                    )}
-                    {userInfo.uid == info.uid && (
-                        <Box
+            {inFoUser.map((info) => (
+                <Box key={info.uid}>
+                    <Box sx={{ position: "relative" }}>
+                        <CardMedia
+                            image={imageUrls.find((item) => item.includes(info.coverPhoto ?? ""))}
+                            title="Cover photo"
                             sx={{
-                                display: "flex",
-                                justifyContent: "flex-end",
-                                mt: "-40px",
-                                mr: 0.5,
-                                alignItems: "center",
-                                alignContent: "center",
+                                height: { xs: 200, sm: 280, md: 350 },
+                                bgcolor: "var(--app-surface-strong)",
+                                borderRadius: { xs: 0, md: "0 0 8px 8px" },
                             }}
-                        >
+                        />
+                        {userInfo.uid == info.uid && (
                             <Button
                                 onClick={handleUploadClick}
-                                sx={{
-                                    backgroundColor: "var(--app-paper)",
-                                    color: "var(--app-text)",
-                                    borderRadius: "5px",
-                                    "&:hover": {
-                                        color: "var(--app-text)",
-                                        backgroundColor: "var(--app-surface-strong)",
-                                        border: "0px"
-                                    },
-                                }}
-                                variant="outlined"
                                 startIcon={<AddAPhotoIcon />}
+                                sx={{
+                                    position: "absolute",
+                                    right: 16,
+                                    bottom: 16,
+                                    bgcolor: "var(--app-paper)",
+                                    color: "var(--app-text)",
+                                    "&:hover": { bgcolor: "var(--app-surface-hover)" },
+                                }}
                             >
                                 <input
                                     type="file"
@@ -193,10 +185,10 @@ export default function ProCoverImage() {
                                     hidden
                                     accept="*"
                                 />
-                                Add cover photo
+                                <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>Add cover photo</Box>
                             </Button>
-                        </Box>
-                    )}
+                        )}
+                    </Box>
                     <ProfileInfo
                         userId={userId ?? ''}
                     />
