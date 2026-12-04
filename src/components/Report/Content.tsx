@@ -25,18 +25,6 @@ import emojiData from "emoji-datasource-facebook";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
 
-import "firebase/database";
-import { dbFireStore } from "../../config/firebase";
-import {
-	collection,
-	query,
-	getDocs,
-	doc,
-	where,
-	deleteDoc,
-	getDoc,
-	updateDoc,
-} from "firebase/firestore";
 import { User } from "../../interface/User";
 import { NavLink } from "react-router-dom";
 import { themeApp } from "../../utils/Theme";
@@ -45,6 +33,7 @@ import AddTaskIcon from "@mui/icons-material/AddTask";
 import { Post, PostReport } from "../../interface/PostContent";
 import ReasonContainer from "./ReasonContainer";
 import { Item } from "./EventContent";
+import { api } from "../../data";
 
 interface Idata {
 	caption: string;
@@ -73,19 +62,8 @@ export default function ReportContent(props: Idata) {
 	useEffect(() => {
 		const fetchData = async () => {
 			try {
-				const q = query(
-					collection(dbFireStore, "users"),
-					where("uid", "==", props.owner)
-				);
-				const querySnapshot = await getDocs(q);
-				const queriedData = querySnapshot.docs.map(
-					(doc) =>
-					({
-						uid: doc.id,
-						...doc.data(),
-					} as User)
-				);
-				setInFoUser(queriedData);
+				const queriedData = await api.users.get(props.owner);
+				setInFoUser(queriedData ? [queriedData] : []);
 			} catch (error) {
 				console.error("Error fetching data:", error);
 			}
@@ -114,26 +92,16 @@ export default function ReportContent(props: Idata) {
 
 	const handleDeleteNoti = async (pId: string) => {
 		try {
-			const notiData = await getDocs(
-				query(collection(dbFireStore, "notifications"), where("contentId", "==", pId))
-			);
-
-			if (!notiData.empty) {
-				const docSnap = notiData.docs[0];
-				await deleteDoc(docSnap.ref);
-				console.log("Delete noti successfully");
-			} else {
-				console.log("Notification not found for the given contentId");
-			}
+			await api.notifications.removeByContent(pId);
+			console.log("Delete noti successfully");
 		} catch (error) {
 			console.error("Error handling delete notification: ", error);
 		}
 	};
 
 	const handleDelete = (pId: string) => {
-		const postRef = doc(dbFireStore, "posts", pId);
-		getDoc(postRef);
-		deleteDoc(postRef)
+		api.posts.get(pId);
+		api.posts.remove(pId)
 			.then(() => {
 				PopupAlert("Post deleted successfully", "success");
 				handleDeleteNoti(pId);
@@ -149,19 +117,13 @@ export default function ReportContent(props: Idata) {
 			(index) => index.postId === props.postId
 		);
 		try {
-			const queryPost = query(
-				collection(dbFireStore, "posts"),
-				where("id", "==", id)
-			);
-			const querySnapshot = await getDocs(queryPost);
-
-			const doc = querySnapshot.docs[0];
-			if (doc.exists()) {
-				const postData = { id: doc.id, ...doc.data() } as Post;
+			const doc = await api.posts.get(id);
+			if (doc) {
+				const postData = { ...doc } as Post;
 				const updateReport = [...postData.reportPost];
 				updateReport.splice(IndexReport, 1);
 				const updatedData = { ...postData, reportPost: updateReport };
-				await updateDoc(doc.ref, updatedData);
+				await api.posts.update(id, updatedData);
 				PopupAlert("Report approved successfully", "success");
 			} else {
 				PopupAlert("No post found with the specified ID", "error");

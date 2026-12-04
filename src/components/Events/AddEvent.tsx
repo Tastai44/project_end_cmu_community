@@ -20,28 +20,18 @@ import LockIcon from "@mui/icons-material/Lock";
 import GroupIcon from "@mui/icons-material/Group";
 import PublicIcon from "@mui/icons-material/Public";
 
-import "firebase/database";
-import { dbFireStore, storage } from "../../config/firebase";
-import {
-    collection,
-    setDoc,
-    doc,
-    onSnapshot,
-    query,
-    where,
-} from "firebase/firestore";
 import PopupAlert from "../PopupAlert";
 import { locations } from "../../helper/CMULocations";
 import { createNoti } from "../Functions/NotificationFunction";
 import { User } from "../../interface/User";
 import { styleBox } from "../../utils/styleBox";
 import AddAPhotoIcon from '@mui/icons-material/AddAPhoto';
-import { ref, uploadBytes } from "firebase/storage";
 import heic2any from "heic2any";
 import Loading from "../Loading";
 import { removeSpacesBetweenWords } from "../Profile/ProfileInfo";
 import { validExtensions } from "../../helper/ImageLastName";
 import { resizeImage } from "../Functions/ResizeImage";
+import { api, newId } from "../../data";
 
 interface Ihandle {
     closeAdd: () => void;
@@ -78,23 +68,10 @@ export default function AddEvent({ closeAdd }: Ihandle) {
     const [event, setEvent] = useState<EventPost>(initialState);
 
     useEffect(() => {
-        const queryData = query(
-            collection(dbFireStore, "users"),
-            where("uid", "==", userInfo.uid)
-        );
-        const unsubscribe = onSnapshot(
-            queryData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-                setInFoUser(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data: ", error);
-            }
-        );
-        return () => {
-            unsubscribe();
-        };
+        const unsubscribe = api.users.watchOne(userInfo.uid, (user) => setInFoUser(user ? [user] : []));
+		return () => {
+			unsubscribe();
+		};
     }, [userInfo.uid]);
 
     const handleUploadClick = () => {
@@ -108,8 +85,7 @@ export default function AddEvent({ closeAdd }: Ihandle) {
         if (imageUpload == null) return;
         const resizedImage = await resizeImage(imageUpload, 800, 600);
         const fileName = removeSpacesBetweenWords(imageUpload.name);
-        const imageRef = ref(storage, `Images/event_${userInfo.uid}${fileName}`);
-        uploadBytes(imageRef, resizedImage).then(() => {
+        api.files.upload(`event_${userInfo.uid}${fileName}`, resizedImage).then(() => {
             createEvent(`event_${userInfo.uid}${fileName}`);
         });
     };
@@ -185,7 +161,6 @@ export default function AddEvent({ closeAdd }: Ihandle) {
     };
 
     const createEvent = async (picPath: string) => {
-        const eventCollection = collection(dbFireStore, "events");
         const newEvent = {
             eventId: "",
             title: event.title,
@@ -224,10 +199,9 @@ export default function AddEvent({ closeAdd }: Ihandle) {
         };
 
         try {
-            const docRef = doc(eventCollection);
-            const eventId = docRef.id;
+            const eventId = newId();
             const updatedEvent = { ...newEvent, eventId: eventId };
-            await setDoc(docRef, updatedEvent);
+            await api.events.create( updatedEvent);
             if (inFoUser.flatMap((user) => user.friendList).length !== 0) {
                 createNoti(
                     eventId,

@@ -18,21 +18,10 @@ import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import BorderColorOutlinedIcon from "@mui/icons-material/BorderColorOutlined";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 
-import "firebase/database";
-import { dbFireStore } from "../../config/firebase";
-import {
-	collection,
-	query,
-	getDocs,
-	where,
-	updateDoc,
-	doc,
-	getDoc,
-	deleteDoc
-} from "firebase/firestore";
 import { Post } from "../../interface/PostContent";
 import { User } from "../../interface/User";
 import { styleCommentBox } from "../../utils/styleBox";
+import { api } from "../../data";
 
 interface IData {
 	text: string;
@@ -58,19 +47,8 @@ export default function CommentContent(props: IData) {
 	useEffect(() => {
 		const fetchData = async () => {
 			try {
-				const q = query(
-					collection(dbFireStore, "users"),
-					where("uid", "==", props.author)
-				);
-				const querySnapshot = await getDocs(q);
-				const queriedData = querySnapshot.docs.map(
-					(doc) =>
-					({
-						uid: doc.id,
-						...doc.data(),
-					} as User)
-				);
-				setInFoUser(queriedData);
+				const queriedData = await api.users.get(props.author);
+				setInFoUser(queriedData ? [queriedData] : []);
 			} catch (error) {
 				console.error("Error fetching data:", error);
 			}
@@ -93,17 +71,8 @@ export default function CommentContent(props: IData) {
 
 	const handleDeleteNoti = async (pId: string) => {
 		try {
-			const notiData = await getDocs(
-				query(collection(dbFireStore, "notifications"), where("contentId", "==", pId))
-			);
-
-			if (!notiData.empty) {
-				const docSnap = notiData.docs[0];
-				await deleteDoc(docSnap.ref);
-				console.log("Delete noti successfully");
-			} else {
-				console.log("Notification not found for the given contentId");
-			}
+			await api.notifications.removeByContent(pId);
+			console.log("Delete noti successfully");
 		} catch (error) {
 			console.error("Error handling delete notification: ", error);
 		}
@@ -111,19 +80,14 @@ export default function CommentContent(props: IData) {
 
 	const handleDelete = async (id: string, comId: number) => {
 		try {
-			const q = query(
-				collection(dbFireStore, "posts"),
-				where("id", "==", id)
-			);
-			const querySnapshot = await getDocs(q);
-			const doc = querySnapshot.docs[0];
-			if (doc.exists()) {
-				const postData = { id: doc.id, ...doc.data() } as Post;
+			const doc = await api.posts.get(id);
+			if (doc) {
+				const postData = { ...doc } as Post;
 				const updatedComments = [...postData.comments];
 				if (updatedComments[comId].author === props.userId) {
 					updatedComments.splice(comId, 1);
 					const updatedData = { ...postData, comments: updatedComments };
-					await updateDoc(doc.ref, updatedData);
+					await api.posts.update(id, updatedData);
 					handleCloseUserMenu();
 					handleDeleteNoti(id);
 				} else {
@@ -150,12 +114,10 @@ export default function CommentContent(props: IData) {
 	};
 
 	const editComment = () => {
-		const postsCollection = collection(dbFireStore, "posts");
-		const postRef = doc(postsCollection, props.postId);
-		const getDocPromise = getDoc(postRef);
+		const getDocPromise = api.posts.get(props.postId);
 		const updateCommentPromise = getDocPromise.then((doc) => {
-			if (doc.exists()) {
-				const comments = doc.data().comments;
+			if (doc) {
+				const comments = doc.comments;
 				if (props.commentIndex >= 0 && props.commentIndex < comments.length) {
 					if (comments[props.commentIndex].author === props.userId) {
 						comments[props.commentIndex].text = comment.text;
@@ -170,7 +132,7 @@ export default function CommentContent(props: IData) {
 					throw new Error("Invalid comment index.");
 				}
 
-				return updateDoc(postRef, { comments: comments });
+				return api.posts.update(props.postId, { comments: comments });
 			} else {
 				throw new Error("Post document does not exist.");
 			}

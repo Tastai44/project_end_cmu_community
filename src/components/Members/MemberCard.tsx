@@ -6,17 +6,9 @@ import CardActions from "@mui/material/CardActions";
 import Typography from "@mui/material/Typography";
 import { Box, Button } from "@mui/material";
 import AccountBoxIcon from "@mui/icons-material/AccountBox";
-import {
-    collection,
-    query,
-    where,
-    getDocs,
-} from "firebase/firestore";
-import { dbFireStore, storage } from "../../config/firebase";
-import { User } from "../../interface/User";
 import { NavLink } from "react-router-dom";
 import { handleAddFriend } from "../Functions/AddUnFriend";
-import { ref, listAll, getDownloadURL, StorageReference } from "firebase/storage";
+import { api } from "../../data";
 
 interface IData {
     username: string;
@@ -26,37 +18,12 @@ interface IData {
 
 export default function MemberCard(props: IData) {
     const userInfo = JSON.parse(localStorage.getItem("user") || "null");
-    const [user, setUser] = useState<User[]>([]);
     const [imageUrls, setImageUrls] = useState<string[]>([]);
-
-    useEffect(() => {
-        const fetchUSerData = async () => {
-            try {
-                const queryData = query(
-                    collection(dbFireStore, "users"),
-                    where("uid", "==", userInfo.uid)
-                );
-                const querySnapshot = await getDocs(queryData);
-                const queriedData = querySnapshot.docs.map((doc) => doc.data() as User);
-                setUser(queriedData);
-            } catch (error) {
-                console.error("Error fetching data:", error);
-            }
-        };
-        fetchUSerData();
-    }, [user, userInfo.uid]);
 
     useEffect(() => {
         const fetchImages = async () => {
             try {
-                const listRef: StorageReference = ref(storage, '/Images');
-                const res = await listAll(listRef);
-                const urls = await Promise.all(
-                    res.items.map(async (itemRef) => {
-                        const imageUrl = await getDownloadURL(itemRef);
-                        return imageUrl;
-                    })
-                );
+                const urls = await api.files.listUrls();
                 setImageUrls(urls);
             } catch (error) {
                 console.error('Error fetching images:', error);

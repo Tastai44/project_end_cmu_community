@@ -4,10 +4,8 @@ import Badge from "@mui/material/Badge";
 import Avatar from "@mui/material/Avatar";
 import Stack from "@mui/material/Stack";
 import { Typography, Box } from "@mui/material";
-import { dbFireStore, storage } from "../../config/firebase";
-import { collection, query, onSnapshot, where } from "firebase/firestore";
 import { User } from "../../interface/User";
-import { ref, listAll, getDownloadURL, StorageReference } from "firebase/storage";
+import { api } from "../../data";
 
 export const StyledBadge = styled(Badge)(({ theme }) => ({
 	"& .MuiBadge-badge": {
@@ -52,18 +50,9 @@ export default function UserCard(props: IData) {
 	useEffect(() => {
 		const fetchData = async () => {
 			try {
-				const q = query(
-					collection(dbFireStore, "users"),
-					where("uid", "==", props.userId)
-				);
-				onSnapshot(q, (querySnapshot) => {
-					const queriedData = querySnapshot.docs.map(
-						(doc) =>
-						({
-							uid: doc.id,
-							...doc.data(),
-						} as User)
-					);
+				api.users.watchOne(props.userId ?? "", (item) => {
+			const queriedData = item ? [item] : [];
+					
 					setInFoUser(queriedData);
 				});
 			} catch (error) {
@@ -78,14 +67,7 @@ export default function UserCard(props: IData) {
 	useEffect(() => {
 		const fetchImages = async () => {
 			try {
-				const listRef: StorageReference = ref(storage, '/Images');
-				const res = await listAll(listRef);
-				const urls = await Promise.all(
-					res.items.map(async (itemRef) => {
-						const imageUrl = await getDownloadURL(itemRef);
-						return imageUrl;
-					})
-				);
+				const urls = await api.files.listUrls();
 				setImageUrls(urls);
 			} catch (error) {
 				console.error('Error fetching images:', error);

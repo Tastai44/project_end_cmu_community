@@ -10,22 +10,14 @@ import {
 	Typography,
 } from "@mui/material";
 import { useParams } from "react-router-dom";
-import { dbFireStore, storage } from "../../config/firebase";
 import { Like, Post } from "../../interface/PostContent";
-import {
-	collection,
-	query,
-	orderBy,
-	where,
-	onSnapshot,
-} from "firebase/firestore";
 import Content from "../../components/MContainer/Content";
 import { styleBoxPop } from "../../utils/styleBox";
 import SearchPost from "../../components/Profile/SearchPost";
 import SearchBar from "../../helper/SearchBar";
 import { themeApp } from "../../utils/Theme";
 import TabLink from "./TabLink";
-import { StorageReference, listAll, getDownloadURL, ref } from "firebase/storage";
+import { api } from "../../data";
 
 export default function Collections() {
 	const { userId } = useParams();
@@ -40,22 +32,9 @@ export default function Collections() {
 	const [refreshImage, setRefreshImage] = useState(0);
 
 	useEffect(() => {
-		const queryData = query(
-			collection(dbFireStore, "posts"),
-			where("owner", "==", userId),
-			orderBy("createAt", "desc")
-		);
-
-		const unsubscribe = onSnapshot(
-			queryData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as Post);
+		const unsubscribe = api.posts.watch({ owner: userId }, (queriedData) => {
 				setPostData(queriedData);
-			},
-			(error) => {
-				console.error("Error fetching data:", error);
-			}
-		);
+			});
 
 		return () => {
 			unsubscribe();
@@ -65,14 +44,7 @@ export default function Collections() {
 	useEffect(() => {
 		const fetchImages = async () => {
 			try {
-				const listRef: StorageReference = ref(storage, '/Images');
-				const res = await listAll(listRef);
-				const urls = await Promise.all(
-					res.items.map(async (itemRef) => {
-						const imageUrl = await getDownloadURL(itemRef);
-						return imageUrl;
-					})
-				);
+				const urls = await api.files.listUrls();
 				setImageUrls(urls);
 			} catch (error) {
 				console.error('Error fetching images:', error);

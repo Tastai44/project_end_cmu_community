@@ -6,8 +6,6 @@ import MContainer from "../../components/MContainer/MContainer";
 import AboutGroup from "../../components/Groups/AboutGroup";
 import { useParams } from "react-router-dom";
 import { Item } from "../../App";
-import { dbFireStore, storage } from "../../config/firebase";
-import { collection, query, orderBy, getDocs, where, onSnapshot } from "firebase/firestore";
 import { IGroup } from "../../interface/Group";
 import { User } from "../../interface/User";
 import PostGroupForm from "../../components/Groups/PostGroupForm";
@@ -15,7 +13,7 @@ import { Post } from "../../interface/PostContent";
 import Content from "../../components/Report/Content";
 import ShareContent from "../Profile/ShareContent";
 import { themeApp } from "../../utils/Theme";
-import { StorageReference, listAll, getDownloadURL, ref } from "firebase/storage";
+import { api } from "../../data";
 
 export default function GroupDetails() {
     const userInfo = JSON.parse(localStorage.getItem("user") || "null");
@@ -29,21 +27,11 @@ export default function GroupDetails() {
     const [reFreshImage, setReFreshImage] = useState(0);
 
     useEffect(() => {
-        const queryGroupData = query(
-            collection(dbFireStore, "groups"),
-            where("gId", "==", groupId),
-            orderBy("dateCreated", "desc")
-        );
-        const unsubscribe = onSnapshot(
-            queryGroupData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as IGroup);
+        const unsubscribe = api.groups.watchOne(groupId ?? "", (item) => {
+			const queriedData = item ? [item] : [];
+                
                 setGroupData(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data:", error);
-            }
-        );
+            });
         return () => {
             unsubscribe();
         };
@@ -52,19 +40,8 @@ export default function GroupDetails() {
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const q = query(
-                    collection(dbFireStore, "users"),
-                    where("uid", "==", userInfo.uid)
-                );
-                const querySnapshot = await getDocs(q);
-                const queriedData = querySnapshot.docs.map(
-                    (doc) =>
-                    ({
-                        uid: doc.id,
-                        ...doc.data(),
-                    } as User)
-                );
-                setInFoUser(queriedData);
+                const queriedData = await api.users.get(userInfo.uid);
+				setInFoUser(queriedData ? [queriedData] : []);
             } catch (error) {
                 console.error("Error fetching data:", error);
             }
@@ -73,42 +50,18 @@ export default function GroupDetails() {
     }, [userInfo.uid]);
 
     useEffect(() => {
-        const queryPostData = query(
-            collection(dbFireStore, "posts"),
-            where("groupId", "==", groupId),
-            orderBy("dateCreated", "desc")
-        );
-        const unsubscribe = onSnapshot(
-            queryPostData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as Post);
+        const unsubscribe = api.posts.watch({ groupId: groupId }, (queriedData) => {
                 setPostData(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data:", error);
-            }
-        );
+            });
         return () => {
             unsubscribe();
         };
     }, [groupId]);
 
     useEffect(() => {
-        const queryPostData = query(
-            collection(dbFireStore, "posts"),
-            where("participants", "array-contains", groupId),
-            orderBy("dateCreated", "desc")
-        );
-        const unsubscribe = onSnapshot(
-            queryPostData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as Post);
+        const unsubscribe = api.posts.watch({ participant: groupId }, (queriedData) => {
                 setShareGroupPost(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data:", error);
-            }
-        );
+            });
         return () => {
             unsubscribe();
         };
@@ -117,14 +70,7 @@ export default function GroupDetails() {
     useEffect(() => {
         const fetchImages = async () => {
             try {
-                const listRef: StorageReference = ref(storage, '/Images');
-                const res = await listAll(listRef);
-                const urls = await Promise.all(
-                    res.items.map(async (itemRef) => {
-                        const imageUrl = await getDownloadURL(itemRef);
-                        return imageUrl;
-                    })
-                );
+                const urls = await api.files.listUrls();
                 setImageUrls(urls);
             } catch (error) {
                 console.error('Error fetching images:', error);

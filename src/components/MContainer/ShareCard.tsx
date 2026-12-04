@@ -18,16 +18,13 @@ import { IFriendList, User } from "../../interface/User";
 import LockIcon from "@mui/icons-material/Lock";
 import GroupIcon from "@mui/icons-material/Group";
 import PublicIcon from "@mui/icons-material/Public";
-import "firebase/database";
-import { dbFireStore } from "../../config/firebase";
-import { collection, updateDoc, doc, arrayUnion, getDoc, onSnapshot, orderBy, query, where } from "firebase/firestore";
 import PopupAlert from "../PopupAlert";
 import SearchBar from "../../helper/SearchBar";
 import { createNoti } from "../Functions/NotificationFunction";
-import { Post } from "../../interface/PostContent";
 import Diversity3Icon from "@mui/icons-material/Diversity3";
 import { IGroup, IShare } from "../../interface/Group";
 import { themeApp } from "../../utils/Theme";
+import { api } from "../../data";
 
 const columns: GridColDef[] = [
     { field: "id", headerName: "ID", flex: 1 },
@@ -76,40 +73,18 @@ export default function ShareCard(props: IData & IFunction) {
     const [selectedRows, setSelectedRows] = useState<GridRowId[]>([]);
 
     useEffect(() => {
-        const fetchData = query(
-            collection(dbFireStore, "groups"),
-            where("members", "array-contains", userInfo.uid),
-            orderBy("createAt", "desc")
-        );
-        const unsubscribe = onSnapshot(
-            fetchData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as IGroup);
+        const unsubscribe = api.groups.watch({ member: userInfo.uid }, (queriedData) => {
                 setGroupData(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data", error);
-            }
-        );
+            });
         return () => {
             unsubscribe();
         };
     }, [userInfo.uid]);
 
     useEffect(() => {
-        const queryData = query(
-            collection(dbFireStore, "users"),
-        );
-        const unsubscribe = onSnapshot(
-            queryData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as User);
+        const unsubscribe = api.users.watch({}, (queriedData) => {
                 setInFoUser(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data: ", error);
-            }
-        );
+            });
         return () => {
             unsubscribe();
         };
@@ -145,22 +120,20 @@ export default function ShareCard(props: IData & IFunction) {
 
     const handleShare = async () => {
         try {
-            const postsCollection = collection(dbFireStore, "posts");
-            const postRef = doc(postsCollection, props.postId);
             const getRowsId = selectedRows.map((rowId) => rowId);
             const filterRowsData = rows.filter((row) =>
                 getRowsId.includes(row.id ? row.id : "")
             );
 
-            const postSnapshot = await getDoc(postRef);
-            const postExists = postSnapshot.exists();
+            const postSnapshot = await api.posts.get(props.postId ?? "");
+            const postExists = !!postSnapshot;
 
             if (!postExists) {
                 console.error("Post not found");
                 return;
             }
 
-            const post = postSnapshot.data() as Post;
+            const post = postSnapshot;
 
             const existingShareIndex = post.shareUsers.some((share) => (
                 (share.shareBy === userInfo.uid && share.shareTo === userInfo.uid) &&
@@ -187,10 +160,7 @@ export default function ShareCard(props: IData & IFunction) {
                         createNoti(
                             (props.postId ?? ""), ` shared ${props.postCaption}`, userInfo.uid, status, [filterRowsData[i].uid], filterRowsData[i].uid
                         );
-                        await updateDoc(postRef, {
-                            participants: arrayUnion(filterRowsData[i].uid),
-                            shareUsers: arrayUnion(updateShare),
-                        });
+                        await api.posts.addShare(props.postId ?? "", updateShare, filterRowsData[i].uid);
                     }
                     props.handleCloseShare();
                     setSelectedRows([]);
@@ -205,10 +175,7 @@ export default function ShareCard(props: IData & IFunction) {
                     status: status,
                     createdAt: new Date().toLocaleString(),
                 };
-                await updateDoc(postRef, {
-                    participants: arrayUnion(userInfo.uid),
-                    shareUsers: arrayUnion(updateShare),
-                });
+                await api.posts.addShare(props.postId ?? "", updateShare, userInfo.uid);
                 createNoti(
                     (props.postId ?? ""), ` shared ${props.postCaption}`, userInfo.uid, status,
                     [
@@ -226,22 +193,20 @@ export default function ShareCard(props: IData & IFunction) {
 
     const handleShareEvent = async () => {
         try {
-            const eventCollection = collection(dbFireStore, "events");
             const getRowsId = selectedRows.map((rowId) => rowId);
-            const eventRef = doc(eventCollection, props.eventId);
             const filterRowsData = rows.filter((row) =>
                 getRowsId.includes(row.id ? row.id : "")
             );
 
-            const eventSnapshot = await getDoc(eventRef);
-            const eventExists = eventSnapshot.exists();
+            const eventSnapshot = await api.events.get(props.eventId ?? "");
+            const eventExists = !!eventSnapshot;
 
             if (!eventExists) {
                 console.error("Post not found");
                 return;
             }
 
-            const event = eventSnapshot.data() as Post;
+            const event = eventSnapshot;
 
             const existingShareIndex = event.shareUsers.some((share) => (
                 (share.shareBy === userInfo.uid && share.shareTo === userInfo.uid) &&
@@ -266,11 +231,7 @@ export default function ShareCard(props: IData & IFunction) {
                             status: status,
                             createdAt: new Date().toLocaleString(),
                         };
-                        const eventRef = doc(eventCollection, props.eventId);
-                        await updateDoc(eventRef, {
-                            participants: arrayUnion(filterRowsData[i].uid),
-                            shareUsers: arrayUnion(updatedEvent),
-                        });
+                        await api.events.addShare(props.eventId ?? "", updatedEvent, filterRowsData[i].uid);
                     }
                     props.handleCloseShare();
                     PopupAlert("Share successfully", "success");
@@ -284,11 +245,7 @@ export default function ShareCard(props: IData & IFunction) {
                     status: status,
                     createdAt: new Date().toLocaleString(),
                 };
-                const eventRef = doc(eventCollection, props.eventId);
-                await updateDoc(eventRef, {
-                    participants: arrayUnion(userInfo.uid),
-                    shareUsers: arrayUnion(updatedEvent),
-                });
+                await api.events.addShare(props.eventId ?? "", updatedEvent, userInfo.uid);
                 props.handleCloseShare();
                 PopupAlert("Share successfully", "success");
             }

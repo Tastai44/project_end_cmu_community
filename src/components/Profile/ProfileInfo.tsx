@@ -3,18 +3,16 @@ import { Avatar, Paper, Box, Button, Modal, Badge, IconButton } from "@mui/mater
 import BorderColorOutlinedIcon from "@mui/icons-material/BorderColorOutlined";
 import { User } from "../../interface/User";
 import EditProfile from "./EditProfile";
-import { collection, where, onSnapshot, query, getDocs, updateDoc } from "firebase/firestore";
 import AddAPhotoIcon from "@mui/icons-material/AddAPhoto";
-import { dbFireStore, storage } from "../../config/firebase";
 import PopupAlert from "../PopupAlert";
 import UploadProfile from "./UploadProfile";
 import { useParams } from "react-router-dom";
-import { ref, uploadBytes, listAll, getDownloadURL, StorageReference } from "firebase/storage";
 import heic2any from "heic2any";
 import Loading from "../Loading";
 import { validExtensions } from "../../helper/ImageLastName";
 import { resizeImage } from "../Functions/ResizeImage";
 import { handleAddFriend } from "../Functions/AddUnFriend";
+import { api } from "../../data";
 
 interface IData {
     userId: string;
@@ -40,56 +38,23 @@ export default function ProfileInfo(props: IData) {
     const [reFresh, setReFresh] = useState(0);
 
     useEffect(() => {
-        const queryData = query(
-            collection(dbFireStore, "users"),
-            where("uid", "==", props.userId)
-        );
-        const unsubscribe = onSnapshot(
-            queryData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-                setInFoUser(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data: ", error);
-            }
-        );
-        return () => {
-            unsubscribe();
-        };
+        const unsubscribe = api.users.watchOne(props.userId, (user) => setInFoUser(user ? [user] : []));
+		return () => {
+			unsubscribe();
+		};
     }, [props.userId, reFresh]);
 
     useEffect(() => {
-        const queryData = query(
-            collection(dbFireStore, "users"),
-            where("uid", "==", userInfo.uid)
-        );
-        const unsubscribe = onSnapshot(
-            queryData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-                setLoginUser(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data: ", error);
-            }
-        );
-        return () => {
-            unsubscribe();
-        };
+        const unsubscribe = api.users.watchOne(userInfo.uid, (user) => setLoginUser(user ? [user] : []));
+		return () => {
+			unsubscribe();
+		};
     }, [userInfo.uid, reFresh]);
 
     useEffect(() => {
         const fetchImages = async () => {
             try {
-                const listRef: StorageReference = ref(storage, '/Images');
-                const res = await listAll(listRef);
-                const urls = await Promise.all(
-                    res.items.map(async (itemRef) => {
-                        const imageUrl = await getDownloadURL(itemRef);
-                        return imageUrl;
-                    })
-                );
+                const urls = await api.files.listUrls();
                 setImageUrls(urls);
             } catch (error) {
                 console.error('Error fetching images:', error);
@@ -107,19 +72,16 @@ export default function ProfileInfo(props: IData) {
     const unFriendOtherSide = async (id: string) => {
         const IndexFriend = loginUser.map((user) => user.friendList?.findIndex((index) => index.friendId === id)).flat();
         try {
-            const q = query(collection(dbFireStore, "users"), where("uid", "==", props.userId));
-            const querySnapshot = await getDocs(q);
-
-            const doc = querySnapshot.docs[0];
-            if (doc.exists()) {
-                const friendData = { uid: doc.id, ...doc.data() } as User;
+            const doc = await api.users.get(props.userId);
+            if (doc) {
+                const friendData = { ...doc } as User;
                 if (friendData.friendList !== undefined) {
                     const updateFriend = [...friendData.friendList];
                     IndexFriend.forEach((index) => {
                         updateFriend.splice(index ?? 0, 1);
                     });
                     const updatedData = { ...friendData, friendList: updateFriend };
-                    await updateDoc(doc.ref, updatedData);
+                    await api.users.update(props.userId, updatedData);
                 }
             } else {
                 console.log("No post found with the specified ID");
@@ -132,19 +94,16 @@ export default function ProfileInfo(props: IData) {
     const unFriend = async (id: string) => {
         const IndexFriend = inFoUser.map((user) => user.friendList?.findIndex((index) => index.friendId === id)).flat();
         try {
-            const q = query(collection(dbFireStore, "users"), where("uid", "==", userInfo.uid));
-            const querySnapshot = await getDocs(q);
-
-            const doc = querySnapshot.docs[0];
-            if (doc.exists()) {
-                const friendData = { uid: doc.id, ...doc.data() } as User;
+            const doc = await api.users.get(userInfo.uid);
+            if (doc) {
+                const friendData = { ...doc } as User;
                 if (friendData.friendList !== undefined) {
                     const updateFriend = [...friendData.friendList];
                     IndexFriend.forEach((index) => {
                         updateFriend.splice(index ?? 0, 1);
                     });
                     const updatedData = { ...friendData, friendList: updateFriend };
-                    await updateDoc(doc.ref, updatedData);
+                    await api.users.update(userInfo.uid, updatedData);
                 }
                 unFriendOtherSide(props.userId ? props.userId : "");
                 PopupAlert("Unfriend successfully", "success");
@@ -167,8 +126,7 @@ export default function ProfileInfo(props: IData) {
         if (imageUpload == null) return;
         const resizedImage = await resizeImage(imageUpload, 800, 600);
         const fileName = removeSpacesBetweenWords(imageUpload.name);
-        const imageRef = ref(storage, `Images/${userId}${fileName}`);
-        uploadBytes(imageRef, resizedImage).then(() => {
+        api.files.upload(`${userId}${fileName}`, resizedImage).then(() => {
             handleEditPhotoProfile(`${userId}${imageUpload.name}`);
         });
     };
@@ -221,15 +179,10 @@ export default function ProfileInfo(props: IData) {
 
     const handleEditPhotoProfile = async (picPatch: string) => {
         try {
-            const q = query(
-                collection(dbFireStore, "users"),
-                where("uid", "==", userId)
-            );
-            const querySnapshot = await getDocs(q);
-            const doc = querySnapshot.docs[0];
+            const doc = await api.users.get(userId ?? "");
 
-            if (doc.exists()) {
-                await updateDoc(doc.ref, {
+            if (doc) {
+                await api.users.update(userId ?? "", {
                     profilePhoto: removeSpacesBetweenWords(picPatch),
                 });
                 handleClearImage();

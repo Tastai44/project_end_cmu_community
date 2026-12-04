@@ -27,20 +27,17 @@ import PublicIcon from "@mui/icons-material/Public";
 import Emoji from "./Emoji";
 import emojiData from "emoji-datasource-facebook";
 
-import "firebase/database";
-import { dbFireStore, storage } from "../../config/firebase";
 import { Post } from "../../interface/PostContent";
-import { doc, updateDoc, collection, getDoc, onSnapshot, query, where } from "firebase/firestore";
 import PopupAlert from "../PopupAlert";
 import LocationCard from "./LocationCard";
 import { User } from "../../interface/User";
 import { styleCreatePost } from "../../utils/styleBox";
-import { uploadBytes, ref } from "firebase/storage";
 import heic2any from "heic2any";
 import { removeSpacesBetweenWords } from "../Profile/ProfileInfo";
 import Loading from "../Loading";
 import { resizeImage } from "../Functions/ResizeImage";
 import { validExtensions } from "../../helper/ImageLastName";
+import { api } from "../../data";
 
 interface IHandle {
 	handleCloseEditPost: () => void;
@@ -88,20 +85,7 @@ export default function EditPost(props: IHandle & Idata) {
 	const [post, setPost] = useState<Post>(initialState);
 
 	useEffect(() => {
-		const queryData = query(
-			collection(dbFireStore, "users"),
-			where("uid", "==", userInfo.uid)
-		);
-		const unsubscribe = onSnapshot(
-			queryData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-				setInFoUser(queriedData);
-			},
-			(error) => {
-				console.error("Error fetching data: ", error);
-			}
-		);
+		const unsubscribe = api.users.watchOne(userInfo.uid, (user) => setInFoUser(user ? [user] : []));
 		return () => {
 			unsubscribe();
 		};
@@ -142,8 +126,7 @@ export default function EditPost(props: IHandle & Idata) {
 		if (file == null) return;
 		const resizedImage = await resizeImage(file, 800, 600);
 		const fileName = removeSpacesBetweenWords(file.name);
-		const imageRef = ref(storage, `Images/post_${userInfo.uid}${fileName}`);
-		uploadBytes(imageRef, resizedImage).then(() => {
+		api.files.upload(`post_${userInfo.uid}${fileName}`, resizedImage).then(() => {
 			setImagePath((pre) => [...pre, `post_${userInfo.uid}${fileName}`]);
 		});
 	};
@@ -217,7 +200,6 @@ export default function EditPost(props: IHandle & Idata) {
 	};
 
 	const updatePost = async () => {
-		const postCollection = collection(dbFireStore, "posts");
 		const updatedPost = {
 			caption: post.caption,
 			hashTagTopic: post.hashTagTopic,
@@ -229,11 +211,10 @@ export default function EditPost(props: IHandle & Idata) {
 		};
 
 		try {
-			const docRef = doc(postCollection, props.postId);
-			getDoc(docRef)
+			api.posts.get(props.postId)
 				.then(async (docSnap) => {
-					if (docSnap.exists() && docSnap.data().owner === userInfo.uid) {
-						await updateDoc(docRef, updatedPost);
+					if (docSnap && docSnap.owner === userInfo.uid) {
+						await api.posts.update(props.postId, updatedPost);
 						clearState();
 						props.handleCloseEditPost();
 						PopupAlert("Post has edited successfully", "success");

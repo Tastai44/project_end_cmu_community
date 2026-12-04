@@ -18,25 +18,16 @@ import AddAPhotoIcon from "@mui/icons-material/AddAPhoto";
 import { NavLink, useParams } from "react-router-dom";
 import EditProfile from "./EditProfile";
 import { User } from "../../interface/User";
-import {
-	collection,
-	query,
-	getDocs,
-	where,
-	updateDoc,
-	onSnapshot,
-} from "firebase/firestore";
-import { dbFireStore, storage } from "../../config/firebase";
 import BorderColorOutlinedIcon from '@mui/icons-material/BorderColorOutlined';
 import UploadProfile from "./UploadProfile";
 import { handleAddFriend, unFriend } from "../Functions/AddUnFriend";
-import { uploadBytes, ref, StorageReference, getDownloadURL, listAll } from "firebase/storage";
 import heic2any from "heic2any";
 import PopupAlert from "../PopupAlert";
 import { removeSpacesBetweenWords } from "./ProfileInfo";
 import Loading from "../Loading";
 import { validExtensions } from "../../helper/ImageLastName";
 import { resizeImage } from "../Functions/ResizeImage";
+import { api } from "../../data";
 
 const Item = styled(Box)(({ theme }) => ({
 	...theme.typography.body2,
@@ -59,40 +50,14 @@ export default function ProLeftside() {
 	const [reFresh, setReFresh] = useState(0);
 
 	useEffect(() => {
-		const queryData = query(
-			collection(dbFireStore, "users"),
-			where("uid", "==", userId)
-		);
-		const unsubscribe = onSnapshot(
-			queryData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-				setInFoUser(queriedData);
-			},
-			(error) => {
-				console.error("Error fetching data: ", error);
-			}
-		);
+		const unsubscribe = api.users.watchOne(userId ?? "", (user) => setInFoUser(user ? [user] : []));
 		return () => {
 			unsubscribe();
 		};
 	}, [userId, reFresh]);
 
 	useEffect(() => {
-		const queryData = query(
-			collection(dbFireStore, "users"),
-			where("uid", "==", userInfo.uid)
-		);
-		const unsubscribe = onSnapshot(
-			queryData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-				setLoginUser(queriedData);
-			},
-			(error) => {
-				console.error("Error fetching data: ", error);
-			}
-		);
+		const unsubscribe = api.users.watchOne(userInfo.uid, (user) => setLoginUser(user ? [user] : []));
 		return () => {
 			unsubscribe();
 		};
@@ -101,14 +66,7 @@ export default function ProLeftside() {
 	useEffect(() => {
 		const fetchImages = async () => {
 			try {
-				const listRef: StorageReference = ref(storage, '/Images');
-				const res = await listAll(listRef);
-				const urls = await Promise.all(
-					res.items.map(async (itemRef) => {
-						const imageUrl = await getDownloadURL(itemRef);
-						return imageUrl;
-					})
-				);
+				const urls = await api.files.listUrls();
 				setImageUrls(urls);
 			} catch (error) {
 				console.error('Error fetching images:', error);
@@ -135,8 +93,7 @@ export default function ProLeftside() {
 		if (imageUpload == null) return;
 		const resizedImage = await resizeImage(imageUpload, 800, 600);
 		const fileName = removeSpacesBetweenWords(imageUpload.name);
-		const imageRef = ref(storage, `Images/${userId}${fileName}`);
-		uploadBytes(imageRef, resizedImage).then(() => {
+		api.files.upload(`${userId}${fileName}`, resizedImage).then(() => {
 			handleEditPhotoProfile(`${userId}${imageUpload.name}`);
 		});
 	};
@@ -189,15 +146,10 @@ export default function ProLeftside() {
 
 	const handleEditPhotoProfile = async (picPatch: string) => {
 		try {
-			const q = query(
-				collection(dbFireStore, "users"),
-				where("uid", "==", userId)
-			);
-			const querySnapshot = await getDocs(q);
-			const doc = querySnapshot.docs[0];
+			const doc = await api.users.get(userId ?? "");
 
-			if (doc.exists()) {
-				await updateDoc(doc.ref, {
+			if (doc) {
+				await api.users.update(userId ?? "", {
 					profilePhoto: removeSpacesBetweenWords(picPatch),
 				});
 				handleClearImage();

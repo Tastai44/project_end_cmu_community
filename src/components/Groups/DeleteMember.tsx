@@ -2,19 +2,10 @@ import { ChangeEvent, useEffect, useState } from "react";
 import { DataGrid, GridColDef, GridRowId } from "@mui/x-data-grid";
 import { styleTable } from "../../utils/styleBox";
 import { Avatar, Button, Typography, Divider, Box } from "@mui/material";
-import "firebase/database";
-import { dbFireStore } from "../../config/firebase";
-import {
-	collection,
-	updateDoc,
-	doc,
-	query,
-	onSnapshot,
-	where,
-} from "firebase/firestore";
 import PopupAlert from "../PopupAlert";
 import SearchBar from "../../helper/SearchBar";
 import { User } from "../../interface/User";
+import { api } from "../../data";
 
 const columns: GridColDef[] = [
 	{ field: "id", headerName: "ID", flex: 1 },
@@ -68,20 +59,9 @@ export default function DeleteMember(props: IData & IFunction) {
 	const [selectedRows, setSelectedRows] = useState<GridRowId[]>([]);
 
 	useEffect(() => {
-		const queryData = query(
-			collection(dbFireStore, "users"),
-			where("uid", "in", props.members)
-		);
-		const unsubscribe = onSnapshot(
-			queryData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as User);
+		const unsubscribe = api.users.watch({ uids: props.members }, (queriedData) => {
 				setInFoUser(queriedData);
-			},
-			(error) => {
-				console.error("Error fetching data: ", error);
-			}
-		);
+			});
 		return () => {
 			unsubscribe();
 		};
@@ -92,10 +72,8 @@ export default function DeleteMember(props: IData & IFunction) {
 	};
 
 	const DeleteMember = () => {
-		const postsCollection = collection(dbFireStore, "groups");
 		const filteredData = rows.filter((row) => !selectedRows.includes(row.id));
-		const groupRef = doc(postsCollection, props.gId);
-		updateDoc(groupRef, {
+		api.groups.update(props.gId, {
 			members: filteredData.map((m) => m.uid),
 		})
 			.then(() => {

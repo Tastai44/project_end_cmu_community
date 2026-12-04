@@ -2,15 +2,8 @@ import { useState, ChangeEvent } from "react";
 import { Box, Button, TextField } from "@mui/material";
 import { styleBoxReport } from "../../utils/styleBox";
 import { PostReport } from '../../interface/PostContent';
-import "firebase/database";
-import { dbFireStore } from "../../config/firebase";
-import {
-	collection,
-	doc,
-	arrayUnion,
-	updateDoc
-} from "firebase/firestore";
 import PopupAlert from '../PopupAlert';
+import { api } from "../../data";
 
 interface IFunction {
 	handleCloseReport: () => void;
@@ -43,17 +36,13 @@ export default function ReportCard(props: IFunction & IData) {
 	};
 
 	const submitPostReport = () => {
-		const postsCollection = collection(dbFireStore, "posts");
 		const newComment = {
 			uid: userInfo.uid,
 			postId: props.postId,
 			reason: report.reason,
 			createAt: new Date().toLocaleString(),
 		};
-		const postRef = doc(postsCollection, props.postId);
-		updateDoc(postRef, {
-			reportPost: arrayUnion(newComment),
-		})
+		api.posts.addReport(props.postId, newComment)
 			.then(() => {
 				clearState();
 				PopupAlert("This post has been successfully reported", "success");

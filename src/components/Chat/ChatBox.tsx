@@ -15,19 +15,6 @@ import CameraAltOutlinedIcon from "@mui/icons-material/CameraAltOutlined";
 import EmojiEmotionsIcon from "@mui/icons-material/EmojiEmotions";
 import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
 import emojiData from "emoji-datasource-facebook";
-import "firebase/database";
-import { dbFireStore, storage } from "../../config/firebase";
-import {
-	collection,
-	query,
-	getDocs,
-	where,
-	doc,
-	setDoc,
-	onSnapshot,
-	serverTimestamp,
-	updateDoc,
-} from "firebase/firestore";
 import { User } from "../../interface/User";
 import { Conversation, Message } from "../../interface/Chat";
 import Emoji from "../MContainer/Emoji";
@@ -36,13 +23,13 @@ import MessageBody from "./MessageBody";
 import { createMessageNoti } from "../MessageNotification";
 import ArrowCircleDownIcon from '@mui/icons-material/ArrowCircleDown';
 import ArrowCircleUpIcon from '@mui/icons-material/ArrowCircleUp';
-import { uploadBytes, StorageReference, listAll, getDownloadURL, ref } from "firebase/storage";
 import heic2any from "heic2any";
 import { removeSpacesBetweenWords } from "../Profile/ProfileInfo";
 import Loading from "../Loading";
 import { resizeImage } from "../Functions/ResizeImage";
 import PopupAlert from "../PopupAlert";
 import { validExtensions } from "../../helper/ImageLastName";
+import { api } from "../../data";
 
 interface IFunction {
 	handleClose: () => void;
@@ -69,52 +56,26 @@ export default function ChatBox(props: IFunction & IData) {
 	const [reFreshImage, setReFreshImage] = useState(0);
 
 	useEffect(() => {
-		const queryData = query(
-			collection(dbFireStore, "users"),
-			where("uid", "==", props.uId)
-		);
-		const unsubscribe = onSnapshot(
-			queryData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-				setInFoUser(queriedData);
-			},
-			(error) => {
-				console.error("Error fetching data: ", error);
-			}
-		);
+		const unsubscribe = api.users.watchOne(props.uId, (user) => setInFoUser(user ? [user] : []));
 		return () => {
 			unsubscribe();
 		};
 	}, [props.uId]);
 
 	useEffect(() => {
-		const messagesCollectionRef = query(
-			collection(dbFireStore, "messages"),
-			where("participants", "array-contains", userInfo.uid),
-		);
-		const unsubscribe = onSnapshot(messagesCollectionRef, (querySnapshot) => {
-			const messagesData = querySnapshot.docs.map(
-				(doc) => doc.data() as Message
-			);
+		const unsubscribe = api.messages.watch({ participant: userInfo.uid }, (queriedData) => {
+			const messagesData = queriedData;
 			setMessages(messagesData);
 		});
 
 		return () => unsubscribe();
 
-	}, [messages, userInfo.uid]);
+	}, [userInfo.uid]);
 
 	useEffect(() => {
 		const fetchImages = async () => {
 			try {
-				const listRef: StorageReference = ref(storage, '/Images');
-				const res = await listAll(listRef);
-				const urls = await Promise.all(
-					res.items.map(async (itemRef) => {
-						const imageUrl = await getDownloadURL(itemRef);
-						return imageUrl;
-					})
-				);
+				const urls = await api.files.listUrls();
 				setImageUrls(urls);
 			} catch (error) {
 				console.error('Error fetching images:', error);
@@ -165,8 +126,7 @@ export default function ChatBox(props: IFunction & IData) {
 		if (file == null) return;
 		const resizedImage = await resizeImage(file, 800, 600);
 		const fileName = removeSpacesBetweenWords(file.name);
-		const imageRef = ref(storage, `Images/chat_${userInfo.uid}${fileName}`);
-		uploadBytes(imageRef, resizedImage).then(() => {
+		api.files.upload(`chat_${userInfo.uid}${fileName}`, resizedImage).then(() => {
 			setImagePath((pre) => [...pre, `chat_${userInfo.uid}${fileName}`]);
 		});
 	};
@@ -234,65 +194,18 @@ export default function ChatBox(props: IFunction & IData) {
 	};
 
 	const handleSendMessage = async () => {
-		const messagesCollection = collection(dbFireStore, "messages");
-
-		const querySnapshot = await getDocs(messagesCollection);
-		let conversationId = "";
-		let newContentMessage: Conversation[] = [];
-
-		querySnapshot.forEach((doc) => {
-			const data = doc.data();
-			const content: Conversation[] = data.content;
-
-			const hasUserAsSender = content.some((con) => con.senderId === userInfo.uid);
-			const hasUserAsReceiver = content.some((con) => con.receiverId === userInfo.uid);
-
-			const hasPropsUserAsSender = content.some((con) => con.senderId === props.uId);
-			const hasPropsUserAsReceiver = content.some((con) => con.receiverId === props.uId);
-
-			if ((hasUserAsSender && hasPropsUserAsReceiver) || (hasPropsUserAsSender && hasUserAsReceiver)) {
-				conversationId = data.conversationId;
-				newContentMessage = data.content;
-			}
-		});
-
-		const newMessage = {
+		const content: Conversation = {
+			message: (imagePath.length == 0) ? message : "",
+			photoMessage: imagePath,
+			emoji: emoji,
 			senderId: userInfo.uid,
-			content: [{
-				message: (imagePath.length == 0) ? message : "",
-				photoMessage: imagePath,
-				emoji: emoji,
-				senderId: userInfo.uid,
-				receiverId: props.uId,
-			}],
-			participants: [
-				userInfo.uid,
-				props.uId,
-			],
-			createAt: serverTimestamp(),
-			timestamp: new Date().toLocaleString(),
+			receiverId: props.uId,
 		};
-		newContentMessage.push(newMessage.content[0]);
 
 		try {
-			if (conversationId) {
-				const conversationDocRef = doc(messagesCollection, conversationId);
-				await updateDoc(conversationDocRef, {
-					content: newContentMessage,
-				});
-				createMessageNoti(conversationId, userInfo.uid, props.uId, message);
-				clearState();
-			} else {
-				const docRef = doc(messagesCollection);
-				conversationId = docRef.id;
-				const updatedMessage = {
-					...newMessage,
-					conversationId: conversationId,
-				};
-				await setDoc(docRef, updatedMessage);
-				createMessageNoti(conversationId, userInfo.uid, props.uId, message);
-				clearState();
-			}
+			const conversationId = await api.messages.send(userInfo.uid, props.uId, content);
+			createMessageNoti(conversationId, userInfo.uid, props.uId, message);
+			clearState();
 			setReFreshImage(pre => pre + 1);
 		} catch (error) {
 			console.error("Error sending message:", error);

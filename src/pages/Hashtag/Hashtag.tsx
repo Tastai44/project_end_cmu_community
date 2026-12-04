@@ -1,15 +1,7 @@
 
 import { Box, Paper } from '@mui/material';
-import {
-    collection,
-    query,
-    orderBy,
-    onSnapshot,
-    where
-} from "firebase/firestore";
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { dbFireStore } from '../../config/firebase';
 import { EventPost } from '../../interface/Event';
 import { Post } from '../../interface/PostContent';
 import { Item } from '../../App';
@@ -17,6 +9,7 @@ import { User } from '../../interface/User';
 import MContainer from '../../components/MContainer/MContainer';
 import ShareEvent from '../../components/Events/ShareEvent';
 import Loading from '../../components/Loading';
+import { api } from "../../data";
 
 export default function Hashtag() {
     const { hashtag } = useParams();
@@ -28,39 +21,14 @@ export default function Hashtag() {
 
     useEffect(() => {
         setOpenLoading(true);
-        const queryData = query(
-            collection(dbFireStore, "posts"),
-            orderBy("createAt", "desc"),
-            where("hashTagTopic", "==", hashtag)
-        );
-        const unsubscribe = onSnapshot(
-            queryData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as Post);
+        const unsubscribe = api.posts.watch({ hashTagTopic: hashtag }, (queriedData) => {
                 setPostData(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data:", error);
-            }
-        );
-        const queryEventData = query(
-            collection(dbFireStore, "events"),
-            orderBy("createAt", "desc"),
-            where("topic", "==", hashtag)
-        );
-        const eventUnsubscribe = onSnapshot(
-            queryEventData,
-            (snapshot) => {
-                const queriedEventData = snapshot.docs.map(
-                    (doc) => doc.data() as EventPost
-                );
+            });
+        const eventUnsubscribe = api.events.watch({ topic: hashtag }, (queriedData) => {
+                const queriedEventData = queriedData;
                 setEventData(queriedEventData);
                 setOpenLoading(false);
-            },
-            (error) => {
-                console.error("Error fetching data:", error);
-            }
-        );
+            });
 
         return () => {
             unsubscribe();
@@ -69,23 +37,10 @@ export default function Hashtag() {
     }, [hashtag]);
 
     useEffect(() => {
-        const queryData = query(
-            collection(dbFireStore, "users"),
-            where("uid", "==", userInfo.uid)
-        );
-        const unsubscribe = onSnapshot(
-            queryData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-                setInFoUser(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data: ", error);
-            }
-        );
-        return () => {
-            unsubscribe();
-        };
+        const unsubscribe = api.users.watchOne(userInfo.uid, (user) => setInFoUser(user ? [user] : []));
+		return () => {
+			unsubscribe();
+		};
     }, [userInfo.uid]);
 
     return (

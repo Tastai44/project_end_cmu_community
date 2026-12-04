@@ -7,19 +7,7 @@ import Logo from "/images/logoCmu.png";
 import MenuIcon from '@mui/icons-material/Menu';
 import { NavLink, useNavigate } from "react-router-dom";
 import ChatOutlinedIcon from '@mui/icons-material/ChatOutlined';
-import { auth, storage } from "../config/firebase";
-import { signOut } from "firebase/auth";
 import { User } from "../interface/User";
-import {
-	collection,
-	query,
-	getDocs,
-	where,
-	updateDoc,
-	onSnapshot,
-	orderBy,
-} from "firebase/firestore";
-import { dbFireStore } from "../config/firebase";
 import UserMenu from "./TopBar/UserMenu";
 import NotificationList from "./TopBar/NotificationList";
 import PageIcons from "./TopBar/PageIcons";
@@ -29,7 +17,7 @@ import MessageNoti from "./TopBar/MessageNoti";
 import { IGroup } from "../interface/Group";
 import SmallMenu from "./TopBar/SmallMenu";
 import ChatLists from "./TopBar/ChatLists";
-import { StorageReference, listAll, getDownloadURL, ref } from "firebase/storage";
+import { api } from "../data";
 
 export default function Navigation() {
 	const navigate = useNavigate();
@@ -57,14 +45,7 @@ export default function Navigation() {
 	useEffect(() => {
 		const fetchImages = async () => {
 			try {
-				const listRef: StorageReference = ref(storage, '/Images');
-				const res = await listAll(listRef);
-				const urls = await Promise.all(
-					res.items.map(async (itemRef) => {
-						const imageUrl = await getDownloadURL(itemRef);
-						return imageUrl;
-					})
-				);
+				const urls = await api.files.listUrls();
 				setImageUrls(urls);
 			} catch (error) {
 				console.error('Error fetching images:', error);
@@ -74,83 +55,34 @@ export default function Navigation() {
 	}, [refreshImage]);
 
 	useEffect(() => {
-		const fetchData = query(
-			collection(dbFireStore, "groups"),
-			where("members", "array-contains", userInfo.uid),
-			orderBy("createAt", "desc")
-		);
-		const unsubscribe = onSnapshot(
-			fetchData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as IGroup);
+		const unsubscribe = api.groups.watch({ member: userInfo.uid }, (queriedData) => {
 				setGroupData(queriedData);
-			},
-			(error) => {
-				console.error("Error fetching data", error);
-			}
-		);
+			});
 		return () => {
 			unsubscribe();
 		};
 	}, [userInfo.uid]);
 
 	useEffect(() => {
-		const queryData = query(
-			collection(dbFireStore, "users"),
-			where("uid", "==", userInfo.uid)
-		);
-		const unsubscribe = onSnapshot(
-			queryData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-				setInFoUser(queriedData);
-			},
-			(error) => {
-				console.error("Error fetching data: ", error);
-			}
-		);
+		const unsubscribe = api.users.watchOne(userInfo.uid, (user) => setInFoUser(user ? [user] : []));
 		return () => {
 			unsubscribe();
 		};
 	}, [userInfo.uid]);
 
 	useEffect(() => {
-		const queryData = query(
-			collection(dbFireStore, "notifications"),
-			where("receiverId", "array-contains", userInfo.uid),
-			orderBy("createAt", "desc"),
-		);
-		const unsubscribe = onSnapshot(
-			queryData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as INoti);
+		const unsubscribe = api.notifications.watch({ receiverId: userInfo.uid }, (queriedData) => {
 				setNotifications(queriedData);
-			},
-			(error) => {
-				console.error("Error fetching data: ", error);
-			}
-		);
+			});
 		return () => {
 			unsubscribe();
 		};
 	}, [userInfo.uid]);
 
 	useEffect(() => {
-		const queryData = query(
-			collection(dbFireStore, "messageNotifications"),
-			where("receiverId", "==", userInfo.uid),
-			orderBy("createAt", "desc"),
-		);
-		const unsubscribe = onSnapshot(
-			queryData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as IMessageNoti);
+		const unsubscribe = api.messageNotifications.watch({ receiverId: userInfo.uid }, (queriedData) => {
 				setMessageNoti(queriedData);
-			},
-			(error) => {
-				console.error("Error fetching data: ", error);
-			}
-		);
+			});
 		return () => {
 			unsubscribe();
 		};
@@ -158,21 +90,9 @@ export default function Navigation() {
 
 	useEffect(() => {
 		if (groupData.flatMap((group) => group.members).length !== 0) {
-			const queryData = query(
-				collection(dbFireStore, "groupMessageNotications"),
-				where("receiverId", "array-contains", userInfo.uid),
-				orderBy("createAt", "desc"),
-			);
-			const unsubscribe = onSnapshot(
-				queryData,
-				(snapshot) => {
-					const queriedData = snapshot.docs.map((doc) => doc.data() as IGroupMessageNoti);
+			const unsubscribe = api.groupMessageNotifications.watch({ receiverId: userInfo.uid }, (queriedData) => {
 					setGroupMessageNoti(queriedData);
-				},
-				(error) => {
-					console.error("Error fetching data: ", error);
-				}
-			);
+				});
 			return () => {
 				unsubscribe();
 			};
@@ -194,27 +114,15 @@ export default function Navigation() {
 
 	const handleActiveUser = async (userId: string) => {
 		try {
-			const q = query(
-				collection(dbFireStore, "users"),
-				where("uid", "==", userId)
-			);
-			const querySnapshot = await getDocs(q);
-			const doc = querySnapshot.docs[0];
-			await updateDoc(doc.ref, { isActive: false });
+			await api.users.update(userId, { isActive: false });
 		} catch (error) {
 			console.error("Error updating profile: ", error);
 		}
 	};
 	const handleLogout = async () => {
 		await handleActiveUser(userInfo.uid);
-		signOut(auth)
-			.then(() => {
-				localStorage.removeItem("user");
-				navigate("/login");
-			})
-			.catch((error) => {
-				console.log(error);
-			});
+		localStorage.removeItem("user");
+		navigate("/login");
 	};
 
 	const handleProfileMenuOpen = (event: MouseEvent<HTMLElement>) => {

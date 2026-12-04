@@ -1,8 +1,5 @@
 import { useState, useEffect, ChangeEvent } from "react";
 import { Item } from "../App";
-import "firebase/database";
-import { collection, orderBy, query, onSnapshot } from "firebase/firestore";
-import { dbFireStore, storage } from "../config/firebase";
 import { Post } from "../interface/PostContent";
 import Content from "../components/Report/Content";
 import { EventPost } from "../interface/Event";
@@ -11,7 +8,7 @@ import { Box, Stack, Typography } from "@mui/material";
 import SearchBar from "../helper/SearchBar";
 import { themeApp } from "../utils/Theme";
 import Loading from "../components/Loading";
-import { StorageReference, listAll, getDownloadURL, ref } from "firebase/storage";
+import { api } from "../data";
 
 export default function ReportContent() {
 	const [postData, setPostData] = useState<Post[]>([]);
@@ -22,36 +19,14 @@ export default function ReportContent() {
 
 	useEffect(() => {
 		setOpenLoading(true);
-		const queryPostData = query(
-			collection(dbFireStore, "posts"),
-			orderBy("createAt", "desc")
-		);
-		const postUnsubscribe = onSnapshot(
-			queryPostData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as Post);
+		const postUnsubscribe = api.posts.watch({}, (queriedData) => {
 				setPostData(queriedData);
-			},
-			(error) => {
-				console.error("Error fetching data:", error);
-			}
-		);
+			});
 
-		const queryEventData = query(
-			collection(dbFireStore, "events"),
-			orderBy("createAt", "desc")
-		);
-		const eventUnsubscribe = onSnapshot(
-			queryEventData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as EventPost);
+		const eventUnsubscribe = api.events.watch({}, (queriedData) => {
 				setEventData(queriedData);
 				setOpenLoading(false);
-			},
-			(error) => {
-				console.error("Error fetching data:", error);
-			}
-		);
+			});
 		return () => {
 			postUnsubscribe();
 			eventUnsubscribe();
@@ -61,14 +36,7 @@ export default function ReportContent() {
 	useEffect(() => {
 		const fetchImages = async () => {
 			try {
-				const listRef: StorageReference = ref(storage, '/Images');
-				const res = await listAll(listRef);
-				const urls = await Promise.all(
-					res.items.map(async (itemRef) => {
-						const imageUrl = await getDownloadURL(itemRef);
-						return imageUrl;
-					})
-				);
+				const urls = await api.files.listUrls();
 				setImageUrls(urls);
 			} catch (error) {
 				console.error('Error fetching images:', error);

@@ -5,15 +5,13 @@ import DateRangeIcon from "@mui/icons-material/DateRange";
 import GroupsIcon from "@mui/icons-material/Groups";
 import BorderColorOutlinedIcon from "@mui/icons-material/BorderColorOutlined";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
-import "firebase/database";
-import { dbFireStore } from "../../config/firebase";
-import { doc, deleteDoc, getDoc } from "firebase/firestore";
 import { useNavigate } from "react-router-dom";
 import EditGroup from "./EditGroup";
 import GroupChatBox from "../GroupChat/GroupChatBox";
 import PopupAlert from "../PopupAlert";
 import { themeApp } from "../../utils/Theme";
 import AskPopup from "../AskPopup";
+import { api } from "../../data";
 
 
 interface IData {
@@ -47,11 +45,10 @@ export default function ProCoverImage(props: IData) {
 	const handleCloseGroupChat = () => setOpenGroupChat(false);
 
 	const handleDelete = () => {
-		const postRef = doc(dbFireStore, "groups", props.gId);
-		getDoc(postRef)
-			.then((docSnap) => {
-				if (docSnap.exists() && docSnap.data().hostId === userInfo.uid) {
-					deleteDoc(postRef)
+		api.groups.get(props.gId)
+			.then((group) => {
+				if (group && group.hostId === userInfo.uid) {
+					api.groups.remove(props.gId)
 						.then(() => {
 							navigate("/groups");
 							PopupAlert("Group deleted successfully", "success");

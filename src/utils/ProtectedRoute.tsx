@@ -1,6 +1,5 @@
 import React from "react";
 import { Navigate } from "react-router-dom";
-// import { getAuth, onAuthStateChanged, User } from "firebase/auth";
 import { ProtectedRouteProps } from "../interface/ProtectedRouteProps";
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {

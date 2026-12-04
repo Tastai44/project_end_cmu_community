@@ -5,12 +5,9 @@ import Stack from "@mui/material/Stack";
 import { styled } from "@mui/material/styles";
 import { Avatar, CardContent, Typography, CardMedia } from "@mui/material";
 
-import "firebase/database";
-import { dbFireStore, storage } from "../../config/firebase";
-import { collection, query, getDocs, where } from "firebase/firestore";
 import { User } from "../../interface/User";
 import { NavLink } from "react-router-dom";
-import { StorageReference, listAll, getDownloadURL, ref } from "firebase/storage";
+import { api } from "../../data";
 
 export const Item = styled(Paper)(({ theme }) => ({
 	backgroundColor: theme.palette.mode === "dark" ? "#1A2027" : "#fff",
@@ -39,19 +36,8 @@ export default function ShareEvent(props: Idata) {
 	useEffect(() => {
 		const fetchData = async () => {
 			try {
-				const q = query(
-					collection(dbFireStore, "users"),
-					where("uid", "==", props.userId)
-				);
-				const querySnapshot = await getDocs(q);
-				const queriedData = querySnapshot.docs.map(
-					(doc) =>
-					({
-						uid: doc.id,
-						...doc.data(),
-					} as User)
-				);
-				setInFoUser(queriedData);
+				const queriedData = await api.users.get(props.userId);
+				setInFoUser(queriedData ? [queriedData] : []);
 			} catch (error) {
 				console.error("Error fetching data:", error);
 			}
@@ -62,14 +48,7 @@ export default function ShareEvent(props: Idata) {
 	useEffect(() => {
 		const fetchImages = async () => {
 			try {
-				const listRef: StorageReference = ref(storage, '/Images');
-				const res = await listAll(listRef);
-				const urls = await Promise.all(
-					res.items.map(async (itemRef) => {
-						const imageUrl = await getDownloadURL(itemRef);
-						return imageUrl;
-					})
-				);
+				const urls = await api.files.listUrls();
 				setImageUrls(urls);
 			} catch (error) {
 				console.error('Error fetching images:', error);

@@ -5,9 +5,8 @@ import { IGroup } from "../../interface/Group";
 import { useEffect, useState } from "react";
 import SearchContent from "../TopBar/SearchContent";
 import SearchIcon from "@mui/icons-material/Search";
-import { collection, where, getDocs, query } from "firebase/firestore";
-import { dbFireStore } from "../../config/firebase";
 import { User } from "../../interface/User";
+import { api } from "../../data";
 
 interface IFunction {
 	openAddGroup: () => void;
@@ -27,19 +26,8 @@ export default function GroupContainer({
 	useEffect(() => {
 		const fetchData = async () => {
 			try {
-				const q = query(
-					collection(dbFireStore, "users"),
-					where("uid", "==", userInfo.uid)
-				);
-				const querySnapshot = await getDocs(q);
-				const queriedData = querySnapshot.docs.map(
-					(doc) =>
-					({
-						uid: doc.id,
-						...doc.data(),
-					} as User)
-				);
-				setInFoUser(queriedData);
+				const queriedData = await api.users.get(userInfo.uid);
+				setInFoUser(queriedData ? [queriedData] : []);
 			} catch (error) {
 				console.error("Error fetching data:", error);
 			}

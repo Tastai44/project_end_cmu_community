@@ -7,9 +7,7 @@ import { Avatar, Box } from "@mui/material";
 
 import { NavLink } from "react-router-dom";
 import { User } from "../../interface/User";
-import { dbFireStore, storage } from "../../config/firebase";
-import { collection, query, getDocs, where } from "firebase/firestore";
-import { StorageReference, listAll, getDownloadURL, ref } from "firebase/storage";
+import { api } from "../../data";
 
 interface IData {
 	eventId: string;
@@ -29,19 +27,8 @@ export default function MediaCard(props: IData) {
 	useEffect(() => {
 		const fetchData = async () => {
 			try {
-				const q = query(
-					collection(dbFireStore, "users"),
-					where("uid", "==", props.ownerId)
-				);
-				const querySnapshot = await getDocs(q);
-				const queriedData = querySnapshot.docs.map(
-					(doc) =>
-					({
-						uid: doc.id,
-						...doc.data(),
-					} as User)
-				);
-				setInFoUser(queriedData);
+				const queriedData = await api.users.get(props.ownerId);
+				setInFoUser(queriedData ? [queriedData] : []);
 			} catch (error) {
 				console.error("Error fetching data:", error);
 			}
@@ -52,14 +39,7 @@ export default function MediaCard(props: IData) {
 	useEffect(() => {
 		const fetchImages = async () => {
 			try {
-				const listRef: StorageReference = ref(storage, '/Images');
-				const res = await listAll(listRef);
-				const urls = await Promise.all(
-					res.items.map(async (itemRef) => {
-						const imageUrl = await getDownloadURL(itemRef);
-						return imageUrl;
-					})
-				);
+				const urls = await api.files.listUrls();
 				setImageUrls(urls);
 			} catch (error) {
 				console.error('Error fetching images:', error);

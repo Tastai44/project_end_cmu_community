@@ -18,10 +18,6 @@ import TextField from "@mui/material/TextField";
 import LockIcon from "@mui/icons-material/Lock";
 import PublicIcon from "@mui/icons-material/Public";
 import { IGroup } from "../../interface/Group";
-import "firebase/database";
-import { dbFireStore, storage } from "../../config/firebase";
-import { doc, getDocs } from "firebase/firestore";
-import { collection, setDoc } from "firebase/firestore";
 import { User } from "../../interface/User";
 import { styleBox } from "../../utils/styleBox";
 import Checkbox from '@mui/material/Checkbox';
@@ -30,12 +26,12 @@ import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank';
 import CheckBoxIcon from '@mui/icons-material/CheckBox';
 import PopupAlert from "../PopupAlert";
 import AddAPhotoIcon from '@mui/icons-material/AddAPhoto';
-import { uploadBytes, ref } from "firebase/storage";
 import heic2any from "heic2any";
 import { removeSpacesBetweenWords } from "../Profile/ProfileInfo";
 import Loading from "../Loading";
 import { resizeImage } from "../Functions/ResizeImage";
 import { validExtensions } from "../../helper/ImageLastName";
+import { api, newId } from "../../data";
 
 interface Ihandle {
 	closeEdit: () => void;
@@ -66,15 +62,7 @@ export default function AddGroup({ closeEdit }: Ihandle) {
 	useEffect(() => {
 		const fetchData = async () => {
 			try {
-				const q = collection(dbFireStore, "users");
-				const querySnapshot = await getDocs(q);
-				const queriedData = querySnapshot.docs.map(
-					(doc) =>
-					({
-						uid: doc.id,
-						...doc.data(),
-					} as User)
-				);
+				const queriedData = await api.users.list();
 				setUsers(queriedData);
 			} catch (error) {
 				console.error("Error fetching data:", error);
@@ -101,8 +89,7 @@ export default function AddGroup({ closeEdit }: Ihandle) {
 		if (imageUpload == null) return;
 		const resizedImage = await resizeImage(imageUpload, 800, 600);
 		const fileName = removeSpacesBetweenWords(imageUpload.name);
-		const imageRef = ref(storage, `Images/group_${userInfo.uid}${fileName}`);
-		uploadBytes(imageRef, resizedImage).then(() => {
+		api.files.upload(`group_${userInfo.uid}${fileName}`, resizedImage).then(() => {
 			createGroup(`group_${userInfo.uid}${fileName}`);
 		});
 	};
@@ -170,7 +157,6 @@ export default function AddGroup({ closeEdit }: Ihandle) {
 	};
 
 	const createGroup = async (picPath: string) => {
-		const postCollection = collection(dbFireStore, "groups");
 		const tmp = [...member].map((m) => JSON.parse(m));
 		const tmp2 = tmp.map((m) => m.uid);
 		const newPost = {
@@ -186,10 +172,9 @@ export default function AddGroup({ closeEdit }: Ihandle) {
 		};
 
 		try {
-			const docRef = doc(postCollection);
-			const groupId = docRef.id;
+			const groupId = newId();
 			const updatedPost = { ...newPost, gId: groupId };
-			await setDoc(docRef, updatedPost);
+			await api.groups.create( updatedPost);
 
 			setGroup(updatedPost);
 			clearState();

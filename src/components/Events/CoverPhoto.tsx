@@ -13,19 +13,6 @@ import FavoriteIcon from "@mui/icons-material/Favorite";
 import ShareIcon from "@mui/icons-material/Share";
 import DateRangeIcon from "@mui/icons-material/DateRange";
 
-import "firebase/database";
-import { dbFireStore } from "../../config/firebase";
-import {
-    collection,
-    query,
-    getDocs,
-    updateDoc,
-    doc,
-    where,
-    arrayUnion,
-    deleteDoc,
-    getDoc,
-} from "firebase/firestore";
 import { EventPost, Interest } from "../../interface/Event";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import BorderColorOutlinedIcon from "@mui/icons-material/BorderColorOutlined";
@@ -34,6 +21,7 @@ import EditEvent from "./EditEvent";
 import PopupAlert from "../PopupAlert";
 import { themeApp } from "../../utils/Theme";
 import AskPopDeleteEvent from "./AskPopDeleteEvent";
+import { api } from "../../data";
 
 interface IData {
     eventId: string;
@@ -70,32 +58,23 @@ export default function ProCoverImage(props: IData & IFunction) {
 
     const navigate = useNavigate();
     const increaseInterest = async () => {
-        const eventtsCollection = collection(dbFireStore, "events");
         const updateInterest = {
             interestBy: userInfo.uid,
             createdAt: new Date().toLocaleString(),
         };
-        const postRef = doc(eventtsCollection, props.eventId);
-        await updateDoc(postRef, {
-            interest: arrayUnion(updateInterest),
-        });
+        await api.events.addInterest(props.eventId, updateInterest);
     };
 
     const decreaseInterest = async (id: string) => {
         const IndexLike = props.interest.findIndex((f) => f.interestBy === userInfo.uid);
         try {
-            const q = query(
-                collection(dbFireStore, "events"),
-                where("eventId", "==", id)
-            );
-            const querySnapshot = await getDocs(q);
-            const doc = querySnapshot.docs[0];
-            if (doc.exists()) {
-                const eventData = { eventId: doc.id, ...doc.data() } as EventPost;
+            const doc = await api.events.get(id);
+            if (doc) {
+                const eventData = { ...doc } as EventPost;
                 const updatedLike = [...eventData.interest];
                 updatedLike.splice(IndexLike, 1);
                 const updatedData = { ...eventData, interest: updatedLike };
-                await updateDoc(doc.ref, updatedData);
+                await api.events.update(id, updatedData);
             } else {
                 console.log("No event found with the specified ID");
             }
@@ -105,11 +84,10 @@ export default function ProCoverImage(props: IData & IFunction) {
     };
 
     const handleDelete = (eId: string) => {
-        const postRef = doc(dbFireStore, "events", eId);
-        getDoc(postRef)
+        api.events.get(eId)
             .then((docSnap) => {
-                if (docSnap.exists() && docSnap.data().owner === userInfo.uid) {
-                    deleteDoc(postRef)
+                if (docSnap && docSnap.owner === userInfo.uid) {
+                    api.events.remove(eId)
                         .then(() => {
                             navigate("/events");
                             PopupAlert("Deleted an event successfully", "success");

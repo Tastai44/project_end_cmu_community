@@ -18,18 +18,15 @@ import TextField from "@mui/material/TextField";
 import LockIcon from "@mui/icons-material/Lock";
 import PublicIcon from "@mui/icons-material/Public";
 
-import "firebase/database";
-import { dbFireStore, storage } from "../../config/firebase";
-import { doc, updateDoc, collection, getDoc } from "firebase/firestore";
 import { styleBox } from "../../utils/styleBox";
 import PopupAlert from "../PopupAlert";
 import AddAPhotoIcon from '@mui/icons-material/AddAPhoto';
-import { uploadBytes, ref } from "firebase/storage";
 import heic2any from "heic2any";
 import { removeSpacesBetweenWords } from "../Profile/ProfileInfo";
 import Loading from "../Loading";
 import { validExtensions } from "../../helper/ImageLastName";
 import { resizeImage } from "../Functions/ResizeImage";
+import { api } from "../../data";
 
 interface Ihandle {
 	closeEdit: () => void;
@@ -66,8 +63,7 @@ export default function EditGroup(props: IData & Ihandle) {
 		if (imageUpload == null) return;
 		const resizedImage = await resizeImage(imageUpload, 800, 600);
 		const fileName = removeSpacesBetweenWords(imageUpload.name);
-		const imageRef = ref(storage, `Images/group_${userInfo.uid}${fileName}`);
-		uploadBytes(imageRef, resizedImage).then(() => {
+		api.files.upload(`group_${userInfo.uid}${fileName}`, resizedImage).then(() => {
 			props.handleReFreshImage();
 		});
 	};
@@ -145,7 +141,6 @@ export default function EditGroup(props: IData & Ihandle) {
 
 	const handleEditGroup = () => {
 		setLopenLoading(true);
-		const groupCollection = collection(dbFireStore, "groups");
 		const updatedGroup = {
 			gId: props.gId,
 			hostId: userInfo.uid,
@@ -161,11 +156,10 @@ export default function EditGroup(props: IData & Ihandle) {
 		}
 
 		try {
-			const docRef = doc(groupCollection, props.gId);
-			getDoc(docRef)
+			api.groups.get(props.gId)
 				.then(async (docSnap) => {
-					if (docSnap.exists() && docSnap.data().hostId === userInfo.uid) {
-						await updateDoc(docRef, updatedGroup);
+					if (docSnap && docSnap.hostId === userInfo.uid) {
+						await api.groups.update(props.gId, updatedGroup);
 						clearState();
 						props.closeEdit();
 						PopupAlert("Group edited successfully", "success");

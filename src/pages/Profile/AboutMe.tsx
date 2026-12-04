@@ -3,30 +3,16 @@ import { Divider, Stack, Typography, Box } from "@mui/material";
 import { User } from "../../interface/User";
 import { Item } from "../../App";
 
-import { collection, query, where, onSnapshot } from "firebase/firestore";
-import { dbFireStore } from "../../config/firebase";
 import { useParams } from "react-router-dom";
 import TabLink from "./TabLink";
+import { api } from "../../data";
 
 export default function AboutMe() {
 	const { userId } = useParams();
 	const [inFoUser, setInFoUser] = useState<User[]>([]);
 
 	useEffect(() => {
-		const queryData = query(
-			collection(dbFireStore, "users"),
-			where("uid", "==", userId)
-		);
-		const unsubscribe = onSnapshot(
-			queryData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-				setInFoUser(queriedData);
-			},
-			(error) => {
-				console.error("Error fetching data: ", error);
-			}
-		);
+		const unsubscribe = api.users.watchOne(userId ?? "", (user) => setInFoUser(user ? [user] : []));
 		return () => {
 			unsubscribe();
 		};

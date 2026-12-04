@@ -34,22 +34,8 @@ import CancelIcon from "@mui/icons-material/Cancel";
 import Divider from "@mui/material/Divider";
 import CommentContent from "./CommentContent";
 
-import "firebase/database";
 import { Post, Comment, Like } from "../../interface/PostContent";
 
-import { dbFireStore } from "../../config/firebase";
-import {
-    collection,
-    query,
-    getDocs,
-    updateDoc,
-    doc,
-    arrayUnion,
-    where,
-    getDoc,
-    deleteDoc,
-    onSnapshot,
-} from "firebase/firestore";
 import EditPost from "./EditPost";
 import PopupAlert from "../PopupAlert";
 import ReportCard from "../Report/ReportCard";
@@ -60,6 +46,7 @@ import LocationOnIcon from "@mui/icons-material/LocationOn";
 import ShareCard from "./ShareCard";
 import Loading from "../Loading";
 import { createNoti } from "../Functions/NotificationFunction";
+import { api } from "../../data";
 
 const Item = styled(Box)(({ theme }) => ({
     backgroundColor: theme.palette.mode === "dark" ? "#1A2027" : "#fff",
@@ -107,21 +94,11 @@ export default function Content(props: IData & IFunction) {
 
     useEffect(() => {
         setOpenLoading(true);
-        const queryData = query(
-            collection(dbFireStore, "posts"),
-            where("id", "==", props.postId)
-        );
-
-        const unsubscribe = onSnapshot(
-            queryData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as Post);
+        const unsubscribe = api.posts.watchOne(props.postId, (item) => {
+			const queriedData = item ? [item] : [];
+                
                 setPostData(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data:", error);
-            }
-        );
+            });
         setOpenLoading(false);
 
         return () => {
@@ -140,43 +117,17 @@ export default function Content(props: IData & IFunction) {
     }, [postData, props.postId, props.userId]);
 
     useEffect(() => {
-        const queryData = query(
-            collection(dbFireStore, "users"),
-            where("uid", "==", props.owner)
-        );
-        const unsubscribe = onSnapshot(
-            queryData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-                setUserOwner(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data: ", error);
-            }
-        );
-        return () => {
-            unsubscribe();
-        };
+        const unsubscribe = api.users.watchOne(props.owner ?? "", (user) => setUserOwner(user ? [user] : []));
+		return () => {
+			unsubscribe();
+		};
     }, [props.owner]);
 
     useEffect(() => {
-        const queryData = query(
-            collection(dbFireStore, "users"),
-            where("uid", "==", userInfo.uid)
-        );
-        const unsubscribe = onSnapshot(
-            queryData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-                setInFoUser(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data: ", error);
-            }
-        );
-        return () => {
-            unsubscribe();
-        };
+        const unsubscribe = api.users.watchOne(userInfo.uid, (user) => setInFoUser(user ? [user] : []));
+		return () => {
+			unsubscribe();
+		};
     }, [userInfo.uid]);
 
     const convertEmojiCodeToName = (emojiCode: string): string | undefined => {
@@ -208,16 +159,12 @@ export default function Content(props: IData & IFunction) {
     };
 
     const postComment = () => {
-        const postsCollection = collection(dbFireStore, "posts");
         const newComment = {
             text: comment.text,
             author: props.userId,
             createdAt: new Date().toLocaleString(),
         };
-        const postRef = doc(postsCollection, props.postId);
-        updateDoc(postRef, {
-            comments: arrayUnion(newComment),
-        })
+        api.posts.addComment(props.postId, newComment)
             .then(() => {
                 clearState();
                 createNoti(
@@ -233,15 +180,11 @@ export default function Content(props: IData & IFunction) {
     };
 
     const increaseLike = async () => {
-        const postsCollection = collection(dbFireStore, "posts");
         const updateLike = {
             likeBy: props.userId,
             createdAt: new Date().toLocaleString(),
         };
-        const postRef = doc(postsCollection, props.postId);
-        await updateDoc(postRef, {
-            likes: arrayUnion(updateLike),
-        });
+        await api.posts.addLike(props.postId, updateLike);
         createNoti(
             props.postId, `liked ${props.caption}`, userInfo.uid, postData.find((item) => item)?.status ?? "",
             [
@@ -250,20 +193,8 @@ export default function Content(props: IData & IFunction) {
         );
     };
     const decreaseLike = async (id: string) => {
-        const IndexLike = props.likes.findIndex((f) => f.likeBy === props.userId);
         try {
-            const q = query(collection(dbFireStore, "posts"), where("id", "==", id));
-            const querySnapshot = await getDocs(q);
-            const doc = querySnapshot.docs[0];
-            if (doc.exists()) {
-                const postData = { id: doc.id, ...doc.data() } as Post;
-                const updatedLike = [...postData.likes];
-                updatedLike.splice(IndexLike, 1);
-                const updatedData = { ...postData, likes: updatedLike };
-                await updateDoc(doc.ref, updatedData);
-            } else {
-                console.log("No post found with the specified ID");
-            }
+            await api.posts.removeLike(id, props.userId);
         } catch (error) {
             console.error("Error deleting like:", error);
         }
@@ -277,28 +208,18 @@ export default function Content(props: IData & IFunction) {
 
     const handleDeleteNoti = async (pId: string) => {
         try {
-            const notiData = await getDocs(
-                query(collection(dbFireStore, "notifications"), where("contentId", "==", pId))
-            );
-
-            if (!notiData.empty) {
-                const docSnap = notiData.docs[0];
-                await deleteDoc(docSnap.ref);
-                console.log("Delete noti successfully");
-            } else {
-                console.log("Notification not found for the given contentId");
-            }
+            await api.notifications.removeByContent(pId);
+			console.log("Delete noti successfully");
         } catch (error) {
             console.error("Error handling delete notification: ", error);
         }
     };
 
     const handleDelete = (pId: string) => {
-        const postRef = doc(dbFireStore, "posts", pId);
-        getDoc(postRef)
+        api.posts.get(pId)
             .then((docSnap) => {
-                if (docSnap.exists() && docSnap.data().owner === props.userId) {
-                    deleteDoc(postRef)
+                if (docSnap && docSnap.owner === props.userId) {
+                    api.posts.remove(pId)
                         .then(() => {
                             props.handleClosePost();
                             PopupAlert("Post deleted successfully", "success");

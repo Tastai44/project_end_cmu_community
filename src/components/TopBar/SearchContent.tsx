@@ -4,14 +4,13 @@ import SearchBar from "../../helper/SearchBar";
 import { styleSearchBox } from "../../utils/styleBox";
 import CancelIcon from "@mui/icons-material/Cancel";
 import { Post } from "../../interface/PostContent";
-import { collection, orderBy, onSnapshot, query } from "firebase/firestore";
-import { dbFireStore } from "../../config/firebase";
 import EachTopic from "../Topics/EachTopic";
 import { User } from "../../interface/User";
 import { IGroup } from "../../interface/Group";
 import { NavLink } from "react-router-dom";
 import EachGroup from "../Groups/EachGroup";
 import { themeApp } from "../../utils/Theme";
+import { api } from "../../data";
 
 interface IData {
     openSearchBar: boolean;
@@ -25,40 +24,18 @@ export default function SearchContent(props: IData) {
     const userInfo = JSON.parse(localStorage.getItem("user") || "null");
 
     useEffect(() => {
-        const fetchData = query(
-            collection(dbFireStore, "posts"),
-            orderBy("createAt", "desc")
-        );
-        const unsubscribe = onSnapshot(
-            fetchData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as Post);
+        const unsubscribe = api.posts.watch({}, (queriedData) => {
                 setPosts(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data", error);
-            }
-        );
+            });
         return () => {
             unsubscribe();
         };
     }, []);
 
     useEffect(() => {
-        const fetchData = query(
-            collection(dbFireStore, "groups"),
-            orderBy("createAt", "desc")
-        );
-        const unsubscribe = onSnapshot(
-            fetchData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as IGroup);
+        const unsubscribe = api.groups.watch({}, (queriedData) => {
                 setGroupData(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data", error);
-            }
-        );
+            });
         return () => {
             unsubscribe();
         };

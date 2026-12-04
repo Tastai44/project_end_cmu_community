@@ -10,23 +10,15 @@ import {
 	Button,
 	Box
 } from "@mui/material";
-import {
-	collection,
-	query,
-	orderBy,
-	getDocs,
-	where,
-	onSnapshot,
-} from "firebase/firestore";
 import SearchIcon from "@mui/icons-material/Search";
 import SearchContent from "../components/TopBar/SearchContent";
 import EachTopic from "../components/Topics/EachTopic";
-import { dbFireStore } from "../config/firebase";
 import { Post } from "../interface/PostContent";
 import { User } from "../interface/User";
 import { themeApp } from "../utils/Theme";
 import Loading from "../components/Loading";
 import { NavLink } from "react-router-dom";
+import { api } from "../data";
 
 export default function Topics() {
 	const [dateType, setDateType] = useState("All");
@@ -41,19 +33,8 @@ export default function Topics() {
 	useEffect(() => {
 		const fetchData = async () => {
 			try {
-				const q = query(
-					collection(dbFireStore, "users"),
-					where("uid", "==", userInfo.uid)
-				);
-				const querySnapshot = await getDocs(q);
-				const queriedData = querySnapshot.docs.map(
-					(doc) =>
-					({
-						uid: doc.id,
-						...doc.data(),
-					} as User)
-				);
-				setInFoUser(queriedData);
+				const queriedData = await api.users.get(userInfo.uid);
+				setInFoUser(queriedData ? [queriedData] : []);
 			} catch (error) {
 				console.error("Error fetching data:", error);
 			}
@@ -63,21 +44,10 @@ export default function Topics() {
 
 	useEffect(() => {
 		setOpenLoading(true);
-		const fetchData = query(
-			collection(dbFireStore, "posts"),
-			orderBy("createAt", "desc"),
-		);
-		const unsubscribe = onSnapshot(
-			fetchData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as Post);
+		const unsubscribe = api.posts.watch({}, (queriedData) => {
 				setPosts(queriedData);
 				setOpenLoading(false);
-			},
-			(error) => {
-				console.error("Error fetching data", error);
-			}
-		);
+			});
 		return () => {
 			unsubscribe();
 		};
@@ -125,12 +95,7 @@ export default function Topics() {
 		const today = new Date().toLocaleDateString("en-US");
 		const fetchData = async () => {
 			try {
-				const q = query(
-					collection(dbFireStore, "posts"),
-					where("date", "==", today)
-				);
-				const querySnapshot = await getDocs(q);
-				const queriedData = querySnapshot.docs.map((doc) => doc.data() as Post);
+				const queriedData = await api.posts.list({ date: today });
 				setPosts(queriedData);
 			} catch (error) {
 				console.error("Error fetching data:", error);
@@ -155,11 +120,7 @@ export default function Topics() {
 
 		const fetchWeeklyData = async () => {
 			try {
-				const q = query(
-					collection(dbFireStore, "posts")
-				);
-				const querySnapshot = await getDocs(q);
-				const queriedData = querySnapshot.docs.map((doc) => doc.data() as Post);
+				const queriedData = await api.posts.list({});
 				setPosts(queriedData.filter((post) => new Date(post.date ?? "") >= new Date(startDate) && new Date(post.date ?? "") <= new Date(endDate)));
 			} catch (error) {
 				console.error("Error fetching data:", error);
@@ -182,11 +143,7 @@ export default function Topics() {
 			try {
 				const startOfMonth = firstDayOfMonth.toLocaleDateString("en-US");
 				const endOfMonth = lastDayOfMonth.toLocaleDateString("en-US");
-				const q = query(
-					collection(dbFireStore, "posts")
-				);
-				const querySnapshot = await getDocs(q);
-				const queriedData = querySnapshot.docs.map((doc) => doc.data() as Post);
+				const queriedData = await api.posts.list({});
 				setPosts(queriedData.filter((post) => new Date(post.date ?? "") >= new Date(startOfMonth) && new Date(post.date ?? "") <= new Date(endOfMonth)));
 			} catch (error) {
 				console.error("Error fetching data:", error);

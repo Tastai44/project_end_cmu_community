@@ -13,19 +13,11 @@ import {
     Autocomplete
 } from "@mui/material";
 import { User } from "../../interface/User";
-import "firebase/database";
-import { dbFireStore } from "../../config/firebase";
-import {
-    updateDoc,
-    collection,
-    query,
-    where,
-    getDocs,
-} from "firebase/firestore";
 import { styleEditProfile } from "../../utils/styleBox";
 import { themeApp } from "../../utils/Theme";
 import PopupAlert from "../PopupAlert";
 import { faculties } from "../../helper/Faculties";
+import { api } from "../../data";
 
 interface Ihandle {
     closeEdit: () => void;
@@ -95,19 +87,14 @@ export default function BasicModal(props: Ihandle & IData) {
             faculty: faculty ?? "",
             instagram: profile.instagram ?? "",
             status: status ?? "",
-            year: year ?? 0,
+            year: year ?? "",
         };
         console.log(props.userId, updatedProfile);
         try {
-            const q = query(
-                collection(dbFireStore, "users"),
-                where("uid", "==", props.userId)
-            );
-            const querySnapshot = await getDocs(q);
-            const doc = querySnapshot.docs[0];
+            const doc = await api.users.get(props.userId ?? "");
 
-            if (doc.exists()) {
-                await updateDoc(doc.ref, updatedProfile);
+            if (doc) {
+                await api.users.update(props.userId ?? "", updatedProfile);
                 clearState();
                 props.closeEdit();
                 PopupAlert("Edited profile successfully", "success");

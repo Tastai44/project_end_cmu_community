@@ -16,8 +16,7 @@ import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import AddMembers from "./AddMembers";
 import DeleteMember from "./DeleteMember";
-import { ref, listAll, getDownloadURL, StorageReference } from "firebase/storage";
-import { storage } from "../../config/firebase";
+import { api } from "../../data";
 
 interface IData {
     members: string[];
@@ -37,14 +36,7 @@ export default function Members(props: IData) {
     useEffect(() => {
         const fetchImages = async () => {
             try {
-                const listRef: StorageReference = ref(storage, '/Images');
-                const res = await listAll(listRef);
-                const urls = await Promise.all(
-                    res.items.map(async (itemRef) => {
-                        const imageUrl = await getDownloadURL(itemRef);
-                        return imageUrl;
-                    })
-                );
+                const urls = await api.files.listUrls();
                 setImageUrls(urls);
             } catch (error) {
                 console.error('Error fetching images:', error);

@@ -14,14 +14,6 @@ import MContainer from "../../components/MContainer/MContainer";
 import PostForm from "../../components/MContainer/PostForm";
 import { useParams } from "react-router-dom";
 
-import { dbFireStore, storage } from "../../config/firebase";
-import {
-	collection,
-	query,
-	orderBy,
-	where,
-	onSnapshot,
-} from "firebase/firestore";
 import { Post } from "../../interface/PostContent";
 import { User } from "../../interface/User";
 import { Item } from "../../App";
@@ -29,7 +21,7 @@ import ShareContent from "./ShareContent";
 import { EventPost } from "../../interface/Event";
 import ShareEvent from "../../components/Events/ShareEvent";
 import TabLink from "./TabLink";
-import { StorageReference, listAll, getDownloadURL, ref } from "firebase/storage";
+import { api } from "../../data";
 
 export default function Blog() {
 	const { userId } = useParams();
@@ -42,37 +34,13 @@ export default function Blog() {
 	const [imageUrls, setImageUrls] = useState<string[]>([]);
 
 	useEffect(() => {
-		const queryData = query(
-			collection(dbFireStore, "posts"),
-			where("owner", "==", userId),
-			orderBy("dateCreated", "desc")
-		);
-		const unsubscribe = onSnapshot(
-			queryData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as Post);
+		const unsubscribe = api.posts.watch({ owner: userId }, (queriedData) => {
 				setData(queriedData);
-			},
-			(error) => {
-				console.error("Error fetching data:", error);
-			}
-		);
-		const queryEventData = query(
-			collection(dbFireStore, "events"),
-			orderBy("createAt", "desc")
-		);
-		const eventUnsubscribe = onSnapshot(
-			queryEventData,
-			(snapshot) => {
-				const queriedEventData = snapshot.docs.map(
-					(doc) => doc.data() as EventPost
-				);
+			});
+		const eventUnsubscribe = api.events.watch({}, (queriedData) => {
+				const queriedEventData = queriedData;
 				setEventData(queriedEventData);
-			},
-			(error) => {
-				console.error("Error fetching data:", error);
-			}
-		);
+			});
 
 		return () => {
 			unsubscribe();
@@ -81,41 +49,16 @@ export default function Blog() {
 	}, [userId]);
 
 	useEffect(() => {
-		const queryData = query(
-			collection(dbFireStore, "posts"),
-			where("participants", "array-contains", userId),
-			orderBy("createAt", "desc")
-		);
-		const unsubscribe = onSnapshot(
-			queryData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as Post);
+		const unsubscribe = api.posts.watch({ participant: userId }, (queriedData) => {
 				setSharePost(queriedData);
-			},
-			(error) => {
-				console.error("Error fetching data:", error);
-			}
-		);
+			});
 		return () => {
 			unsubscribe();
 		};
 	}, [userId]);
 
 	useEffect(() => {
-		const queryData = query(
-			collection(dbFireStore, "users"),
-			where("uid", "==", userId)
-		);
-		const unsubscribe = onSnapshot(
-			queryData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-				setInFoUser(queriedData);
-			},
-			(error) => {
-				console.error("Error fetching data: ", error);
-			}
-		);
+		const unsubscribe = api.users.watchOne(userId ?? "", (user) => setInFoUser(user ? [user] : []));
 		return () => {
 			unsubscribe();
 		};
@@ -124,14 +67,7 @@ export default function Blog() {
 	useEffect(() => {
 		const fetchImages = async () => {
 			try {
-				const listRef: StorageReference = ref(storage, '/Images');
-				const res = await listAll(listRef);
-				const urls = await Promise.all(
-					res.items.map(async (itemRef) => {
-						const imageUrl = await getDownloadURL(itemRef);
-						return imageUrl;
-					})
-				);
+				const urls = await api.files.listUrls();
 				setImageUrls(urls);
 			} catch (error) {
 				console.error('Error fetching images:', error);

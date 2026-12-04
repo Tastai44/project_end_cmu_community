@@ -12,20 +12,11 @@ import LockIcon from "@mui/icons-material/Lock";
 import GroupIcon from "@mui/icons-material/Group";
 import PublicIcon from "@mui/icons-material/Public";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
-import "firebase/database";
-import { dbFireStore } from "../../config/firebase";
-import {
-	collection,
-	query,
-	getDocs,
-	updateDoc,
-	where,
-	deleteDoc
-} from "firebase/firestore";
 import { Post, ShareUser } from "../../interface/PostContent";
 import { User } from "../../interface/User";
 import { NavLink } from "react-router-dom";
 import PopupAlert from "../../components/PopupAlert";
+import { api } from "../../data";
 
 interface Idata {
 	postId?: string;
@@ -44,19 +35,8 @@ export default function ShareContent(props: Idata) {
 		const shareByValue = props.shareUsers.find((share) => share.shareBy);
 		const fetchData = async () => {
 			try {
-				const q = query(
-					collection(dbFireStore, "users"),
-					where("uid", "==", shareByValue?.shareBy)
-				);
-				const querySnapshot = await getDocs(q);
-				const queriedData = querySnapshot.docs.map(
-					(doc) =>
-					({
-						uid: doc.id,
-						...doc.data(),
-					} as User)
-				);
-				setInFoUser(queriedData);
+				const queriedData = await api.users.get(shareByValue?.shareBy ?? "");
+				setInFoUser(queriedData ? [queriedData] : []);
 			} catch (error) {
 				console.error("Error fetching data:", error);
 			}
@@ -66,17 +46,8 @@ export default function ShareContent(props: Idata) {
 
 	const handleDeleteNoti = async (pId: string) => {
 		try {
-			const notiData = await getDocs(
-				query(collection(dbFireStore, "notifications"), where("contentId", "==", pId))
-			);
-
-			if (!notiData.empty) {
-				const docSnap = notiData.docs[0];
-				await deleteDoc(docSnap.ref);
-				console.log("Delete noti successfully");
-			} else {
-				console.log("Notification not found for the given contentId");
-			}
+			await api.notifications.removeByContent(pId);
+			console.log("Delete noti successfully");
 		} catch (error) {
 			console.error("Error handling delete notification: ", error);
 		}
@@ -87,18 +58,13 @@ export default function ShareContent(props: Idata) {
 			(index) => index.shareBy == userInfo.uid || index.shareTo == userInfo.uid
 		);
 		try {
-			const queryData = query(
-				collection(dbFireStore, "posts"),
-				where("id", "==", postId)
-			);
-			const querySnapshot = await getDocs(queryData);
-			const doc = querySnapshot.docs[0];
-			if (doc.exists()) {
-				const postData = { id: doc.id, ...doc.data() } as Post;
+			const doc = await api.posts.get(postId ?? "");
+			if (doc) {
+				const postData = { ...doc } as Post;
 				const updateShare = [...postData.shareUsers];
 				updateShare.splice(IndexShare, 1);
 				const updateData = { ...postData, shareUsers: updateShare };
-				await updateDoc(doc.ref, updateData);
+				await api.posts.update(postId ?? "", updateData);
 				PopupAlert("Deleted share content succussfully", "success");
 				handleDeleteNoti(postId ?? "");
 			} else {
@@ -115,18 +81,13 @@ export default function ShareContent(props: Idata) {
 			(index) => index.shareBy == userInfo.uid || index.shareTo == userInfo.uid
 		);
 		try {
-			const queryData = query(
-				collection(dbFireStore, "events"),
-				where("eventId", "==", eventId)
-			);
-			const querySnapshot = await getDocs(queryData);
-			const doc = querySnapshot.docs[0];
-			if (doc.exists()) {
-				const postData = { id: doc.id, ...doc.data() } as Post;
+			const doc = await api.events.get(eventId ?? "");
+			if (doc) {
+				const postData = { ...doc };
 				const updateShare = [...postData.shareUsers];
 				updateShare.splice(IndexShare, 1);
 				const updateData = { ...postData, shareUsers: updateShare };
-				await updateDoc(doc.ref, updateData);
+				await api.events.update(eventId ?? "", updateData);
 				PopupAlert("Deleted share content succussfully", "success");
 				handleDeleteNoti(eventId ?? "");
 			} else {

@@ -1,9 +1,8 @@
 import { useState, useEffect } from "react";
 import { Paper, Divider, CardMedia, Box } from "@mui/material";
-import { collection, query, getDocs, where } from "firebase/firestore";
 import { User } from "../../interface/User";
-import { dbFireStore } from "../../config/firebase";
 import { NavLink } from "react-router-dom";
+import { api } from "../../data";
 
 interface IData {
     hostId: string;
@@ -15,19 +14,8 @@ export default function Host({ hostId, imageUrls }: IData) {
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const q = query(
-                    collection(dbFireStore, "users"),
-                    where("uid", "==", hostId)
-                );
-                const querySnapshot = await getDocs(q);
-                const queriedData = querySnapshot.docs.map(
-                    (doc) =>
-                    ({
-                        uid: doc.id,
-                        ...doc.data(),
-                    } as User)
-                );
-                setInFoUser(queriedData);
+                const queriedData = await api.users.get(hostId);
+				setInFoUser(queriedData ? [queriedData] : []);
             } catch (error) {
                 console.error("Error fetching data:", error);
             }

@@ -1,15 +1,13 @@
 import { ChangeEvent, useEffect, useState } from "react";
 import { Divider, Paper, Typography, Box, Grid } from "@mui/material";
 import FriendCard from "../../components/Profile/FriendCard";
-import "firebase/database";
-import { collection, query, where, onSnapshot } from "firebase/firestore";
-import { dbFireStore } from "../../config/firebase";
 import { useParams } from "react-router-dom";
 import { User } from "../../interface/User";
 import SearchFriend from "../../components/Profile/SearchFriend";
 import SearchBar from "../../helper/SearchBar";
 import { themeApp } from "../../utils/Theme";
 import TabLink from "./TabLink";
+import { api } from "../../data";
 
 export default function Friends() {
 	const { userId } = useParams();
@@ -18,39 +16,16 @@ export default function Friends() {
 	const [searchValue, setValue] = useState("");
 
 	useEffect(() => {
-		const queryData = query(
-			collection(dbFireStore, "users"),
-			where("uid", "==", userId)
-		);
-		const unsubscribe = onSnapshot(
-			queryData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-				setInFoUser(queriedData);
-			},
-			(error) => {
-				console.error("Error fetching data: ", error);
-			}
-		);
+		const unsubscribe = api.users.watchOne(userId ?? "", (user) => setInFoUser(user ? [user] : []));
 		return () => {
 			unsubscribe();
 		};
 	}, [userId]);
 
 	useEffect(() => {
-		const queryData = query(
-			collection(dbFireStore, "users"),
-		);
-		const unsubscribe = onSnapshot(
-			queryData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as User);
+		const unsubscribe = api.users.watch({}, (queriedData) => {
 				setOtherUser(queriedData);
-			},
-			(error) => {
-				console.error("Error fetching data: ", error);
-			}
-		);
+			});
 		return () => {
 			unsubscribe();
 		};

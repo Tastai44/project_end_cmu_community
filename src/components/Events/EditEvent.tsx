@@ -19,20 +19,16 @@ import LockIcon from "@mui/icons-material/Lock";
 import GroupIcon from "@mui/icons-material/Group";
 import PublicIcon from "@mui/icons-material/Public";
 
-import "firebase/database";
-import { dbFireStore, storage } from "../../config/firebase";
-import { doc } from "firebase/firestore";
-import { collection, getDoc, updateDoc } from "firebase/firestore";
 import PopupAlert from "../PopupAlert";
 import { locations } from "../../helper/CMULocations";
 import { styleBox } from "../../utils/styleBox";
 import AddAPhotoIcon from '@mui/icons-material/AddAPhoto';
-import { ref, uploadBytes } from "firebase/storage";
 import heic2any from "heic2any";
 import Loading from "../Loading";
 import { removeSpacesBetweenWords } from "../Profile/ProfileInfo";
 import { resizeImage } from "../Functions/ResizeImage";
 import { validExtensions } from "../../helper/ImageLastName";
+import { api } from "../../data";
 
 interface Ihandle {
     closeAdd: () => void;
@@ -113,8 +109,7 @@ export default function EditEvent(props: IData & Ihandle) {
         if (imageUpload == null) return;
         const resizedImage = await resizeImage(imageUpload, 800, 600);
         const fileName = removeSpacesBetweenWords(imageUpload.name);
-        const imageRef = ref(storage, `Images/event_${userId}${fileName}`);
-        uploadBytes(imageRef, resizedImage).then(() => {
+        api.files.upload(`event_${userId}${fileName}`, resizedImage).then(() => {
             props.handleReFreshImage();
         });
     };
@@ -177,7 +172,6 @@ export default function EditEvent(props: IData & Ihandle) {
 
     const handleEditEvent = () => {
         setLopenLoading(true);
-        const eventCollection = collection(dbFireStore, "events");
         const updatedEvent = {
             title: event.title,
             startDate: event.startDate
@@ -213,11 +207,10 @@ export default function EditEvent(props: IData & Ihandle) {
         }
 
         try {
-            const docRef = doc(eventCollection, props.eventId);
-            getDoc(docRef)
+            api.events.get(props.eventId)
                 .then(async (docSnap) => {
-                    if (docSnap.exists() && docSnap.data().owner === userId) {
-                        await updateDoc(docRef, updatedEvent);
+                    if (docSnap && docSnap.owner === userId) {
+                        await api.events.update(props.eventId, updatedEvent);
                         clearState();
                         props.closeAdd();
                         PopupAlert("Event has edited successfully", "success");

@@ -25,23 +25,19 @@ import LockIcon from "@mui/icons-material/Lock";
 import PublicIcon from "@mui/icons-material/Public";
 import emojiData from "emoji-datasource-facebook";
 
-import "firebase/database";
-import { dbFireStore, storage } from "../../config/firebase";
 import { Post } from "../../interface/PostContent";
-import { doc } from "firebase/firestore";
 import Emoji from "../MContainer/Emoji";
 import { User } from "../../interface/User";
-import { collection, query, getDocs, where, setDoc } from "firebase/firestore";
 import PopupAlert from "../PopupAlert";
 import { createNoti } from "../Functions/NotificationFunction";
 import LocationCard from "../MContainer/LocationCard";
 import { styleCreatePost } from "../../utils/styleBox";
-import { StorageReference, listAll, getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import heic2any from "heic2any";
 import Loading from "../Loading";
 import { removeSpacesBetweenWords } from "../Profile/ProfileInfo";
 import { validExtensions } from "../../helper/ImageLastName";
 import { resizeImage } from "../Functions/ResizeImage";
+import { api, newId } from "../../data";
 
 interface IHandle {
     handleCloseCratePost: () => void;
@@ -85,19 +81,8 @@ export default function CreateGroupPost(props: IHandle & IData) {
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const q = query(
-                    collection(dbFireStore, "users"),
-                    where("uid", "==", userInfo.uid)
-                );
-                const querySnapshot = await getDocs(q);
-                const queriedData = querySnapshot.docs.map(
-                    (doc) =>
-                    ({
-                        uid: doc.id,
-                        ...doc.data(),
-                    } as User)
-                );
-                setInFoUser(queriedData);
+                const queriedData = await api.users.get(userInfo.uid);
+				setInFoUser(queriedData ? [queriedData] : []);
             } catch (error) {
                 console.error("Error fetching data:", error);
             }
@@ -108,14 +93,7 @@ export default function CreateGroupPost(props: IHandle & IData) {
     useEffect(() => {
         const fetchImages = async () => {
             try {
-                const listRef: StorageReference = ref(storage, '/Images');
-                const res = await listAll(listRef);
-                const urls = await Promise.all(
-                    res.items.map(async (itemRef) => {
-                        const imageUrl = await getDownloadURL(itemRef);
-                        return imageUrl;
-                    })
-                );
+                const urls = await api.files.listUrls();
                 setImageUrls(urls);
             } catch (error) {
                 console.error('Error fetching images:', error);
@@ -150,8 +128,7 @@ export default function CreateGroupPost(props: IHandle & IData) {
         if (file == null) return;
         const resizedImage = await resizeImage(file, 800, 600);
         const fileName = removeSpacesBetweenWords(file.name);
-        const imageRef = ref(storage, `Images/post_${userInfo.uid}${fileName}`);
-        uploadBytes(imageRef, resizedImage).then(() => {
+        api.files.upload(`post_${userInfo.uid}${fileName}`, resizedImage).then(() => {
             setImagePath((pre) => [...pre, `post_${userInfo.uid}${fileName}`]);
         });
     };
@@ -225,7 +202,6 @@ export default function CreateGroupPost(props: IHandle & IData) {
     };
 
     const createPost = async () => {
-        const postCollection = collection(dbFireStore, "posts");
         if (!post.hashTagTopic.includes("#")) {
             const newPost = {
                 id: "",
@@ -247,10 +223,9 @@ export default function CreateGroupPost(props: IHandle & IData) {
             };
 
             try {
-                const docRef = doc(postCollection);
-                const postId = docRef.id;
+                const postId = newId();
                 const updatedPost = { ...newPost, id: postId };
-                await setDoc(docRef, updatedPost);
+                await api.posts.create( updatedPost);
 
                 if (inFoUser.flatMap((user) => user.friendList).length !== 0) {
                     createNoti(

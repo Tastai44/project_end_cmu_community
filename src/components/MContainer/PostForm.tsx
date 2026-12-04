@@ -5,8 +5,7 @@ import LocationOnIcon from "@mui/icons-material/LocationOn";
 import EmojiEmotionsIcon from "@mui/icons-material/EmojiEmotions";
 import CreatePost from "./CreatePost";
 import { User } from "../../interface/User";
-import { StorageReference, listAll, getDownloadURL, ref } from "firebase/storage";
-import { storage } from "../../config/firebase";
+import { api } from "../../data";
 
 interface IData {
     inFoUser: User[];
@@ -21,14 +20,7 @@ export default function PostForm({
     useEffect(() => {
         const fetchImages = async () => {
             try {
-                const listRef: StorageReference = ref(storage, '/Images');
-                const res = await listAll(listRef);
-                const urls = await Promise.all(
-                    res.items.map(async (itemRef) => {
-                        const imageUrl = await getDownloadURL(itemRef);
-                        return imageUrl;
-                    })
-                );
+                const urls = await api.files.listUrls();
                 setImageUrls(urls);
             } catch (error) {
                 console.error('Error fetching images:', error);

@@ -1,17 +1,11 @@
 import { useState, useEffect, ChangeEvent } from "react";
-import {
-    collection,
-    query,
-    where,
-    onSnapshot,
-} from "firebase/firestore";
 import { Box, Typography, Grid } from "@mui/material";
 import MemberCard from "../components/Members/MemberCard";
-import { dbFireStore } from "../config/firebase";
 import SearchBar from "../helper/SearchBar";
 import { themeApp } from "../utils/Theme";
 import { User } from "../interface/User";
 import Loading from "../components/Loading";
+import { api } from "../data";
 
 export default function Members() {
     const userInfo = JSON.parse(localStorage.getItem("user") || "null");
@@ -22,44 +16,20 @@ export default function Members() {
 
     useEffect(() => {
         setOpenLoading(true);
-        const queryData = query(
-            collection(dbFireStore, "users"),
-            where("uid", "!=", userInfo.uid)
-        );
-        const unsubscribe = onSnapshot(
-            queryData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as User);
+        const unsubscribe = api.users.watch({ excludeUid: userInfo.uid }, (queriedData) => {
                 setOtherMembers(queriedData);
                 setOpenLoading(false);
-            },
-            (error) => {
-                console.error("Error fetching data: ", error);
-            }
-        );
+            });
         return () => {
             unsubscribe();
         };
     }, [userInfo.uid]);
 
     useEffect(() => {
-        const queryData = query(
-            collection(dbFireStore, "users"),
-            where("uid", "==", userInfo.uid)
-        );
-        const unsubscribe = onSnapshot(
-            queryData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-                setUser(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data: ", error);
-            }
-        );
-        return () => {
-            unsubscribe();
-        };
+        const unsubscribe = api.users.watchOne(userInfo.uid, (user) => setUser(user ? [user] : []));
+		return () => {
+			unsubscribe();
+		};
     }, [userInfo.uid]);
 
     const handleSearch = (event: ChangeEvent<HTMLInputElement>) => {

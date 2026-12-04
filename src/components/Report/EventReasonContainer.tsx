@@ -9,19 +9,6 @@ import LeftSideContainer from "../../components/Events/LeftSideContainer";
 import CoverPhoto from "../../components/Events/CoverPhoto";
 import AddTaskIcon from "@mui/icons-material/AddTask";
 
-import { dbFireStore, storage } from "../../config/firebase";
-import {
-  collection,
-  query,
-  orderBy,
-  getDocs,
-  where,
-  onSnapshot,
-  getDoc,
-  doc,
-  deleteDoc,
-  updateDoc
-} from "firebase/firestore";
 import { EventPost, EventReport } from "../../interface/Event";
 import ShareCard from "../../components/MContainer/ShareCard";
 import { User } from "../../interface/User";
@@ -31,7 +18,7 @@ import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined
 import PopupAlert from "../PopupAlert";
 import ReasonContent from "./ReasonContent";
 import InterestedContainer from "../Events/InterestedContainer";
-import { StorageReference, listAll, getDownloadURL, ref } from "firebase/storage";
+import { api } from "../../data";
 
 const Item = styled(Box)(({ theme }) => ({
   ...theme.typography.body2,
@@ -59,21 +46,11 @@ export default function EventReasonContainer(props: IData & IFunction) {
   const [reFreshImage, setReFreshImage] = useState(0);
 
   useEffect(() => {
-    const fetchData = query(
-      collection(dbFireStore, "events"),
-      where("eventId", "==", props.eventId),
-      orderBy("createAt", "desc")
-    );
-    const unsubscribe = onSnapshot(
-      fetchData,
-      (snapshot) => {
-        const queriedData = snapshot.docs.map((doc) => doc.data() as EventPost);
+    const unsubscribe = api.events.watchOne(props.eventId, (item) => {
+			const queriedData = item ? [item] : [];
+        
         setData(queriedData);
-      },
-      (error) => {
-        console.error("Error fetching data", error);
-      }
-    );
+      });
     return () => {
       unsubscribe();
     };
@@ -82,19 +59,8 @@ export default function EventReasonContainer(props: IData & IFunction) {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const q = query(
-          collection(dbFireStore, "users"),
-          where("uid", "==", userInfo.uid)
-        );
-        const querySnapshot = await getDocs(q);
-        const queriedData = querySnapshot.docs.map(
-          (doc) =>
-          ({
-            uid: doc.id,
-            ...doc.data(),
-          } as User)
-        );
-        setInFoUser(queriedData);
+        const queriedData = await api.users.get(userInfo.uid);
+				setInFoUser(queriedData ? [queriedData] : []);
       } catch (error) {
         console.error("Error fetching data:", error);
       }
@@ -105,14 +71,7 @@ export default function EventReasonContainer(props: IData & IFunction) {
   useEffect(() => {
     const fetchImages = async () => {
       try {
-        const listRef: StorageReference = ref(storage, '/Images');
-        const res = await listAll(listRef);
-        const urls = await Promise.all(
-          res.items.map(async (itemRef) => {
-            const imageUrl = await getDownloadURL(itemRef);
-            return imageUrl;
-          })
-        );
+        const urls = await api.files.listUrls();
         setImageUrls(urls);
       } catch (error) {
         console.error('Error fetching images:', error);
@@ -126,26 +85,16 @@ export default function EventReasonContainer(props: IData & IFunction) {
 
   const handleDeleteNoti = async (pId: string) => {
     try {
-      const notiData = await getDocs(
-        query(collection(dbFireStore, "notifications"), where("contentId", "==", pId))
-      );
-
-      if (!notiData.empty) {
-        const docSnap = notiData.docs[0];
-        await deleteDoc(docSnap.ref);
-        console.log("Delete noti successfully");
-      } else {
-        console.log("Notification not found for the given contentId");
-      }
+      await api.notifications.removeByContent(pId);
+			console.log("Delete noti successfully");
     } catch (error) {
       console.error("Error handling delete notification: ", error);
     }
   };
 
   const handleDelete = () => {
-    const postRef = doc(dbFireStore, "events", props.eventId);
-    getDoc(postRef);
-    deleteDoc(postRef)
+    api.events.get(props.eventId);
+    api.events.remove(props.eventId)
       .then(() => {
         PopupAlert("Event deleted successfully", "success");
         handleDeleteNoti(props.eventId);
@@ -158,16 +107,13 @@ export default function EventReasonContainer(props: IData & IFunction) {
   const handleApprove = async () => {
     const IndexReport = props.reportEvent.findIndex((index) => index.eventId === props.eventId);
     try {
-      const queryPost = query(collection(dbFireStore, "events"), where("eventId", "==", props.eventId));
-      const querySnapshot = await getDocs(queryPost);
-
-      const doc = querySnapshot.docs[0];
-      if (doc.exists()) {
-        const eventData = { eventId: doc.id, ...doc.data() } as EventPost;
+      const doc = await api.events.get(props.eventId);
+      if (doc) {
+        const eventData = { ...doc } as EventPost;
         const updateReport = [...eventData.reportEvent];
         updateReport.splice(IndexReport, 1);
         const updatedData = { ...eventData, reportEvent: updateReport };
-        await updateDoc(doc.ref, updatedData);
+        await api.events.update(props.eventId, updatedData);
         PopupAlert("Report approved successfully", "success");
       } else {
         PopupAlert("No post found with the specified ID", "error");

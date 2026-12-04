@@ -1,21 +1,13 @@
 import { ChangeEvent, useEffect, useState } from "react";
 import { Box, Button, Divider, TextField, Typography } from "@mui/material";
 import { styleTable } from "../../utils/styleBox";
-import "firebase/database";
-import { dbFireStore } from "../../config/firebase";
 import { User } from "../../interface/User";
 import Checkbox from "@mui/material/Checkbox";
 import Autocomplete from "@mui/material/Autocomplete";
 import CheckBoxOutlineBlankIcon from "@mui/icons-material/CheckBoxOutlineBlank";
 import CheckBoxIcon from "@mui/icons-material/CheckBox";
 import PopupAlert from "../PopupAlert";
-import {
-	collection,
-	getDocs,
-	doc,
-	updateDoc,
-	arrayUnion,
-} from "firebase/firestore";
+import { api } from "../../data";
 
 interface IFunction {
 	handleClose: () => void;
@@ -34,15 +26,7 @@ export default function AddMembers(props: IFunction & IData) {
 	useEffect(() => {
 		const fetchData = async () => {
 			try {
-				const q = collection(dbFireStore, "users");
-				const querySnapshot = await getDocs(q);
-				const queriedData = querySnapshot.docs.map(
-					(doc) =>
-					({
-						uid: doc.id,
-						...doc.data(),
-					} as User)
-				);
+				const queriedData = await api.users.list();
 				setUsers(queriedData);
 			} catch (error) {
 				console.error("Error fetching data:", error);
@@ -59,40 +43,18 @@ export default function AddMembers(props: IFunction & IData) {
 	};
 
 	const addParticipate = async (member: string[]) => {
-		const messagesCollection = collection(dbFireStore, "groupMessages");
-		const querySnapshot = await getDocs(messagesCollection);
-		let conversationId = "";
-
-		querySnapshot.forEach(async (doc) => {
-			const data = doc.data();
-			if (data.content && Array.isArray(data.content)) {
-				const hasPropsUserAsReceiver = data.content.some((con) => con.receiverId === props.gId);
-				if (hasPropsUserAsReceiver) {
-					conversationId = data.conversationId;
-				}
-			}
-		});
 		try {
-			if (conversationId) {
-				const conversationDocRef = doc(messagesCollection, conversationId);
-				await updateDoc(conversationDocRef, {
-					participants: arrayUnion(...member),
-				});
-			}
+			await api.groupMessages.addParticipants(props.gId, member);
 		} catch (error) {
 			console.error("Error updating participants:", error);
 		}
 	};
 
 	const addMember = () => {
-		const groupCollection = collection(dbFireStore, "groups");
 		const tmp = [...member].map((m) => JSON.parse(m));
 		const tmp2 = tmp.map((m) => m.uid,);
-		const groupRef = doc(groupCollection, props.gId);
 		addParticipate(tmp2);
-		updateDoc(groupRef, {
-			members: arrayUnion(...tmp2),
-		})
+		api.groups.addMembers(props.gId, tmp2)
 			.then(() => {
 				PopupAlert("Added member(s) successfully", "success");
 				props.handleClose();

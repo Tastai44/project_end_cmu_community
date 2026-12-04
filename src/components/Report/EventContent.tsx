@@ -26,19 +26,6 @@ import PublicIcon from "@mui/icons-material/Public";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
 
-import "firebase/database";
-import { dbFireStore } from "../../config/firebase";
-import {
-    collection,
-    query,
-    getDocs,
-    doc,
-    where,
-    deleteDoc,
-    getDoc,
-    updateDoc,
-    onSnapshot,
-} from "firebase/firestore";
 import { User } from "../../interface/User";
 
 import PopupAlert from "../PopupAlert";
@@ -47,6 +34,7 @@ import EventReasonContainer from "./EventReasonContainer";
 import { EventPost, EventReport } from "../../interface/Event";
 import { NavLink } from "react-router-dom";
 import { themeApp } from "../../utils/Theme";
+import { api } from "../../data";
 
 export const Item = styled(Paper)(({ theme }) => ({
     backgroundColor: theme.palette.mode === "dark" ? "#1A2027" : "#fff",
@@ -89,23 +77,10 @@ export default function EventContent(props: Idata) {
     }, [iconStatus, props.status]);
 
     useEffect(() => {
-        const queryData = query(
-            collection(dbFireStore, "users"),
-            where("uid", "==", props.ownerId)
-        );
-        const unsubscribe = onSnapshot(
-            queryData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-                setInFoUser(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data: ", error);
-            }
-        );
-        return () => {
-            unsubscribe();
-        };
+        const unsubscribe = api.users.watchOne(props.ownerId, (user) => setInFoUser(user ? [user] : []));
+		return () => {
+			unsubscribe();
+		};
     }, [props.ownerId]);
 
     const handleOpenReason = () => {
@@ -124,26 +99,16 @@ export default function EventContent(props: Idata) {
 
     const handleDeleteNoti = async (pId: string) => {
         try {
-            const notiData = await getDocs(
-                query(collection(dbFireStore, "notifications"), where("contentId", "==", pId))
-            );
-
-            if (!notiData.empty) {
-                const docSnap = notiData.docs[0];
-                await deleteDoc(docSnap.ref);
-                console.log("Delete noti successfully");
-            } else {
-                console.log("Notification not found for the given contentId");
-            }
+            await api.notifications.removeByContent(pId);
+			console.log("Delete noti successfully");
         } catch (error) {
             console.error("Error handling delete notification: ", error);
         }
     };
 
     const handleDelete = (eId: string) => {
-        const postRef = doc(dbFireStore, "events", eId);
-        getDoc(postRef);
-        deleteDoc(postRef)
+        api.events.get(eId);
+        api.events.remove(eId)
             .then(() => {
                 PopupAlert("Post deleted successfully", "success");
                 handleDeleteNoti(eId);
@@ -158,19 +123,13 @@ export default function EventContent(props: Idata) {
             (index) => index.eventId === id
         );
         try {
-            const queryPost = query(
-                collection(dbFireStore, "events"),
-                where("eventId", "==", id)
-            );
-            const querySnapshot = await getDocs(queryPost);
-
-            const doc = querySnapshot.docs[0];
-            if (doc.exists()) {
-                const eventData = { eventId: doc.id, ...doc.data() } as EventPost;
+            const doc = await api.events.get(id);
+            if (doc) {
+                const eventData = { ...doc } as EventPost;
                 const updateReport = [...eventData.reportEvent];
                 updateReport.splice(IndexReport, 1);
                 const updatedData = { ...eventData, reportEvent: updateReport };
-                await updateDoc(doc.ref, updatedData);
+                await api.events.update(id, updatedData);
                 PopupAlert("Report approved successfully", "success");
             } else {
                 PopupAlert("No post found with the specified ID", "error");

@@ -14,19 +14,11 @@ import {
     Paper,
 } from "@mui/material";
 import { INoti } from "../../interface/Notification";
-import {
-    collection,
-    where,
-    onSnapshot,
-    query,
-    updateDoc,
-    doc,
-} from "firebase/firestore";
-import { dbFireStore } from "../../config/firebase";
 import { User } from "../../interface/User";
 import { styleBoxPop } from "../../utils/styleBox";
 import Content from "../MContainer/Content";
 import { Like, Post } from "../../interface/PostContent";
+import { api } from "../../data";
 // import PopupAlert from "../PopupAlert";
 
 interface IData {
@@ -49,29 +41,17 @@ export default function NotificationList(props: IData) {
     const navigate = useNavigate();
 
     useEffect(() => {
-        const queryData = query(
-            collection(dbFireStore, "users"),
-        );
-        const unsubscribe = onSnapshot(
-            queryData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as User);
+        const unsubscribe = api.users.watch({}, (queriedData) => {
                 setInFoUser(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data: ", error);
-            }
-        );
+            });
         return () => {
             unsubscribe();
         };
     }, [props.notifications]);
 
     const handleReaded = async (notiId: string) => {
-        const notification = collection(dbFireStore, "notifications");
         try {
-            const notiDocRef = doc(notification, notiId);
-            await updateDoc(notiDocRef, {
+            await api.notifications.update(notiId, {
                 isRead: true,
             });
         } catch (error) {
@@ -81,18 +61,9 @@ export default function NotificationList(props: IData) {
 
     const handletOpenPost = (postId: string, notiId: string) => {
         try {
-            const queryData = query(
-                collection(dbFireStore, "posts"),
-                where("id", "==", postId)
-            );
-            const queryEventData = query(
-                collection(dbFireStore, "events"),
-                where("eventId", "==", postId)
-            );
-            const unsubscribeEvent = onSnapshot(
-                queryEventData,
-                (snapshot) => {
-                    const queriedEventData = snapshot.docs.map((doc) => doc.data() as Post);
+            const unsubscribeEvent = api.events.watchOne(postId, (item) => {
+			const queriedData = item ? [item] : [];
+                    const queriedEventData = queriedData;
                     if (queriedEventData.length !== 0) {
                         handleReaded(notiId);
                         navigate(`/eventsDetail/${postId}`);
@@ -100,16 +71,10 @@ export default function NotificationList(props: IData) {
                     // else {
                     //     PopupAlert("This event was deleted already!", "error");
                     // }
-                },
-                (error) => {
-                    console.error("Error fetching data:", error);
-                }
-            );
+                });
 
-            const unsubscribe = onSnapshot(
-                queryData,
-                (snapshot) => {
-                    const queriedData = snapshot.docs.map((doc) => doc.data() as Post);
+            const unsubscribe = api.posts.watchOne(postId, (post) => {
+                    const queriedData: Post[] = post ? [post] : [];
                     if (queriedData.length !== 0) {
                         setOpenPost(true);
                         setPostId(postId);
@@ -120,11 +85,7 @@ export default function NotificationList(props: IData) {
                     // else {
                     //     PopupAlert("This post was deleted already!", "error");
                     // }
-                },
-                (error) => {
-                    console.error("Error fetching data:", error);
-                }
-            );
+                });
 
             return () => {
                 unsubscribe();

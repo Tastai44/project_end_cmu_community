@@ -47,6 +47,8 @@ export interface UserFilter {
 
 export interface PostFilter {
 	owner?: string;
+	/** Posts shared with / involving this user */
+	participant?: string;
 	groupId?: string;
 	hashTagTopic?: string;
 	/** Exact match on `date` (M/D/YYYY, as stored by the UI) */

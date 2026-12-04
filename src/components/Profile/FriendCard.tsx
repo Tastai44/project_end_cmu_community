@@ -6,19 +6,9 @@ import CardActions from "@mui/material/CardActions";
 import Typography from "@mui/material/Typography";
 import { Button } from "@mui/material";
 import { NavLink, useParams } from "react-router-dom";
-import "firebase/database";
-import {
-    collection,
-    query,
-    getDocs,
-    updateDoc,
-    where,
-    onSnapshot,
-} from "firebase/firestore";
-import { dbFireStore, storage } from "../../config/firebase";
 import { IFriendList, User } from "../../interface/User";
 import PopupAlert from "../PopupAlert";
-import { ref, listAll, getDownloadURL, StorageReference } from "firebase/storage";
+import { api } from "../../data";
 
 interface IData {
     username: string;
@@ -34,36 +24,16 @@ export default function FriendCard(props: IData) {
     const userInfo = JSON.parse(localStorage.getItem("user") || "null");
 
     useEffect(() => {
-        const queryData = query(
-            collection(dbFireStore, "users"),
-            where("uid", "==", props.uid)
-        );
-        const unsubscribe = onSnapshot(
-            queryData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-                setInFoUser(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data: ", error);
-            }
-        );
-        return () => {
-            unsubscribe();
-        };
+        const unsubscribe = api.users.watchOne(props.uid, (user) => setInFoUser(user ? [user] : []));
+		return () => {
+			unsubscribe();
+		};
     }, [props.uid]);
 
     useEffect(() => {
         const fetchImages = async () => {
             try {
-                const listRef: StorageReference = ref(storage, '/Images');
-                const res = await listAll(listRef);
-                const urls = await Promise.all(
-                    res.items.map(async (itemRef) => {
-                        const imageUrl = await getDownloadURL(itemRef);
-                        return imageUrl;
-                    })
-                );
+                const urls = await api.files.listUrls();
                 setImageUrls(urls);
             } catch (error) {
                 console.error('Error fetching images:', error);
@@ -75,17 +45,14 @@ export default function FriendCard(props: IData) {
     const unFriendOtherSide = async (id: string) => {
         const IndexFriend = props.friendList.findIndex((index) => index.friendId === id);
         try {
-            const q = query(collection(dbFireStore, "users"), where("uid", "==", props.uid));
-            const querySnapshot = await getDocs(q);
-
-            const doc = querySnapshot.docs[0];
-            if (doc.exists()) {
-                const friendData = { uid: doc.id, ...doc.data() } as User;
+            const doc = await api.users.get(props.uid);
+            if (doc) {
+                const friendData = { ...doc } as User;
                 if (friendData.friendList !== undefined) {
                     const updateFriend = [...friendData.friendList];
                     updateFriend.splice(IndexFriend, 1);
                     const updatedData = { ...friendData, friendList: updateFriend };
-                    await updateDoc(doc.ref, updatedData);
+                    await api.users.update(props.uid, updatedData);
                 }
             } else {
                 console.log("No post found with the specified ID");
@@ -98,17 +65,14 @@ export default function FriendCard(props: IData) {
     const unFriend = async (id: string) => {
         const IndexFriend = props.friendList.findIndex((index) => index.friendId === id);
         try {
-            const q = query(collection(dbFireStore, "users"), where("uid", "==", userId));
-            const querySnapshot = await getDocs(q);
-
-            const doc = querySnapshot.docs[0];
-            if (doc.exists()) {
-                const friendData = { uid: doc.id, ...doc.data() } as User;
+            const doc = await api.users.get(userId ?? "");
+            if (doc) {
+                const friendData = { ...doc } as User;
                 if (friendData.friendList !== undefined) {
                     const updateFriend = [...friendData.friendList];
                     updateFriend.splice(IndexFriend, 1);
                     const updatedData = { ...friendData, friendList: updateFriend };
-                    await updateDoc(doc.ref, updatedData);
+                    await api.users.update(userId ?? "", updatedData);
                 }
                 unFriendOtherSide(userId ? userId : "");
                 PopupAlert("Unfriend successfully", "success");

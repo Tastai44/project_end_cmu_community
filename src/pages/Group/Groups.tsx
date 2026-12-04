@@ -1,8 +1,6 @@
 import { useState, useEffect } from "react";
 import { Modal, Box, Button, Divider, Typography } from "@mui/material";
 import AddGroup from "../../components/Groups/AddGroup";
-import { collection, query, orderBy, onSnapshot, getDocs, where } from "firebase/firestore";
-import { dbFireStore } from "../../config/firebase";
 import { IGroup } from "../../interface/Group";
 import { User } from "../../interface/User";
 import SearchContent from "../../components/TopBar/SearchContent";
@@ -11,6 +9,7 @@ import EachGroup from "../../components/Groups/EachGroup";
 import SearchIcon from "@mui/icons-material/Search";
 import { themeApp } from "../../utils/Theme";
 import Loading from "../../components/Loading";
+import { api } from "../../data";
 
 export default function Groups() {
 	const [open, setOpen] = useState(false);
@@ -22,21 +21,10 @@ export default function Groups() {
 
 	useEffect(() => {
 		setOpenLoading(true);
-		const fetchData = query(
-			collection(dbFireStore, "groups"),
-			orderBy("dateCreated", "desc")
-		);
-		const unsubscribe = onSnapshot(
-			fetchData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as IGroup);
+		const unsubscribe = api.groups.watch({}, (queriedData) => {
 				setGroupData(queriedData);
 				setOpenLoading(false);
-			},
-			(error) => {
-				console.error("Error fetching data", error);
-			}
-		);
+			});
 		return () => {
 			unsubscribe();
 		};
@@ -45,19 +33,8 @@ export default function Groups() {
 	useEffect(() => {
 		const fetchData = async () => {
 			try {
-				const q = query(
-					collection(dbFireStore, "users"),
-					where("uid", "==", userInfo.uid)
-				);
-				const querySnapshot = await getDocs(q);
-				const queriedData = querySnapshot.docs.map(
-					(doc) =>
-					({
-						uid: doc.id,
-						...doc.data(),
-					} as User)
-				);
-				setInFoUser(queriedData);
+				const queriedData = await api.users.get(userInfo.uid);
+				setInFoUser(queriedData ? [queriedData] : []);
 			} catch (error) {
 				console.error("Error fetching data:", error);
 			}

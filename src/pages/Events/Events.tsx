@@ -7,15 +7,8 @@ import { themeApp } from "../../utils/Theme";
 import { Item } from "../../App";
 import AddIcon from '@mui/icons-material/Add';
 import { EventPost } from "../../interface/Event";
-import { dbFireStore } from "../../config/firebase";
-import {
-	collection,
-	query,
-	orderBy,
-	onSnapshot,
-	getDocs,
-} from "firebase/firestore";
 import Loading from "../../components/Loading";
+import { api } from "../../data";
 
 export default function Events() {
 	const [open, setOpen] = useState(false);
@@ -28,21 +21,10 @@ export default function Events() {
 
 	useEffect(() => {
 		setOpenLoading(true);
-		const fetchData = query(
-			collection(dbFireStore, "events"),
-			orderBy("startDate", "desc")
-		);
-		const unsubscribe = onSnapshot(
-			fetchData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as EventPost);
+		const unsubscribe = api.events.watch({ sort: "startDate" }, (queriedData) => {
 				setEventData(queriedData);
 				setOpenLoading(false);
-			},
-			(error) => {
-				console.error("Error fetching data", error);
-			}
-		);
+			});
 		return () => {
 			unsubscribe();
 		};
@@ -99,11 +81,7 @@ export default function Events() {
 
 		const fetchWeeklyData = async () => {
 			try {
-				const q = query(
-					collection(dbFireStore, "events")
-				);
-				const querySnapshot = await getDocs(q);
-				const queriedData = querySnapshot.docs.map((doc) => doc.data() as EventPost);
+				const queriedData = await api.events.list({});
 				setEventData(queriedData.filter((event) => new Date(event.startDate ?? "") >= new Date(startDate) && new Date(event.endDate ?? "") <= new Date(endDate)));
 			} catch (error) {
 				console.error("Error fetching data:", error);
@@ -126,11 +104,7 @@ export default function Events() {
 
 		const fetchMonthData = async () => {
 			try {
-				const q = query(
-					collection(dbFireStore, "events")
-				);
-				const querySnapshot = await getDocs(q);
-				const queriedData = querySnapshot.docs.map((doc) => doc.data() as EventPost);
+				const queriedData = await api.events.list({});
 				setEventData(queriedData.filter((event) => new Date(event.startDate ?? "") >= new Date(startOfMonth) && new Date(event.endDate ?? "") <= new Date(endOfMonth)));
 			} catch (error) {
 				console.error("Error fetching data:", error);

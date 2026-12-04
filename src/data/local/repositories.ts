@@ -121,6 +121,7 @@ export function createLocalApi(store: LocalStore): DataApi {
 		idField: "id",
 		match: (p, f) =>
 			(!f.owner || p.owner === f.owner) &&
+			(!f.participant || (p.participants ?? []).includes(f.participant)) &&
 			(!f.groupId || p.groupId === f.groupId) &&
 			(!f.hashTagTopic || p.hashTagTopic === f.hashTagTopic) &&
 			(!f.date || p.date === f.date) &&

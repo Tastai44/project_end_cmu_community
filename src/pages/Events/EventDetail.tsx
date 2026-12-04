@@ -4,14 +4,12 @@ import { styled, Box, Grid, Stack } from "@mui/material";
 import DetailCard from "../../components/Events/DetailCard";
 import LeftSideContainer from "../../components/Events/LeftSideContainer";
 import CoverPhoto from "../../components/Events/CoverPhoto";
-import { dbFireStore, storage } from "../../config/firebase";
-import { collection, query, orderBy, getDocs, where, onSnapshot } from "firebase/firestore";
 import { EventPost } from "../../interface/Event";
 import ShareCard from "../../components/MContainer/ShareCard";
 import { User } from "../../interface/User";
 import { themeApp } from "../../utils/Theme";
 import InterestedContainer from "../../components/Events/InterestedContainer";
-import { StorageReference, listAll, getDownloadURL, ref } from "firebase/storage";
+import { api } from "../../data";
 
 const Item = styled(Box)(({ theme }) => ({
 	...theme.typography.body2,
@@ -29,21 +27,11 @@ export default function EventDetail() {
 	const [reFreshImage, setReFreshImage] = useState(0);
 
 	useEffect(() => {
-		const fetchData = query(
-			collection(dbFireStore, "events"),
-			where("eventId", "==", eventId),
-			orderBy("dateCreated", "desc")
-		);
-		const unsubscribe = onSnapshot(
-			fetchData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as EventPost);
+		const unsubscribe = api.events.watchOne(eventId ?? "", (item) => {
+			const queriedData = item ? [item] : [];
+				
 				setData(queriedData);
-			},
-			(error) => {
-				console.error("Error fetching data", error);
-			}
-		);
+			});
 		return () => {
 			unsubscribe();
 		};
@@ -53,19 +41,8 @@ export default function EventDetail() {
 	useEffect(() => {
 		const fetchData = async () => {
 			try {
-				const q = query(
-					collection(dbFireStore, "users"),
-					where("uid", "==", userInfo.uid)
-				);
-				const querySnapshot = await getDocs(q);
-				const queriedData = querySnapshot.docs.map(
-					(doc) =>
-					({
-						uid: doc.id,
-						...doc.data(),
-					} as User)
-				);
-				setInFoUser(queriedData);
+				const queriedData = await api.users.get(userInfo.uid);
+				setInFoUser(queriedData ? [queriedData] : []);
 			} catch (error) {
 				console.error("Error fetching data:", error);
 			}
@@ -76,14 +53,7 @@ export default function EventDetail() {
 	useEffect(() => {
 		const fetchImages = async () => {
 			try {
-				const listRef: StorageReference = ref(storage, '/Images');
-				const res = await listAll(listRef);
-				const urls = await Promise.all(
-					res.items.map(async (itemRef) => {
-						const imageUrl = await getDownloadURL(itemRef);
-						return imageUrl;
-					})
-				);
+				const urls = await api.files.listUrls();
 				setImageUrls(urls);
 			} catch (error) {
 				console.error('Error fetching images:', error);

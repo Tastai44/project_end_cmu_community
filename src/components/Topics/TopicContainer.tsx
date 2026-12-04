@@ -13,22 +13,13 @@ import {
 	SelectChangeEvent,
 	Button,
 } from "@mui/material";
-import { dbFireStore, storage } from "../../config/firebase";
-import {
-	collection,
-	query,
-	orderBy,
-	getDocs,
-	where,
-	onSnapshot,
-} from "firebase/firestore";
 import { Like, Post } from "../../interface/PostContent";
 import Content from "../MContainer/Content";
 import { styleBoxPop } from "../../utils/styleBox";
 import { User } from "../../interface/User";
 import SearchContent from "../TopBar/SearchContent";
 import SearchIcon from "@mui/icons-material/Search";
-import { StorageReference, listAll, getDownloadURL, ref } from "firebase/storage";
+import { api } from "../../data";
 
 export default function TopicContainer() {
 	const [dateType, setDateType] = useState("All");
@@ -47,19 +38,8 @@ export default function TopicContainer() {
 	useEffect(() => {
 		const fetchData = async () => {
 			try {
-				const q = query(
-					collection(dbFireStore, "users"),
-					where("uid", "==", userInfo.uid)
-				);
-				const querySnapshot = await getDocs(q);
-				const queriedData = querySnapshot.docs.map(
-					(doc) =>
-					({
-						uid: doc.id,
-						...doc.data(),
-					} as User)
-				);
-				setInFoUser(queriedData);
+				const queriedData = await api.users.get(userInfo.uid);
+				setInFoUser(queriedData ? [queriedData] : []);
 			} catch (error) {
 				console.error("Error fetching data:", error);
 			}
@@ -68,20 +48,9 @@ export default function TopicContainer() {
 	}, [userInfo.uid]);
 
 	useEffect(() => {
-		const fetchData = query(
-			collection(dbFireStore, "posts"),
-			orderBy("dateCreated", "desc")
-		);
-		const unsubscribe = onSnapshot(
-			fetchData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as Post);
+		const unsubscribe = api.posts.watch({}, (queriedData) => {
 				setPosts(queriedData);
-			},
-			(error) => {
-				console.error("Error fetching data", error);
-			}
-		);
+			});
 		return () => {
 			unsubscribe();
 		};
@@ -90,14 +59,7 @@ export default function TopicContainer() {
 	useEffect(() => {
 		const fetchImages = async () => {
 			try {
-				const listRef: StorageReference = ref(storage, '/Images');
-				const res = await listAll(listRef);
-				const urls = await Promise.all(
-					res.items.map(async (itemRef) => {
-						const imageUrl = await getDownloadURL(itemRef);
-						return imageUrl;
-					})
-				);
+				const urls = await api.files.listUrls();
 				setImageUrls(urls);
 			} catch (error) {
 				console.error('Error fetching images:', error);
@@ -130,12 +92,7 @@ export default function TopicContainer() {
 		const today = new Date().toLocaleDateString("en-US");
 		const fetchData = async () => {
 			try {
-				const q = query(
-					collection(dbFireStore, "posts"),
-					where("date", "==", today)
-				);
-				const querySnapshot = await getDocs(q);
-				const queriedData = querySnapshot.docs.map((doc) => doc.data() as Post);
+				const queriedData = await api.posts.list({ date: today });
 				setPosts(queriedData);
 			} catch (error) {
 				console.error("Error fetching data:", error);
@@ -161,13 +118,7 @@ export default function TopicContainer() {
 				const startDate = firstDayOfWeek.toLocaleDateString("en-US");
 				const endDate = lastDayOfWeek.toLocaleDateString("en-US");
 
-				const q = query(
-					collection(dbFireStore, "posts"),
-					where("date", ">=", startDate),
-					where("date", "<=", endDate)
-				);
-				const querySnapshot = await getDocs(q);
-				const queriedData = querySnapshot.docs.map((doc) => doc.data() as Post);
+				const queriedData = await api.posts.list({ dateFrom: startDate, dateTo: endDate });
 				setPosts(queriedData);
 			} catch (error) {
 				console.error("Error fetching data:", error);
@@ -190,13 +141,7 @@ export default function TopicContainer() {
 			try {
 				const startOfMonth = firstDayOfMonth.toLocaleDateString("en-US");
 				const endOfMonth = lastDayOfMonth.toLocaleDateString("en-US");
-				const q = query(
-					collection(dbFireStore, "posts"),
-					where("date", ">=", startOfMonth),
-					where("date", "<=", endOfMonth)
-				);
-				const querySnapshot = await getDocs(q);
-				const queriedData = querySnapshot.docs.map((doc) => doc.data() as Post);
+				const queriedData = await api.posts.list({ dateFrom: startOfMonth, dateTo: endOfMonth });
 				setPosts(queriedData);
 			} catch (error) {
 				console.error("Error fetching data:", error);

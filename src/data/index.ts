@@ -10,6 +10,8 @@ import { createLocalApi } from "./local/repositories";
 import { seed } from "./local/seed";
 
 export type { DataApi } from "./api";
+/** Client-generated id, for code that needs an id before the create call resolves. */
+export { newId } from "./local/repositories";
 
 const store = new LocalStore();
 

@@ -1,20 +1,12 @@
 import { ChangeEvent, useEffect, useState } from "react";
 import { Button, Divider, Modal, Typography, Paper, Box } from "@mui/material";
 import UserCard from "./UserCard";
-import "firebase/database";
-import {
-    collection,
-    query,
-    where,
-    onSnapshot,
-    orderBy,
-} from "firebase/firestore";
-import { dbFireStore } from "../../config/firebase";
 import { User } from "../../interface/User";
 import { IGroup } from "../../interface/Group";
 import ChatBox from "../Chat/ChatBox";
 import GroupChatBox from "../GroupChat/GroupChatBox";
 import SearchBar from "../../helper/SearchBar";
+import { api } from "../../data";
 
 export default function RightContainer() {
     const userInfo = JSON.parse(localStorage.getItem("user") || "null");
@@ -32,18 +24,9 @@ export default function RightContainer() {
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const q = query(
-                    collection(dbFireStore, "users"),
-                    where("uid", "==", userInfo.uid)
-                );
-                onSnapshot(q, (querySnapshot) => {
-                    const queriedData = querySnapshot.docs.map(
-                        (doc) =>
-                        ({
-                            uid: doc.id,
-                            ...doc.data(),
-                        } as User)
-                    );
+                api.users.watchOne(userInfo.uid, (item) => {
+			const queriedData = item ? [item] : [];
+                    
                     setInFoUser(queriedData);
                 });
             } catch (error) {
@@ -53,11 +36,7 @@ export default function RightContainer() {
 
         const fetchGroupData = async () => {
             try {
-                const q = query(collection(dbFireStore, "groups"));
-                onSnapshot(q, (querySnapshot) => {
-                    const queriedData = querySnapshot.docs.map(
-                        (doc) => doc.data() as IGroup
-                    );
+                api.groups.watch({}, (queriedData) => {
                     setGroupData(queriedData);
                 });
             } catch (error) {
@@ -70,22 +49,9 @@ export default function RightContainer() {
     }, [userInfo.uid]);
 
     useEffect(() => {
-        const fetchMemberData = query(
-            collection(dbFireStore, "users"),
-            where("uid", "!=", userInfo.uid),
-            orderBy("uid"),
-            orderBy("firstName", "desc")
-        );
-        const unsubscribeOther = onSnapshot(
-            fetchMemberData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as User);
+        const unsubscribeOther = api.users.watch({ excludeUid: userInfo.uid, sortByFirstNameDesc: true }, (queriedData) => {
                 setOtherMembers(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data: ", error);
-            }
-        );
+            });
         return () => {
             unsubscribeOther();
         };

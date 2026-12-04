@@ -5,6 +5,7 @@ export interface Comment {
 	text: string;
 	createdAt: string;
 	author: string;
+	updateAt?: string;
 }
 export interface Address {
 	latitude: number;

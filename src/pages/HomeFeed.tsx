@@ -3,18 +3,11 @@ import MContainer from "../components/MContainer/MContainer";
 import PostForm from "../components/MContainer/PostForm";
 import Box from "@mui/material/Box";
 
-import { dbFireStore } from "../config/firebase";
-import {
-	collection,
-	query,
-	orderBy,
-	where,
-	onSnapshot,
-} from "firebase/firestore";
 import { Post } from "../interface/PostContent";
 import { User } from "../interface/User";
 import { Item } from "../App";
 import Loading from "../components/Loading";
+import { api } from "../data";
 
 export default function HomeFeed() {
 	const userInfo = JSON.parse(localStorage.getItem("user") || "null");
@@ -24,22 +17,10 @@ export default function HomeFeed() {
 
 	useEffect(() => {
 		setOpenLoading(true);
-		const queryData = query(
-			collection(dbFireStore, "posts"),
-			orderBy("dateCreated", "desc")
-		);
-
-		const unsubscribe = onSnapshot(
-			queryData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as Post);
+		const unsubscribe = api.posts.watch({}, (queriedData) => {
 				setPostData(queriedData);
 				setOpenLoading(false);
-			},
-			(error) => {
-				console.error("Error fetching data:", error);
-			}
-		);
+			});
 
 		return () => {
 			unsubscribe();
@@ -47,20 +28,7 @@ export default function HomeFeed() {
 	}, []);
 
 	useEffect(() => {
-		const queryData = query(
-			collection(dbFireStore, "users"),
-			where("uid", "==", userInfo.uid)
-		);
-		const unsubscribe = onSnapshot(
-			queryData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-				setInFoUser(queriedData);
-			},
-			(error) => {
-				console.error("Error fetching data: ", error);
-			}
-		);
+		const unsubscribe = api.users.watchOne(userInfo.uid, (user) => setInFoUser(user ? [user] : []));
 		return () => {
 			unsubscribe();
 		};

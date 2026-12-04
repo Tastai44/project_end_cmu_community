@@ -9,9 +9,8 @@ import {
 } from "@mui/material";
 import { GroupMessage } from "../../interface/Chat";
 import { compareAsc } from "date-fns";
-import { collection, onSnapshot, query, where } from "firebase/firestore";
-import { dbFireStore } from "../../config/firebase";
 import { User } from "../../interface/User";
+import { api } from "../../data";
 
 interface IData {
     messages: GroupMessage[];
@@ -35,31 +34,8 @@ export default function MessageBody(props: IData) {
     }, [props.members.length, props.messages, userInfo.uid]);
 
     useEffect(() => {
-        const fetchData = async () => {
-            try {
-                const q = query(
-                    collection(dbFireStore, "users"),
-                    where("uid", "in", props.members)
-                );
-                const unsubscribe = onSnapshot(q, (querySnapshot) => {
-                    const queriedData = querySnapshot.docs.map(
-                        (doc) =>
-                        ({
-                            uid: doc.id,
-                            ...doc.data(),
-                        } as User)
-                    );
-                    setInFoUser(queriedData);
-                });
-
-                return () => unsubscribe();
-            } catch (error) {
-                console.error("Error fetching data:", error);
-            }
-        };
-        if (props.members.length !== 0) {
-            fetchData();
-        }
+        if (props.members.length === 0) return;
+        return api.users.watch({ uids: props.members }, setInFoUser);
     }, [props.members]);
 
     return (

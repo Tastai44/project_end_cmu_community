@@ -37,21 +37,7 @@ import Content from "./Content";
 import EditPost from "./EditPost";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
 
-import "firebase/database";
-import { dbFireStore, storage } from "../../config/firebase";
-import {
-    collection,
-    query,
-    getDocs,
-    updateDoc,
-    doc,
-    where,
-    arrayUnion,
-    deleteDoc,
-    getDoc,
-    onSnapshot,
-} from "firebase/firestore";
-import { Like, Post, ShareUser } from "../../interface/PostContent";
+import { Like, ShareUser } from "../../interface/PostContent";
 import { styleBoxPop } from "../../utils/styleBox";
 import { User } from "../../interface/User";
 import { NavLink } from "react-router-dom";
@@ -59,8 +45,8 @@ import { themeApp } from "../../utils/Theme";
 import PopupAlert from "../PopupAlert";
 import ReportCard from "../Report/ReportCard";
 import ShareCard from "./ShareCard";
-import { StorageReference, listAll, getDownloadURL, ref } from "firebase/storage";
 import { createNoti } from "../Functions/NotificationFunction";
+import { api } from "../../data";
 
 export const Item = styled(Paper)(({ theme }) => ({
     backgroundColor: theme.palette.mode === "dark" ? "#1A2027" : "#fff",
@@ -102,36 +88,16 @@ export default function MContainer(props: Idata) {
     const [refreshImage, setRefreshImage] = useState(0);
 
     useEffect(() => {
-        const queryData = query(
-            collection(dbFireStore, "users"),
-            where("uid", "==", props.owner)
-        );
-        const unsubscribe = onSnapshot(
-            queryData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-                setInFoUser(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data: ", error);
-            }
-        );
-        return () => {
-            unsubscribe();
-        };
+        const unsubscribe = api.users.watchOne(props.owner, (user) => setInFoUser(user ? [user] : []));
+		return () => {
+			unsubscribe();
+		};
     }, [props.owner]);
 
     useEffect(() => {
         const fetchImages = async () => {
             try {
-                const listRef: StorageReference = ref(storage, '/Images');
-                const res = await listAll(listRef);
-                const urls = await Promise.all(
-                    res.items.map(async (itemRef) => {
-                        const imageUrl = await getDownloadURL(itemRef);
-                        return imageUrl;
-                    })
-                );
+                const urls = await api.files.listUrls();
                 setImageUrls(urls);
             } catch (error) {
                 console.error('Error fetching images:', error);
@@ -171,28 +137,18 @@ export default function MContainer(props: Idata) {
 
     const handleDeleteNoti = async (pId: string) => {
         try {
-            const notiData = await getDocs(
-                query(collection(dbFireStore, "notifications"), where("contentId", "==", pId))
-            );
-
-            if (!notiData.empty) {
-                const docSnap = notiData.docs[0];
-                await deleteDoc(docSnap.ref);
-                console.log("Delete noti successfully");
-            } else {
-                console.log("Notification not found for the given contentId");
-            }
+            await api.notifications.removeByContent(pId);
+			console.log("Delete noti successfully");
         } catch (error) {
             console.error("Error handling delete notification: ", error);
         }
     };
 
     const handleDelete = (pId: string) => {
-        const postRef = doc(dbFireStore, "posts", pId);
-        getDoc(postRef)
+        api.posts.get(pId)
             .then((docSnap) => {
-                if (docSnap.exists() && docSnap.data().owner === userInfo.uid) {
-                    deleteDoc(postRef)
+                if (docSnap && docSnap.owner === userInfo.uid) {
+                    api.posts.remove(pId)
                         .then(() => {
                             PopupAlert("Post deleted successfully", "success");
                             handleDeleteNoti(pId);
@@ -214,16 +170,12 @@ export default function MContainer(props: Idata) {
     };
 
     const increaseLike = async () => {
-        const postsCollection = collection(dbFireStore, "posts");
         const updateLike = {
             likeBy: userInfo.uid,
             createdAt: new Date().toLocaleString(),
         };
         try {
-            const postRef = doc(postsCollection, props.postId);
-            await updateDoc(postRef, {
-                likes: arrayUnion(updateLike),
-            });
+            await api.posts.addLike(props.postId, updateLike);
             createNoti(
                 props.postId, `liked ${props.caption}`, userInfo.uid, props.status,
                 [
@@ -236,21 +188,8 @@ export default function MContainer(props: Idata) {
     };
 
     const decreaseLike = async (id: string) => {
-        const IndexLike = props.likes.findIndex((f) => f.likeBy === userInfo.uid);
         try {
-            const q = query(collection(dbFireStore, "posts"), where("id", "==", id));
-            const querySnapshot = await getDocs(q);
-
-            const doc = querySnapshot.docs[0];
-            if (doc.exists()) {
-                const postData = { id: doc.id, ...doc.data() } as Post;
-                const updatedLike = [...postData.likes];
-                updatedLike.splice(IndexLike, 1);
-                const updatedData = { ...postData, likes: updatedLike };
-                await updateDoc(doc.ref, updatedData);
-            } else {
-                console.log("No post found with the specified ID");
-            }
+            await api.posts.removeLike(id, userInfo.uid);
         } catch (error) {
             console.error("Error dislike:", error);
         }

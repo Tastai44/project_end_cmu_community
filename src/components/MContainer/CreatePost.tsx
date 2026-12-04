@@ -26,13 +26,8 @@ import GroupIcon from "@mui/icons-material/Group";
 import PublicIcon from "@mui/icons-material/Public";
 import Emoji from "./Emoji";
 import emojiData from "emoji-datasource-facebook";
-import { StorageReference, listAll, getDownloadURL, ref, uploadBytes } from "firebase/storage";
 
-import "firebase/database";
-import { dbFireStore, storage } from "../../config/firebase";
 import { Post } from "../../interface/PostContent";
-import { doc, onSnapshot, query, where } from "firebase/firestore";
-import { collection, setDoc } from "firebase/firestore";
 import PopupAlert from "../PopupAlert";
 import LocationCard from "./LocationCard";
 import { User } from "../../interface/User";
@@ -43,6 +38,7 @@ import heic2any from "heic2any";
 import Loading from "../Loading";
 import { validExtensions } from "../../helper/ImageLastName";
 import { resizeImage } from "../Functions/ResizeImage";
+import { api, newId } from "../../data";
 
 interface IHandle {
 	handleCloseCratePost: () => void;
@@ -80,20 +76,7 @@ export default function CreatePost({ handleCloseCratePost }: IHandle) {
 	const [post, setPost] = useState<Post>(initialState);
 
 	useEffect(() => {
-		const queryData = query(
-			collection(dbFireStore, "users"),
-			where("uid", "==", userInfo.uid)
-		);
-		const unsubscribe = onSnapshot(
-			queryData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-				setInFoUser(queriedData);
-			},
-			(error) => {
-				console.error("Error fetching data: ", error);
-			}
-		);
+		const unsubscribe = api.users.watchOne(userInfo.uid, (user) => setInFoUser(user ? [user] : []));
 		return () => {
 			unsubscribe();
 		};
@@ -102,14 +85,7 @@ export default function CreatePost({ handleCloseCratePost }: IHandle) {
 	useEffect(() => {
 		const fetchImages = async () => {
 			try {
-				const listRef: StorageReference = ref(storage, '/Images');
-				const res = await listAll(listRef);
-				const urls = await Promise.all(
-					res.items.map(async (itemRef) => {
-						const imageUrl = await getDownloadURL(itemRef);
-						return imageUrl;
-					})
-				);
+				const urls = await api.files.listUrls();
 				setImageUrls(urls);
 			} catch (error) {
 				console.error('Error fetching images:', error);
@@ -145,8 +121,7 @@ export default function CreatePost({ handleCloseCratePost }: IHandle) {
 		if (file == null) return;
 		const resizedImage = await resizeImage(file, 800, 600);
 		const fileName = removeSpacesBetweenWords(file.name);
-		const imageRef = ref(storage, `Images/post_${userInfo.uid}${fileName}`);
-		uploadBytes(imageRef, resizedImage).then(() => {
+		api.files.upload(`post_${userInfo.uid}${fileName}`, resizedImage).then(() => {
 			setImagePath((pre) => [...pre, `post_${userInfo.uid}${fileName}`]);
 		});
 	};
@@ -220,7 +195,6 @@ export default function CreatePost({ handleCloseCratePost }: IHandle) {
 	};
 
 	const createPost = async () => {
-		const postCollection = collection(dbFireStore, "posts");
 		if (!post.hashTagTopic.includes("#")) {
 			const newPost = {
 				id: "",
@@ -242,11 +216,10 @@ export default function CreatePost({ handleCloseCratePost }: IHandle) {
 			};
 
 			try {
-				const docRef = doc(postCollection);
-				const postId = docRef.id;
+				const postId = newId();
 				const updatedPost = { ...newPost, id: postId };
 				if (status && post.hashTagTopic && post.caption) {
-					await setDoc(docRef, updatedPost);
+					await api.posts.create( updatedPost);
 					if (inFoUser.flatMap((user) => user.friendList).length !== 0) {
 						createNoti(
 							postId, `posted ${post.caption}`, userInfo.uid, status,

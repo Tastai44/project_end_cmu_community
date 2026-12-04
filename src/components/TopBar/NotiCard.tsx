@@ -1,10 +1,9 @@
 import { Fragment, useEffect, useState } from 'react';
 import { ListItem, ListItemAvatar, Avatar, ListItemText, Typography, Box, Modal } from '@mui/material';
 
-import { collection, where, onSnapshot, query, updateDoc, doc } from 'firebase/firestore';
-import { dbFireStore } from '../../config/firebase';
 import { User } from '../../interface/User';
 import ChatBox from '../Chat/ChatBox';
+import { api } from "../../data";
 
 interface IData {
     message: string;
@@ -21,30 +20,15 @@ export default function NotiCard(props: IData) {
     const [senderId, setSenderId] = useState("");
 
     useEffect(() => {
-        const queryData = query(
-            collection(dbFireStore, "users"),
-            where("uid", "==", props.senderId)
-        );
-        const unsubscribe = onSnapshot(
-            queryData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-                setInFoUser(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data: ", error);
-            }
-        );
-        return () => {
-            unsubscribe();
-        };
+        const unsubscribe = api.users.watchOne(props.senderId, (user) => setInFoUser(user ? [user] : []));
+		return () => {
+			unsubscribe();
+		};
     }, [props.senderId]);
 
     const handleReaded = async () => {
-        const messageNotification = collection(dbFireStore, "messageNotifications");
         try {
-            const notiDocRef = doc(messageNotification, props.notiId);
-            await updateDoc(notiDocRef, {
+            await api.messageNotifications.update(props.notiId, {
                 isRead: true
             });
         } catch (error) {

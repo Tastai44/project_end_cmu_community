@@ -8,19 +8,12 @@ import CancelIcon from "@mui/icons-material/Cancel";
 import SearchIcon from "@mui/icons-material/Search";
 import { styleChatList } from "../../utils/styleBox";
 import { User } from "../../interface/User";
-import {
-    collection,
-    where,
-    onSnapshot,
-    orderBy,
-    query,
-} from "firebase/firestore";
-import { dbFireStore } from "../../config/firebase";
 import { IGroup } from "../../interface/Group";
 import UserCard from "../RightSide/UserCard";
 import { themeApp } from "../../utils/Theme";
 import ChatBox from "../Chat/ChatBox";
 import GroupChatBox from "../GroupChat/GroupChatBox";
+import { api } from "../../data";
 
 interface IData {
     openChatList: boolean;
@@ -42,18 +35,9 @@ export default function ChatLists(props: IData) {
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const q = query(
-                    collection(dbFireStore, "users"),
-                    where("uid", "==", userInfo.uid)
-                );
-                onSnapshot(q, (querySnapshot) => {
-                    const queriedData = querySnapshot.docs.map(
-                        (doc) =>
-                        ({
-                            uid: doc.id,
-                            ...doc.data(),
-                        } as User)
-                    );
+                api.users.watchOne(userInfo.uid, (item) => {
+			const queriedData = item ? [item] : [];
+                    
                     setInFoUser(queriedData);
                 });
             } catch (error) {
@@ -63,11 +47,7 @@ export default function ChatLists(props: IData) {
 
         const fetchGroupData = async () => {
             try {
-                const q = query(collection(dbFireStore, "groups"));
-                onSnapshot(q, (querySnapshot) => {
-                    const queriedData = querySnapshot.docs.map(
-                        (doc) => doc.data() as IGroup
-                    );
+                api.groups.watch({}, (queriedData) => {
                     setGroupData(queriedData);
                 });
             } catch (error) {
@@ -80,22 +60,9 @@ export default function ChatLists(props: IData) {
     }, [userInfo.uid]);
 
     useEffect(() => {
-        const fetchMemberData = query(
-            collection(dbFireStore, "users"),
-            where("uid", "!=", userInfo.uid),
-            orderBy("uid"),
-            orderBy("firstName", "desc")
-        );
-        const unsubscribeOther = onSnapshot(
-            fetchMemberData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as User);
+        const unsubscribeOther = api.users.watch({ excludeUid: userInfo.uid, sortByFirstNameDesc: true }, (queriedData) => {
                 setOtherMembers(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data: ", error);
-            }
-        );
+            });
         return () => {
             unsubscribeOther();
         };
