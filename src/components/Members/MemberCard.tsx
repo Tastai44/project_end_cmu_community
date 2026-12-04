@@ -68,7 +68,7 @@ export default function MemberCard(props: IData) {
                     </Button>
                 </NavLink>
             </CardActions>
-            {props.profilePhoto ? (
+            {imageUrls.some((item) => item.includes(props.profilePhoto)) && props.profilePhoto ? (
                 <CardMedia
                     component="img"
                     height="194"
@@ -76,8 +76,8 @@ export default function MemberCard(props: IData) {
                     alt="userPicture"
                 />
             ) : (
-                <Box sx={{ width: "100%", backgroundColor: "var(--app-surface)" }}>
-                    <AccountBoxIcon sx={{ fontSize: "200px", color: "white" }} />
+                <Box sx={{ width: "100%", height: 194, display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "var(--app-surface-strong)" }}>
+                    <AccountBoxIcon sx={{ fontSize: "120px", color: "var(--app-text-secondary)" }} />
                 </Box>
             )}
 
