@@ -260,12 +260,12 @@ export default function GroupDetails() {
                                                 <Grid item xs={2.5}>
                                                     <Item sx={{ display: { xs: "none", md: "block" } }}>
                                                         <FormControl fullWidth sx={{ mb: 1, backgroundColor: "var(--app-paper)", borderRadius: "10px" }}>
-                                                            <InputLabel id="demo-simple-select-label">
+                                                            <InputLabel id="demo-simple-select-label-2">
                                                                 Content type
                                                             </InputLabel>
                                                             <Select
-                                                                labelId="demo-simple-select-label"
-                                                                id="demo-simple-select"
+                                                                labelId="demo-simple-select-label-2"
+                                                                id="demo-simple-select-2"
                                                                 value={type}
                                                                 label="Content type"
                                                                 onChange={handleChangeType}

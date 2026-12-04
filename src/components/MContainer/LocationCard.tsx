@@ -32,7 +32,6 @@ export default function LocationCard(props: IData) {
                 <Divider sx={{ background: "var(--app-divider)" }} />
                 <Autocomplete
                     disablePortal
-                    id="combo-box-demo"
                     options={locations}
                     value={props.location}
                     onChange={props.handleChangeLocation}

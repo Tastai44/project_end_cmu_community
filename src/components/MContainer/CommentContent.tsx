@@ -154,7 +154,6 @@ export default function CommentContent(props: IData) {
 							<TextField
 								name="text"
 								size="small"
-								id="outlined-basic"
 								label="Comment something..."
 								variant="outlined"
 								multiline

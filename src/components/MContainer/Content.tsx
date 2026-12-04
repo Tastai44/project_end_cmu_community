@@ -531,7 +531,6 @@ export default function Content(props: IData & IFunction) {
                                 <TextField
                                     name="text"
                                     size="small"
-                                    id="outlined-basic"
                                     placeholder="Write a comment…"
                                     hiddenLabel
                                     variant="outlined"

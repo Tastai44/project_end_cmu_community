@@ -392,7 +392,6 @@ export default function CreateGroupPost(props: IHandle & IData) {
                     </Typography>
                     <TextField
                         name="hashTagTopic"
-                        id="outlined-basic"
                         label="*hashtag"
                         variant="outlined"
                         maxRows={4}

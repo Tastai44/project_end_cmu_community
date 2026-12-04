@@ -247,7 +247,6 @@ export default function EditEvent(props: IData & Ihandle) {
                     <TextField
                         name="title"
                         sx={{ width: "100%" }}
-                        id="outlined-basic"
                         label="Title"
                         variant="outlined"
                         onChange={handleChangeEvent}
@@ -259,7 +258,6 @@ export default function EditEvent(props: IData & Ihandle) {
                             label="Start Date"
                             name="startDate"
                             sx={{ width: "100%" }}
-                            id="outlined-basic"
                             variant="outlined"
                             type="date"
                             onChange={handleChangeEvent}
@@ -269,7 +267,6 @@ export default function EditEvent(props: IData & Ihandle) {
                             label="Start Time"
                             name="startTime"
                             sx={{ width: "100%" }}
-                            id="outlined-basic"
                             variant="outlined"
                             type="time"
                             onChange={handleChangeEvent}
@@ -289,7 +286,6 @@ export default function EditEvent(props: IData & Ihandle) {
                             label="End Date"
                             name="endDate"
                             sx={{ width: "100%" }}
-                            id="outlined-basic"
                             variant="outlined"
                             type="date"
                             onChange={handleChangeEvent}
@@ -299,7 +295,6 @@ export default function EditEvent(props: IData & Ihandle) {
                             label="End Time"
                             name="endTime"
                             sx={{ width: "100%" }}
-                            id="outlined-basic"
                             variant="outlined"
                             type="time"
                             onChange={handleChangeEvent}
@@ -316,7 +311,6 @@ export default function EditEvent(props: IData & Ihandle) {
 
                     <Autocomplete
                         disablePortal
-                        id="combo-box-demo"
                         options={locations}
                         value={location}
                         onChange={handleChangeLocation}
@@ -327,7 +321,6 @@ export default function EditEvent(props: IData & Ihandle) {
                     <TextField
                         name="topic"
                         sx={{ width: "100%", mb: 1 }}
-                        id="outlined-basic"
                         label="#Topic"
                         variant="outlined"
                         multiline
@@ -383,7 +376,6 @@ export default function EditEvent(props: IData & Ihandle) {
                         <TextField
                             name="ageRage"
                             sx={{ width: "50%", mb: 1 }}
-                            id="outlined-basic"
                             label="Rage Age"
                             type="number"
                             variant="outlined"
@@ -395,7 +387,6 @@ export default function EditEvent(props: IData & Ihandle) {
                     <TextField
                         name="details"
                         sx={{ width: "100%", mb: 1 }}
-                        id="outlined-basic"
                         label="Details"
                         variant="outlined"
                         multiline

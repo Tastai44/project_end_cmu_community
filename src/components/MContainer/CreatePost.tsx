@@ -396,7 +396,6 @@ export default function CreatePost({ handleCloseCratePost }: IHandle) {
 					/>
 					<TextField
 						name="hashTagTopic"
-						id="outlined-basic"
 						label="*hashtag"
 						variant="outlined"
 						maxRows={4}

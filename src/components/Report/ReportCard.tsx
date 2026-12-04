@@ -65,7 +65,6 @@ export default function ReportCard(props: IFunction & IData) {
 			</Box>
 			<TextField
 				name='reason'
-				id="outlined-basic"
 				label="Reasons"
 				variant="outlined"
 				multiline

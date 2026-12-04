@@ -373,7 +373,6 @@ export default function EditPost(props: IHandle & Idata) {
 					/>
 					<TextField
 						name="hashTagTopic"
-						id="outlined-basic"
 						label="#hashtag"
 						variant="outlined"
 						maxRows={4}

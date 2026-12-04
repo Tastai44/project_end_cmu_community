@@ -42,43 +42,11 @@ export default function FriendCard(props: IData) {
         fetchImages();
     }, []);
 
-    const unFriendOtherSide = async (id: string) => {
-        const IndexFriend = props.friendList.findIndex((index) => index.friendId === id);
+    const unFriend = async (friendId: string) => {
         try {
-            const doc = await api.users.get(props.uid);
-            if (doc) {
-                const friendData = { ...doc } as User;
-                if (friendData.friendList !== undefined) {
-                    const updateFriend = [...friendData.friendList];
-                    updateFriend.splice(IndexFriend, 1);
-                    const updatedData = { ...friendData, friendList: updateFriend };
-                    await api.users.update(props.uid, updatedData);
-                }
-            } else {
-                console.log("No post found with the specified ID");
-            }
-        } catch (error) {
-            console.error("Error deleting friend:", error);
-        }
-    };
-
-    const unFriend = async (id: string) => {
-        const IndexFriend = props.friendList.findIndex((index) => index.friendId === id);
-        try {
-            const doc = await api.users.get(userId ?? "");
-            if (doc) {
-                const friendData = { ...doc } as User;
-                if (friendData.friendList !== undefined) {
-                    const updateFriend = [...friendData.friendList];
-                    updateFriend.splice(IndexFriend, 1);
-                    const updatedData = { ...friendData, friendList: updateFriend };
-                    await api.users.update(userId ?? "", updatedData);
-                }
-                unFriendOtherSide(userId ? userId : "");
-                PopupAlert("Unfriend successfully", "success");
-            } else {
-                console.log("No post found with the specified ID");
-            }
+            // Removes the friendship on both sides, by id.
+            await api.users.removeFriend(userInfo.uid, friendId);
+            PopupAlert("Unfriend successfully", "success");
         } catch (error) {
             console.error("Error deleting friend:", error);
         }

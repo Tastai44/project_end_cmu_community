@@ -1,20 +1,7 @@
 import { useState, ChangeEvent } from "react";
-import {
-    Button,
-    Divider,
-    FormControl,
-    InputLabel,
-    MenuItem,
-    Select,
-    SelectChangeEvent,
-    TextField,
-    Box,
-    Typography,
-    Autocomplete
-} from "@mui/material";
+import { Button, Divider, FormControl, InputLabel, MenuItem, Select, SelectChangeEvent, TextField, Box, Typography, Autocomplete } from "@mui/material";
 import { User } from "../../interface/User";
 import { styleEditProfile } from "../../utils/styleBox";
-import { themeApp } from "../../utils/Theme";
 import PopupAlert from "../PopupAlert";
 import { faculties } from "../../helper/Faculties";
 import { api } from "../../data";
@@ -125,8 +112,7 @@ export default function BasicModal(props: Ihandle & IData) {
                 <Box sx={{ mt: 1 }}>
                     <Box sx={{ display: "flex", gap: 1 }}>
                         <TextField
-                            sx={{ width: 400, mb: 1 }}
-                            id="outlined-basic"
+                            sx={{ flex: 1, minWidth: 0, mb: 1 }}
                             label="FirstName"
                             variant="outlined"
                             name="firstName"
@@ -134,8 +120,7 @@ export default function BasicModal(props: Ihandle & IData) {
                             value={profile.firstName}
                         />
                         <TextField
-                            sx={{ width: 400, mb: 1 }}
-                            id="outlined-basic"
+                            sx={{ flex: 1, minWidth: 0, mb: 1 }}
                             label="LastName"
                             variant="outlined"
                             name="lastName"
@@ -144,12 +129,8 @@ export default function BasicModal(props: Ihandle & IData) {
                         />
                     </Box>
                     <TextField
-                        sx={{
-                            width: 400, mb: 1, [themeApp.breakpoints.down("md")]: {
-                                width: 300,
-                            },
-                        }}
-                        id="outlined-basic"
+                        fullWidth
+                        sx={{ mb: 1 }}
                         label="Username"
                         variant="outlined"
                         name="username"
@@ -158,11 +139,11 @@ export default function BasicModal(props: Ihandle & IData) {
                     />
                     <Box sx={{ display: "flex", gap: 1 }}>
                         <FormControl fullWidth>
-                            <InputLabel id="demo-simple-select-label">Year</InputLabel>
+                            <InputLabel id="edit-profile-year-label">Year</InputLabel>
                             <Select
-                                labelId="demo-simple-select-label"
-                                id="demo-simple-select"
-                                label="Age"
+                                labelId="edit-profile-year-label"
+                                id="edit-profile-year"
+                                label="Year"
                                 value={year}
                                 onChange={handleChangeYear}
                             >
@@ -176,12 +157,12 @@ export default function BasicModal(props: Ihandle & IData) {
                         </FormControl>
 
                         <FormControl fullWidth>
-                            <InputLabel id="demo-simple-select-label">Status</InputLabel>
+                            <InputLabel id="edit-profile-status-label">Status</InputLabel>
                             <Select
-                                labelId="demo-simple-select-label"
-                                id="demo-simple-select"
+                                labelId="edit-profile-status-label"
+                                id="edit-profile-status"
                                 value={status}
-                                label="Age"
+                                label="Status"
                                 onChange={handleChangeStatus}
                             >
                                 <MenuItem value={"Single"}>Single</MenuItem>
@@ -192,22 +173,17 @@ export default function BasicModal(props: Ihandle & IData) {
                     </Box>
                     <Autocomplete
                         disablePortal
-                        id="combo-box-demo"
                         options={faculties}
                         value={faculty}
                         onChange={handleChangeFaclty}
                         isOptionEqualToValue={(option, value) => option === value}
                         sx={{ width: "100%", mt: 1, mb: 1 }}
-                        renderInput={(params) => <TextField {...params} label="Faclties" />}
+                        renderInput={(params) => <TextField {...params} label="Faculty" />}
                     />
                     <TextField
                         multiline
-                        sx={{
-                            width: 400, mb: 1, [themeApp.breakpoints.down("md")]: {
-                                width: 300,
-                            }
-                        }}
-                        id="outlined-basic"
+                        fullWidth
+                        sx={{ mb: 1 }}
                         label="About me"
                         variant="outlined"
                         name="aboutMe"
@@ -215,12 +191,8 @@ export default function BasicModal(props: Ihandle & IData) {
                         value={profile.aboutMe}
                     />
                     <TextField
-                        sx={{
-                            width: 400, mb: 1, [themeApp.breakpoints.down("md")]: {
-                                width: 300,
-                            }
-                        }}
-                        id="outlined-basic"
+                        fullWidth
+                        sx={{ mb: 1 }}
                         label="IG"
                         variant="outlined"
                         name="instagram"

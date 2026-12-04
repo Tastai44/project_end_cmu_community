@@ -39,6 +39,11 @@ export default function AboutMe() {
 						}}
 					>
 						About me
+						{inFoUser.map((m) => m.aboutMe && (
+							<Typography key={m.uid} sx={{ mt: 1, fontSize: 16, color: "text.secondary", whiteSpace: "pre-wrap" }}>
+								{m.aboutMe}
+							</Typography>
+						))}
 					</Item>
 					{inFoUser.map((m) => (
 						<Item

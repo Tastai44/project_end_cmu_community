@@ -29,7 +29,6 @@ export default function ProfileInfo(props: IData) {
     const [open, setOpen] = useState(false);
     const userInfo = JSON.parse(localStorage.getItem("user") || "null");
     const [inFoUser, setInFoUser] = useState<User[]>([]);
-    const [loginUser, setLoginUser] = useState<User[]>([]);
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const [openPre, setOpenPre] = useState(false);
     const { userId } = useParams();
@@ -45,13 +44,6 @@ export default function ProfileInfo(props: IData) {
 			unsubscribe();
 		};
     }, [props.userId, reFresh]);
-
-    useEffect(() => {
-        const unsubscribe = api.users.watchOne(userInfo.uid, (user) => setLoginUser(user ? [user] : []));
-		return () => {
-			unsubscribe();
-		};
-    }, [userInfo.uid, reFresh]);
 
     useEffect(() => {
         const fetchImages = async () => {
@@ -71,47 +63,11 @@ export default function ProfileInfo(props: IData) {
     const handleOpenPre = () => setOpenPre(true);
     const handleClosePre = () => setOpenPre(false);
 
-    const unFriendOtherSide = async (id: string) => {
-        const IndexFriend = loginUser.map((user) => user.friendList?.findIndex((index) => index.friendId === id)).flat();
+    const unFriend = async (friendId: string) => {
         try {
-            const doc = await api.users.get(props.userId);
-            if (doc) {
-                const friendData = { ...doc } as User;
-                if (friendData.friendList !== undefined) {
-                    const updateFriend = [...friendData.friendList];
-                    IndexFriend.forEach((index) => {
-                        updateFriend.splice(index ?? 0, 1);
-                    });
-                    const updatedData = { ...friendData, friendList: updateFriend };
-                    await api.users.update(props.userId, updatedData);
-                }
-            } else {
-                console.log("No post found with the specified ID");
-            }
-        } catch (error) {
-            console.error("Error deleting friend:", error);
-        }
-    };
-
-    const unFriend = async (id: string) => {
-        const IndexFriend = inFoUser.map((user) => user.friendList?.findIndex((index) => index.friendId === id)).flat();
-        try {
-            const doc = await api.users.get(userInfo.uid);
-            if (doc) {
-                const friendData = { ...doc } as User;
-                if (friendData.friendList !== undefined) {
-                    const updateFriend = [...friendData.friendList];
-                    IndexFriend.forEach((index) => {
-                        updateFriend.splice(index ?? 0, 1);
-                    });
-                    const updatedData = { ...friendData, friendList: updateFriend };
-                    await api.users.update(userInfo.uid, updatedData);
-                }
-                unFriendOtherSide(props.userId ? props.userId : "");
-                PopupAlert("Unfriend successfully", "success");
-            } else {
-                console.log("No post found with the specified ID");
-            }
+            // Removes the friendship on both sides, by id.
+            await api.users.removeFriend(userInfo.uid, friendId);
+            PopupAlert("Unfriend successfully", "success");
         } catch (error) {
             console.error("Error deleting friend:", error);
         }

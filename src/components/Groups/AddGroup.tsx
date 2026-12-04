@@ -199,7 +199,6 @@ export default function AddGroup({ closeEdit }: Ihandle) {
 				<Box sx={{ mt: 1 }}>
 					<TextField
 						sx={{ width: "100%" }}
-						id="outlined-basic"
 						label="Group Name"
 						variant="outlined"
 						name="groupName"
@@ -279,7 +278,6 @@ export default function AddGroup({ closeEdit }: Ihandle) {
 
 					<TextField
 						sx={{ width: "100%", mb: 1 }}
-						id="outlined-basic"
 						label="Details"
 						variant="outlined"
 						multiline
