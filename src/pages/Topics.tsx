@@ -19,6 +19,7 @@ import { themeApp } from "../utils/Theme";
 import Loading from "../components/Loading";
 import { NavLink } from "react-router-dom";
 import { api } from "../data";
+import { hashtagPath } from "../helper/textMatch";
 
 export default function Topics() {
 	const [dateType, setDateType] = useState("All");
@@ -249,7 +250,7 @@ export default function Topics() {
 							<Box
 								key={posts.id}
 							>
-								<NavLink to={`/hashtag/${posts.hashTagTopic}`}>
+								<NavLink to={hashtagPath(posts.hashTagTopic)}>
 									<EachTopic hashTag={posts.hashTagTopic} />
 								</NavLink>
 							</Box>

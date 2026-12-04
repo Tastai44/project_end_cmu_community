@@ -7,6 +7,7 @@ import ChatBox from "../Chat/ChatBox";
 import GroupChatBox from "../GroupChat/GroupChatBox";
 import SearchBar from "../../helper/SearchBar";
 import { api } from "../../data";
+import { containsText } from "../../helper/textMatch";
 
 export default function RightContainer() {
     const userInfo = JSON.parse(localStorage.getItem("user") || "null");
@@ -167,7 +168,7 @@ export default function RightContainer() {
                                             ?.filter((item) => (searchValue ?
                                                 otherMembers.some(
                                                     (other) =>
-                                                        other.uid == item.friendId && other.isActive && other.firstName.includes(searchValue)
+                                                        other.uid == item.friendId && other.isActive && containsText(other.firstName, searchValue)
                                                 ) : otherMembers.some(
                                                     (other) =>
                                                         other.uid == item.friendId && other.isActive
@@ -196,7 +197,7 @@ export default function RightContainer() {
                                         user.friendList?.filter((item) => searchValue ?
                                             otherMembers.some(
                                                 (other) =>
-                                                    other.uid == item.friendId && other.firstName.includes(searchValue)
+                                                    other.uid == item.friendId && containsText(other.firstName, searchValue)
                                             ) : otherMembers.some(
                                                 (other) =>
                                                     other.uid == item.friendId
@@ -257,7 +258,7 @@ export default function RightContainer() {
                                         (item) => searchGroupValue ?
                                             (item.members.some(
                                                 (member) => member == userInfo.uid
-                                            ) || item.hostId == userInfo.uid) && item.groupName.includes(searchGroupValue) :
+                                            ) || item.hostId == userInfo.uid) && containsText(item.groupName, searchGroupValue) :
                                             item.members.some(
                                                 (member) => member == userInfo.uid
                                             ) || item.hostId == userInfo.uid

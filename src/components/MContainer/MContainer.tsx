@@ -27,6 +27,7 @@ import ReportCard from "../Report/ReportCard";
 import ShareCard from "./ShareCard";
 import { createNoti } from "../Functions/NotificationFunction";
 import { api } from "../../data";
+import { hashtagPath } from "../../helper/textMatch";
 
 const actionSx = {
     flex: 1,
@@ -410,7 +411,7 @@ export default function MContainer(props: Idata) {
                             >
                                 {props.caption}
                             </Typography>
-                            <NavLink to={`/hashtag/${props.hashTagTopic}`}>
+                            <NavLink to={hashtagPath(props.hashTagTopic)}>
                                 <Typography sx={{ fontSize: 15, fontWeight: 600, color: "primary.main", wordWrap: "break-word" }}>
                                     {props.hashTagTopic.startsWith("#")
                                         ? props.hashTagTopic

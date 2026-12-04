@@ -1,4 +1,4 @@
-import { ChangeEvent } from "react";
+import { ChangeEvent, Ref } from "react";
 import SearchIcon from "@mui/icons-material/Search";
 import { styled, alpha, InputBase, Box } from "@mui/material";
 
@@ -44,6 +44,7 @@ interface IData {
     searchValue: string;
     handleSearch: (event: ChangeEvent<HTMLInputElement>) => void;
     backgroupColor: string;
+    inputRef?: Ref<HTMLInputElement>;
 }
 export default function SearchBar(props: IData) {
     return (
@@ -68,6 +69,7 @@ export default function SearchBar(props: IData) {
                     inputProps={{ "aria-label": "search" }}
                     onChange={props.handleSearch}
                     value={props.searchValue}
+                    inputRef={props.inputRef}
                 />
             </Search>
         </Box>

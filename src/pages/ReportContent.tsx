@@ -9,6 +9,7 @@ import SearchBar from "../helper/SearchBar";
 import { themeApp } from "../utils/Theme";
 import Loading from "../components/Loading";
 import { api } from "../data";
+import { containsText } from "../helper/textMatch";
 
 export default function ReportContent() {
 	const [postData, setPostData] = useState<Post[]>([]);
@@ -116,7 +117,7 @@ export default function ReportContent() {
 								(item) =>
 									item.reportPost.length !== 0 &&
 									item.status !== "Private" &&
-									item.caption.includes(searchValue)
+									containsText(item.caption, searchValue)
 							)
 							.map((post) => (
 								<Content
@@ -160,7 +161,7 @@ export default function ReportContent() {
 										imageUrls={imageUrls}
 									/>
 								)) : eventData
-									.filter((item) => item.reportEvent.length !== 0 && item.title.includes(searchValue))
+									.filter((item) => item.reportEvent.length !== 0 && containsText(item.title, searchValue))
 									.map((event) => (
 										<EventContent
 											key={event.eventId}

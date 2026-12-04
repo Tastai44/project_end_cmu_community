@@ -22,6 +22,7 @@ import PopupAlert from "../PopupAlert";
 import { themeApp } from "../../utils/Theme";
 import AskPopDeleteEvent from "./AskPopDeleteEvent";
 import { api } from "../../data";
+import { hashtagPath } from "../../helper/textMatch";
 
 interface IData {
     eventId: string;
@@ -309,7 +310,7 @@ export default function ProCoverImage(props: IData & IFunction) {
                             <Box sx={{ display: "flex", gap: 1, m: 1, alignItems: "center" }}>
                                 {/* <TagIcon /> */}
                                 <div>
-                                    <NavLink to={`/hashtag/${props.topic}`}>
+                                    <NavLink to={hashtagPath(props.topic)}>
                                         {props.topic}
                                     </NavLink> | {props.ageRage}+ | {props.status}
                                 </div>

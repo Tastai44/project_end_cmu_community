@@ -5,6 +5,7 @@ export const styleCreatePost = {
   top: "50%",
   left: "50%",
   transform: "translate(-50%, -50%)",
+  outline: "none",
   width: 400,
   maxHeight: "min(500px, calc(100vh - 32px))",
   overflowY: "auto",
@@ -22,6 +23,7 @@ export const styleBoxPop = {
   top: "50%",
   left: "50%",
   transform: "translate(-50%, -50%)",
+  outline: "none",
   width: "100%",
   height: "100%",
   bgcolor: "background.default",
@@ -50,6 +52,7 @@ export const stylePreviewPhoto = {
   top: "50%",
   left: "50%",
   transform: "translate(-50%, -50%)",
+  outline: "none",
   bgcolor: "background.paper",
   color: "var(--app-text)",
   overflow: "auto",
@@ -61,6 +64,7 @@ export const styleBox = {
   top: "50%",
   left: "50%",
   transform: "translate(-50%, -50%)",
+  outline: "none",
   width: 400,
   [themeApp.breakpoints.down("md")]: {
     width: 300,
@@ -77,6 +81,7 @@ export const styleTable = {
   top: "50%",
   left: "50%",
   transform: "translate(-50%, -50%)",
+  outline: "none",
   width: 500,
   [themeApp.breakpoints.down("md")]: {
     width: 300,
@@ -91,6 +96,7 @@ export const styleSearchBox = {
   top: "50%",
   left: "50%",
   transform: "translate(-50%, -50%)",
+  outline: "none",
   width: 500,
   [themeApp.breakpoints.down("md")]: {
     width: 300,
@@ -107,6 +113,7 @@ export const styleBoxEmoji = {
   top: "50%",
   left: "50%",
   transform: "translate(-50%, -50%)",
+  outline: "none",
   width: 400,
   [themeApp.breakpoints.down("md")]: {
     width: 300,
@@ -124,6 +131,7 @@ export const styleBoxReport = {
   top: "50%",
   left: "50%",
   transform: "translate(-50%, -50%)",
+  outline: "none",
   width: 400,
   [themeApp.breakpoints.down("md")]: {
     width: 300,
@@ -140,6 +148,7 @@ export const styleCommentBox = {
   top: "50%",
   left: "50%",
   transform: "translate(-50%, -50%)",
+  outline: "none",
   width: 400,
   [themeApp.breakpoints.down("md")]: {
     width: 300,
@@ -156,6 +165,7 @@ export const styleChatList = {
   top: "50%",
   left: "50%",
   transform: "translate(-50%, -50%)",
+  outline: "none",
   width: 400,
   [themeApp.breakpoints.down("md")]: {
     width: 300,
@@ -170,6 +180,7 @@ export const styleEditProfile = {
   top: "50%",
   left: "50%",
   transform: "translate(-50%, -50%)",
+  outline: "none",
   width: 400,
   [themeApp.breakpoints.down("md")]: {
     width: 300,
@@ -185,6 +196,7 @@ export const stylePrivacyBox = {
   left: "50%",
   width: 500,
   transform: "translate(-50%, -50%)",
+  outline: "none",
   [themeApp.breakpoints.down("md")]: {
     width: 300,
   },
@@ -198,6 +210,7 @@ export const styleLoading = {
   top: "50%",
   left: "50%",
   transform: "translate(-50%, -50%)",
+  outline: "none",
   "&:focus": {
     outline: "none",
   },

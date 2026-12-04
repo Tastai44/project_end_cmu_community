@@ -14,6 +14,7 @@ import { themeApp } from "../../utils/Theme";
 import ChatBox from "../Chat/ChatBox";
 import GroupChatBox from "../GroupChat/GroupChatBox";
 import { api } from "../../data";
+import { containsText } from "../../helper/textMatch";
 
 interface IData {
     openChatList: boolean;
@@ -178,7 +179,7 @@ export default function ChatLists(props: IData) {
                                                         ? otherMembers.some(
                                                             (other) =>
                                                                 other.uid == item.friendId &&
-                                                                other.firstName.includes(searchValue)
+                                                                containsText(other.firstName, searchValue)
                                                         )
                                                         : otherMembers.some(
                                                             (other) => other.uid == item.friendId
@@ -215,7 +216,7 @@ export default function ChatLists(props: IData) {
                                                         (member) => member == userInfo.uid
                                                     ) ||
                                                         item.hostId == userInfo.uid) &&
-                                                    item.groupName.includes(searchValue)
+                                                    containsText(item.groupName, searchValue)
                                                     : item.members.some(
                                                         (member) => member == userInfo.uid
                                                     ) || item.hostId == userInfo.uid

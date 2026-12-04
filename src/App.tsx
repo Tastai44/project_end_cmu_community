@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import { Box, Fab, Zoom } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
@@ -99,6 +99,9 @@ function App() {
 
 				<Route path={"/eventsDetail/:eventId"} element={<AppShell><EventDetail /></AppShell>} />
 				<Route path={"/groupDetail/:groupId"} element={<AppShell><GroupDetails /></AppShell>} />
+
+				{/* Unknown URLs go home instead of rendering a blank page. */}
+				<Route path="*" element={<Navigate to="/" replace />} />
 			</Routes>
 		</>
 	);

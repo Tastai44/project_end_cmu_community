@@ -6,6 +6,7 @@ import { themeApp } from "../utils/Theme";
 import { User } from "../interface/User";
 import Loading from "../components/Loading";
 import { api } from "../data";
+import { containsText } from "../helper/textMatch";
 
 export default function Members() {
     const userInfo = JSON.parse(localStorage.getItem("user") || "null");
@@ -133,9 +134,9 @@ export default function Members() {
                                 !user.some((m) =>
                                     m.friendList?.some((s) => f.uid === s.friendId)
                                 ) &&
-                                (f.firstName.includes(searchValue) ||
-                                    f.lastName.includes(searchValue) ||
-                                    f.faculty.includes(searchValue)
+                                (containsText(f.firstName, searchValue) ||
+                                    containsText(f.lastName, searchValue) ||
+                                    containsText(f.faculty, searchValue)
                                     || f.year == searchValue
                                 )
                         )

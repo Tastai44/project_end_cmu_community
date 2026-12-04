@@ -1,4 +1,4 @@
-import { useState, ChangeEvent, useEffect } from "react";
+import { useState, ChangeEvent, useEffect, useRef } from "react";
 import { Box, Divider, IconButton, Modal, Typography } from "@mui/material";
 import SearchBar from "../../helper/SearchBar";
 import { styleSearchBox } from "../../utils/styleBox";
@@ -11,6 +11,7 @@ import { NavLink } from "react-router-dom";
 import EachGroup from "../Groups/EachGroup";
 import { themeApp } from "../../utils/Theme";
 import { api } from "../../data";
+import { hashtagPath } from "../../helper/textMatch";
 
 interface IData {
     openSearchBar: boolean;
@@ -19,6 +20,14 @@ interface IData {
 }
 export default function SearchContent(props: IData) {
     const [searchValue, setValue] = useState("");
+    const inputRef = useRef<HTMLInputElement | null>(null);
+
+    // Put the cursor in the search box as soon as the dialog opens.
+    useEffect(() => {
+        if (!props.openSearchBar) return;
+        const id = window.setTimeout(() => inputRef.current?.focus(), 50);
+        return () => window.clearTimeout(id);
+    }, [props.openSearchBar]);
     const [dataPost, setPosts] = useState<Post[]>([]);
     const [groupData, setGroupData] = useState<IGroup[]>([]);
     const userInfo = JSON.parse(localStorage.getItem("user") || "null");
@@ -40,6 +49,9 @@ export default function SearchContent(props: IData) {
             unsubscribe();
         };
     }, []);
+
+    const query = searchValue.trim().toLowerCase();
+    const matches = (text: string | undefined) => (text ?? "").toLowerCase().includes(query);
 
     const handleSearch = (event: ChangeEvent<HTMLInputElement>) => {
         const value = event.target.value;
@@ -67,14 +79,15 @@ export default function SearchContent(props: IData) {
                         searchValue={searchValue}
                         handleSearch={handleSearch}
                         backgroupColor={'var(--app-surface)'}
+                        inputRef={inputRef}
                     />
 
                     <Divider style={{ background: "var(--app-divider)", marginBottom: 10 }} />
-                    {searchValue !== "" && (
+                    {query !== "" && (
                         <Box sx={{ overflow: "auto", height: "200px" }}>
                             {props.inFoUser.length > 0 && (
                                 dataPost
-                                    .filter((search) => search.caption.includes(searchValue) || search.hashTagTopic.includes(searchValue))
+                                    .filter((search) => matches(search.caption) || matches(search.hashTagTopic))
                                     .filter((item) =>
                                         item.owner === userInfo.uid ||
                                         item.status === "Public" ||
@@ -87,12 +100,14 @@ export default function SearchContent(props: IData) {
                                                     )
                                             ))
                                     )
+                                    // One result per hashtag, even if several posts share it.
+                                    .filter((post, index, all) => all.findIndex((other) => other.hashTagTopic === post.hashTagTopic) === index)
                                     .map((posts) => (
                                         <Box
                                             key={posts.id}
                                             onClick={props.handleCloseSearchBar}
                                         >
-                                            <NavLink to={`/hashtag/${posts.hashTagTopic}`}>
+                                            <NavLink to={hashtagPath(posts.hashTagTopic)}>
                                                 <EachTopic hashTag={posts.hashTagTopic} />
                                             </NavLink>
                                         </Box>
@@ -101,9 +116,10 @@ export default function SearchContent(props: IData) {
                             {groupData
                                 .filter(
                                     (item) =>
-                                        (item.status === "Public" && item.groupName.includes(searchValue)) ||
-                                        (item.hostId === userInfo.uid) ||
-                                        (item.members.some((member) => member === userInfo.uid && item.groupName.includes(searchValue)))
+                                        matches(item.groupName) &&
+                                        (item.status === "Public" ||
+                                            item.hostId === userInfo.uid ||
+                                            item.members.includes(userInfo.uid))
                                 )
                                 .map((g) => (
                                     <Box
