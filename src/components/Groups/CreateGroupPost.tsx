@@ -28,7 +28,7 @@ import emojiData from "emoji-datasource-facebook";
 import "firebase/database";
 import { dbFireStore, storage } from "../../config/firebase";
 import { Post } from "../../interface/PostContent";
-import { doc, serverTimestamp } from "firebase/firestore";
+import { doc } from "firebase/firestore";
 import Emoji from "../MContainer/Emoji";
 import { User } from "../../interface/User";
 import { collection, query, getDocs, where, setDoc } from "firebase/firestore";
@@ -235,7 +235,7 @@ export default function CreateGroupPost(props: IHandle & IData) {
                 photoPost: imagePath,
                 likes: [],
                 createAt: new Date().toLocaleString(),
-                dateCreated: serverTimestamp(),
+                dateCreated: new Date().toISOString(),
                 date: new Date().toLocaleDateString("en-US"),
                 emoji: emoji,
                 owner: userInfo.uid,

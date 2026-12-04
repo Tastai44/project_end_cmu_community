@@ -1,5 +1,3 @@
-import { Timestamp } from "firebase/firestore";
-
 export interface Conversation {
 	message: string,
 	photoMessage: string[],
@@ -13,14 +11,16 @@ export interface Message {
 	senderId: string;
 	content: Conversation[];
 	participants: string[];
-	createAt: Timestamp;
+	/** ISO-8601 timestamp */
+	createAt: string;
 	timestamp: string;
 }
 export interface GroupMessage {
 	conversationId: string;
 	content: Conversation[];
 	participants: string[];
-	createAt: Timestamp;
+	/** ISO-8601 timestamp */
+	createAt: string;
 	receiverId: string;
 	timestamp: string;
 }

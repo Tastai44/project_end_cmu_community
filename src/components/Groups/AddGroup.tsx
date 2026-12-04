@@ -20,7 +20,7 @@ import PublicIcon from "@mui/icons-material/Public";
 import { IGroup } from "../../interface/Group";
 import "firebase/database";
 import { dbFireStore, storage } from "../../config/firebase";
-import { doc, getDocs, serverTimestamp } from "firebase/firestore";
+import { doc, getDocs } from "firebase/firestore";
 import { collection, setDoc } from "firebase/firestore";
 import { User } from "../../interface/User";
 import { styleBox } from "../../utils/styleBox";
@@ -182,7 +182,7 @@ export default function AddGroup({ closeEdit }: Ihandle) {
 			details: group.details,
 			coverPhoto: removeSpacesBetweenWords(picPath),
 			createAt: new Date().toLocaleString(),
-			dateCreated: serverTimestamp(),
+			dateCreated: new Date().toISOString(),
 		};
 
 		try {

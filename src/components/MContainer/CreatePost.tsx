@@ -31,7 +31,7 @@ import { StorageReference, listAll, getDownloadURL, ref, uploadBytes } from "fir
 import "firebase/database";
 import { dbFireStore, storage } from "../../config/firebase";
 import { Post } from "../../interface/PostContent";
-import { doc, onSnapshot, query, where, serverTimestamp } from "firebase/firestore";
+import { doc, onSnapshot, query, where } from "firebase/firestore";
 import { collection, setDoc } from "firebase/firestore";
 import PopupAlert from "../PopupAlert";
 import LocationCard from "./LocationCard";
@@ -230,7 +230,7 @@ export default function CreatePost({ handleCloseCratePost }: IHandle) {
 				photoPost: imagePath,
 				likes: [],
 				createAt: new Date().toLocaleString(),
-				dateCreated: serverTimestamp(),
+				dateCreated: new Date().toISOString(),
 				date: new Date().toLocaleDateString("en-US"),
 				emoji: emoji,
 				owner: userInfo.uid,

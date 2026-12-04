@@ -37,5 +37,8 @@ export interface EventPost {
 	createAt?: string;
 	updateAt?: string;
 	reportEvent: EventReport[];
+	participants?: string[];
+	/** ISO-8601 timestamp */
+	dateCreated?: string;
 }
 

@@ -1,15 +1,15 @@
-import { Timestamp } from "firebase/firestore";
-
 export interface INoti {
     notiId: string;
     contentId: string;
     actionMessage: string;
     actionBy: string;
     actionTo?: string;
+    receiverId?: string[];
     isRead: boolean;
     status: string;
     dateCreated: string;
-    createAt: Timestamp;
+    /** ISO-8601 timestamp */
+    createAt: string;
 }
 
 export interface IMessageNoti {
@@ -20,7 +20,8 @@ export interface IMessageNoti {
     receiverId: string,
     dateCreated: string;
     isRead: boolean;
-    createAt: Timestamp;
+    /** ISO-8601 timestamp */
+    createAt: string;
 }
 
 export interface IGroupMessageNoti {
@@ -32,5 +33,6 @@ export interface IGroupMessageNoti {
     receiverId: string[],
     dateCreated: string;
     isRead: boolean;
-    createAt: Timestamp;
+    /** ISO-8601 timestamp */
+    createAt: string;
 }

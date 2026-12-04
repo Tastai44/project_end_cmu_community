@@ -6,8 +6,14 @@ import "./index.css";
 import { BrowserRouter } from "react-router-dom";
 import { ThemeProvider } from "@emotion/react";
 import { themeApp } from "./utils/Theme.tsx";
+import { initData } from "./data";
 
-ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
+const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
+
+// The temporary data store must be loaded before any component reads from it.
+initData()
+	.catch((error) => console.error("Failed to initialise data store", error))
+	.finally(() => root.render(
 	<ThemeProvider theme={themeApp}>
 		<React.StrictMode>
 			<BrowserRouter>
@@ -17,4 +23,4 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
 			</BrowserRouter>
 		</React.StrictMode>
 	</ThemeProvider>
-);
+));
