@@ -7,7 +7,7 @@ import { themeApp } from "../../utils/Theme";
 import { Item } from "../../App";
 import AddIcon from '@mui/icons-material/Add';
 import { EventPost } from "../../interface/Event";
-import Loading from "../../components/Loading";
+import { CardGridSkeleton } from "../../components/ui";
 import { api } from "../../data";
 
 export default function Events() {
@@ -17,7 +17,7 @@ export default function Events() {
 	const [refresh, setRefresh] = useState(0);
 	const [interested, setInterested] = useState(false);
 	const [eventData, setEventData] = useState<EventPost[]>([]);
-	const [openLoading, setOpenLoading] = useState(false);
+	const [openLoading, setOpenLoading] = useState(true);
 
 	useEffect(() => {
 		setOpenLoading(true);
@@ -117,9 +117,6 @@ export default function Events() {
 
 	return (
 		<>
-			<Loading
-				openLoading={openLoading}
-			/>
 			<Modal
 				open={open}
 				onClose={handleClose}
@@ -228,12 +225,18 @@ export default function Events() {
 							justifyContent: "center",
 						},
 					}}>
-						<EventContainer
-							searchValue={searchValue}
-							refresh={refresh}
-							interested={interested}
-							eventData={eventData}
-						/>
+						{openLoading ? (
+							<Box sx={{ width: "100%", mt: 1 }}>
+								<CardGridSkeleton count={6} minWidth={240} />
+							</Box>
+						) : (
+							<EventContainer
+								searchValue={searchValue}
+								refresh={refresh}
+								interested={interested}
+								eventData={eventData}
+							/>
+						)}
 					</Box>
 				</Stack >
 			</Box >

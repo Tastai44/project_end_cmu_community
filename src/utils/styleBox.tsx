@@ -41,7 +41,7 @@ export const styleBoxChat = {
   height: 455,
   borderRadius: "8px 8px 0 0",
   overflow: "hidden",
-  boxShadow: "0 12px 28px 0 rgba(0, 0, 0, 0.2), 0 2px 4px 0 rgba(0, 0, 0, 0.1)",
+  boxShadow: "var(--app-shadow-menu)",
   backgroundColor: "background.paper",
   color: "var(--app-text)",
   zIndex: 9999,

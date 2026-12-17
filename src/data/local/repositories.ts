@@ -434,6 +434,16 @@ export function createLocalApi(store: LocalStore): DataApi {
 			async listUrls() {
 				return store.fileUrlList();
 			},
+			watchUrls(listener) {
+				let active = true;
+				const run = () => active && listener(store.fileUrlList());
+				queueMicrotask(run);
+				const unsubscribe = store.subscribeFiles(run);
+				return () => {
+					active = false;
+					unsubscribe();
+				};
+			},
 		},
 	};
 }

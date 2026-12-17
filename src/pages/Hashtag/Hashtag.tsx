@@ -2,13 +2,14 @@
 import { Box, Paper } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import TagIcon from '@mui/icons-material/Tag';
 import { EventPost } from '../../interface/Event';
 import { Post } from '../../interface/PostContent';
 import { Item } from '../../App';
 import { User } from '../../interface/User';
 import MContainer from '../../components/MContainer/MContainer';
 import ShareEvent from '../../components/Events/ShareEvent';
-import Loading from '../../components/Loading';
+import { EmptyState, PostListSkeleton } from '../../components/ui';
 import { api } from "../../data";
 
 export default function Hashtag() {
@@ -17,17 +18,19 @@ export default function Hashtag() {
     const [inFoUser, setInFoUser] = useState<User[]>([]);
     const [postData, setPostData] = useState<Post[]>([]);
     const [eventData, setEventData] = useState<EventPost[]>([]);
-    const [openLoading, setOpenLoading] = useState(false);
+    const [postsLoaded, setPostsLoaded] = useState(false);
+    const [eventsLoaded, setEventsLoaded] = useState(false);
 
     useEffect(() => {
-        setOpenLoading(true);
+        setPostsLoaded(false);
+        setEventsLoaded(false);
         const unsubscribe = api.posts.watch({ hashTagTopic: hashtag }, (queriedData) => {
                 setPostData(queriedData);
+                setPostsLoaded(true);
             });
         const eventUnsubscribe = api.events.watch({ topic: hashtag }, (queriedData) => {
-                const queriedEventData = queriedData;
-                setEventData(queriedEventData);
-                setOpenLoading(false);
+                setEventData(queriedData);
+                setEventsLoaded(true);
             });
 
         return () => {
@@ -43,67 +46,75 @@ export default function Hashtag() {
 		};
     }, [userInfo.uid]);
 
-    return (
-        <>
-            <Loading
-                openLoading={openLoading}
-            />
-            <Box sx={{ display: "flex", flexDirection: "column" }}>
-                <Box sx={{ justifyContent: "center" }}>
-                    <Paper sx={{ p: 2, fontSize: "20px", textAlign: "center", borderRadius: "10px", mb: 1 }}>
-                        {hashtag?.startsWith("#")
-                            ? hashtag
-                            : `#${hashtag}`}
-                    </Paper>
+    const visiblePosts = postData.filter(
+        (post) =>
+            (post.status == "Public" ||
+                (post.status == "Friend" &&
+                    inFoUser.some((user) =>
+                        user.friendList?.some(
+                            (friend) => friend.friendId == post.owner
+                        )
+                    )) ||
+                post.owner === userInfo.uid) &&
+            post.hashTagTopic == hashtag &&
+            (post.status === "Public" || post.status === "Friend")
+    );
+    const visibleEvents = eventData.filter((event) => event.status !== "Private");
+    const loading = !postsLoaded || !eventsLoaded;
+    const tag = hashtag?.startsWith("#") ? hashtag : `#${hashtag}`;
 
-                    <Item sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                        {postData
-                            .filter(
-                                (post) =>
-                                    (post.status == "Public" ||
-                                        (post.status == "Friend" &&
-                                            inFoUser.some((user) =>
-                                                user.friendList?.some(
-                                                    (friend) => friend.friendId == post.owner
-                                                )
-                                            )) ||
-                                        post.owner === userInfo.uid) && post.hashTagTopic == hashtag
-                            )
-                            .map((m) => (
+    return (
+        <Box sx={{ display: "flex", flexDirection: "column" }}>
+            <Box sx={{ justifyContent: "center" }}>
+                <Paper sx={{ p: 2, fontSize: "20px", textAlign: "center", mb: 1 }}>
+                    {tag}
+                </Paper>
+
+                {loading ? (
+                    <PostListSkeleton count={2} />
+                ) : visiblePosts.length === 0 && visibleEvents.length === 0 ? (
+                    <Paper>
+                        <EmptyState
+                            icon={<TagIcon />}
+                            title={`Nothing tagged ${tag} yet`}
+                            description="Posts and events that use this topic will show up here."
+                        />
+                    </Paper>
+                ) : (
+                    <>
+                        <Item sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                            {visiblePosts.map((m) => (
                                 <Box key={m.id}>
-                                    {(m.status === "Public" || m.status === "Friend") && (
-                                        <MContainer
-                                            owner={m.owner}
-                                            postId={m.id}
-                                            caption={m.caption}
-                                            hashTagTopic={m.hashTagTopic}
-                                            status={m.status}
-                                            createAt={m.createAt}
-                                            emoji={m.emoji}
-                                            photoPost={m.photoPost}
-                                            likeNumber={m.likes.length}
-                                            likes={m.likes}
-                                            commentNumber={m.comments.length}
-                                            groupName={m.groupName}
-                                            groupId={m.groupId}
-                                            shareUsers={m.shareUsers}
-                                            userInfo={inFoUser}
-                                            location={m.location}
-                                        />
-                                    )}
+                                    <MContainer
+                                        owner={m.owner}
+                                        postId={m.id}
+                                        caption={m.caption}
+                                        hashTagTopic={m.hashTagTopic}
+                                        status={m.status}
+                                        createAt={m.createAt}
+                                        emoji={m.emoji}
+                                        photoPost={m.photoPost}
+                                        likeNumber={m.likes.length}
+                                        likes={m.likes}
+                                        commentNumber={m.comments.length}
+                                        groupName={m.groupName}
+                                        groupId={m.groupId}
+                                        shareUsers={m.shareUsers}
+                                        userInfo={inFoUser}
+                                        location={m.location}
+                                    />
                                 </Box>
                             ))}
-                    </Item>
+                        </Item>
 
-                    <Item
-                        sx={{
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: 2,
-                        }}
-                    >
-                        {eventData.filter((event) => event.status !== "Private")
-                            .map((m) => (
+                        <Item
+                            sx={{
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: 2,
+                            }}
+                        >
+                            {visibleEvents.map((m) => (
                                 <Box key={m.eventId}>
                                     <ShareEvent
                                         eventId={m.eventId}
@@ -117,9 +128,10 @@ export default function Hashtag() {
                                     />
                                 </Box>
                             ))}
-                    </Item>
-                </Box>
+                        </Item>
+                    </>
+                )}
             </Box>
-        </>
+        </Box>
     );
 }

@@ -6,6 +6,13 @@ import { createTheme, PaletteMode, Theme } from "@mui/material";
  * Every color used by components comes from here, either through MUI palette paths in `sx`
  * (e.g. "text.secondary") or through the CSS variables emitted below (e.g. "var(--app-surface)"),
  * which also work in plain `style={{}}` props. Both switch automatically between light and dark.
+ *
+ * Scales (use these instead of ad-hoc numbers):
+ * - Type: h1 page hero, h2 page title, h3 section title, h4 card title, h5/h6 small headings,
+ *   subtitle1 names and emphasized rows, body1 content, body2 secondary content, caption meta.
+ * - Spacing: MUI's 8px grid (`p: 2` = 16px). Cards use `p: 2`, gaps between cards `2`.
+ * - Radius: `radius.card` for cards/dialogs, `radius.control` for buttons/inputs, `radius.pill` for chips and search fields.
+ * - Shadow: `var(--app-shadow)` for cards, `var(--app-shadow-menu)` for menus, popovers and floating windows.
  */
 
 declare module "@mui/material/styles" {
@@ -18,6 +25,11 @@ declare module "@mui/material/styles" {
 		primarySoft?: string;
 	}
 }
+
+export const radius = { card: 12, control: 8, pill: 999 } as const;
+
+/** Height of the fixed top bar. */
+export const TOP_BAR_HEIGHT = 56;
 
 const tokens = {
 	light: {
@@ -32,6 +44,7 @@ const tokens = {
 		surface: "#F0F2F5",
 		surfaceHover: "#F2F2F2",
 		surfaceStrong: "#E4E6EB",
+		focusRing: "rgba(142, 81, 226, 0.55)",
 		shadow: "0 1px 2px rgba(0, 0, 0, 0.2)",
 		menuShadow: "0 12px 28px 0 rgba(0, 0, 0, 0.2), 0 2px 4px 0 rgba(0, 0, 0, 0.1)",
 	},
@@ -47,6 +60,7 @@ const tokens = {
 		surface: "#3A3B3C",
 		surfaceHover: "#3A3B3C",
 		surfaceStrong: "#4E4F50",
+		focusRing: "rgba(169, 123, 240, 0.7)",
 		shadow: "0 1px 2px rgba(0, 0, 0, 0.4)",
 		menuShadow: "0 12px 28px 0 rgba(0, 0, 0, 0.5), 0 2px 4px 0 rgba(0, 0, 0, 0.3)",
 	},
@@ -57,6 +71,9 @@ const fontFamily =
 
 export function buildTheme(mode: PaletteMode): Theme {
 	const t = tokens[mode];
+	/** Keyboard focus ring. Only shown for keyboard focus (focus-visible), never on mouse click. */
+	const focusRing = { outline: `2px solid ${t.focusRing}`, outlineOffset: 2 };
+
 	return createTheme({
 		palette: {
 			mode,
@@ -69,10 +86,21 @@ export function buildTheme(mode: PaletteMode): Theme {
 			primarySoft: t.primarySoft,
 			action: { hover: mode === "light" ? "rgba(0, 0, 0, 0.05)" : "rgba(255, 255, 255, 0.08)" },
 		},
-		shape: { borderRadius: 8 },
+		shape: { borderRadius: radius.control },
 		typography: {
 			fontFamily,
 			allVariants: { fontFamily, textTransform: "none" },
+			h1: { fontSize: "2rem", fontWeight: 700, lineHeight: 1.2 },
+			h2: { fontSize: "1.5rem", fontWeight: 700, lineHeight: 1.25 },
+			h3: { fontSize: "1.25rem", fontWeight: 700, lineHeight: 1.3 },
+			h4: { fontSize: "1.5rem", fontWeight: 700, lineHeight: 1.25 },
+			h5: { fontSize: "1.25rem", fontWeight: 700, lineHeight: 1.3 },
+			h6: { fontSize: "1.0625rem", fontWeight: 600, lineHeight: 1.3 },
+			subtitle1: { fontSize: "0.9375rem", fontWeight: 600, lineHeight: 1.34 },
+			subtitle2: { fontSize: "0.8125rem", fontWeight: 600, lineHeight: 1.34 },
+			body1: { fontSize: "0.9375rem", lineHeight: 1.34 },
+			body2: { fontSize: "0.8125rem", lineHeight: 1.34 },
+			caption: { fontSize: "0.75rem", lineHeight: 1.34 },
 			button: { fontWeight: 600, textTransform: "none" },
 		},
 		breakpoints: {
@@ -94,20 +122,45 @@ export function buildTheme(mode: PaletteMode): Theme {
 						"--app-surface-hover": t.surfaceHover,
 						"--app-surface-strong": t.surfaceStrong,
 						"--app-shadow": t.shadow,
+						"--app-shadow-menu": t.menuShadow,
+						"--app-focus-ring": t.focusRing,
 						colorScheme: mode,
 					},
 					body: { backgroundColor: t.background, color: t.text },
 					a: { color: "inherit", textDecoration: "none" },
+					// Plain links and native buttons (NavLink rows, custom buttons) get the same ring as MUI controls.
+					"a:focus-visible, button:focus-visible, [role='button']:focus-visible, [tabindex]:not([tabindex='-1']):focus-visible":
+						focusRing,
 					"*::-webkit-scrollbar": { width: 8, height: 8 },
 					"*::-webkit-scrollbar-thumb": { backgroundColor: t.surfaceStrong, borderRadius: 8 },
+					"@media (prefers-reduced-motion: reduce)": {
+						"*, *::before, *::after": {
+							animationDuration: "0.01ms !important",
+							animationIterationCount: "1 !important",
+							transitionDuration: "0.01ms !important",
+							scrollBehavior: "auto !important",
+						},
+					},
+				},
+			},
+			MuiButtonBase: {
+				styleOverrides: {
+					root: { "&.Mui-focusVisible": focusRing },
 				},
 			},
 			MuiPaper: {
 				styleOverrides: {
 					root: { backgroundImage: "none" },
-					rounded: { borderRadius: 8 },
+					rounded: { borderRadius: radius.card },
 					elevation1: { boxShadow: t.shadow },
 				},
+			},
+			MuiCard: {
+				defaultProps: { elevation: 1 },
+				styleOverrides: { root: { borderRadius: radius.card } },
+			},
+			MuiDialog: {
+				styleOverrides: { paper: { borderRadius: radius.card, boxShadow: t.menuShadow } },
 			},
 			MuiAppBar: {
 				defaultProps: { elevation: 0 },
@@ -115,44 +168,50 @@ export function buildTheme(mode: PaletteMode): Theme {
 					root: {
 						backgroundColor: t.paper,
 						color: t.text,
+						borderRadius: 0,
 						boxShadow: mode === "light" ? "0 1px 2px rgba(0, 0, 0, 0.1)" : `0 1px 0 ${t.divider}`,
 					},
 				},
 			},
 			MuiMenu: {
-				styleOverrides: { paper: { boxShadow: t.menuShadow, borderRadius: 8 } },
+				styleOverrides: { paper: { boxShadow: t.menuShadow, borderRadius: radius.control } },
 			},
 			MuiPopover: {
-				styleOverrides: { paper: { boxShadow: t.menuShadow } },
+				styleOverrides: { paper: { boxShadow: t.menuShadow, borderRadius: radius.control } },
 			},
 			MuiButton: {
 				defaultProps: { disableElevation: true },
 				styleOverrides: {
 					root: {
-						borderRadius: 6,
-						"&:focus": { outline: "none" },
+						borderRadius: radius.control,
 						"&:active": { boxShadow: "none" },
 					},
+					sizeLarge: { minHeight: 44, fontSize: "1rem" },
 				},
 			},
 			MuiIconButton: {
 				styleOverrides: {
-					root: { border: "0px", "&:focus": { outline: "none" }, "&:active": { boxShadow: "none" } },
-				},
-			},
-			MuiCircularProgress: {
-				styleOverrides: {
-					root: { border: "0px", "&:focus": { outline: "none" }, "&:active": { boxShadow: "none" } },
+					root: { border: "0px", "&:active": { boxShadow: "none" } },
 				},
 			},
 			MuiDivider: {
 				styleOverrides: { root: { borderColor: t.divider } },
 			},
 			MuiOutlinedInput: {
-				styleOverrides: { root: { borderRadius: 6 } },
+				styleOverrides: { root: { borderRadius: radius.control } },
 			},
 			MuiListItemButton: {
-				styleOverrides: { root: { borderRadius: 8 } },
+				styleOverrides: { root: { borderRadius: radius.control } },
+			},
+			MuiChip: {
+				styleOverrides: { root: { fontWeight: 600 } },
+			},
+			MuiTab: {
+				styleOverrides: { root: { textTransform: "none", fontWeight: 600, fontSize: "0.9375rem" } },
+			},
+			MuiSkeleton: {
+				defaultProps: { animation: "wave" },
+				styleOverrides: { root: { backgroundColor: t.surfaceStrong } },
 			},
 			MuiTooltip: {
 				styleOverrides: { tooltip: { fontSize: 12 } },

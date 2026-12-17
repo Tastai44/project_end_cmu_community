@@ -38,6 +38,8 @@ If either is missing, **demo auth** is used.
 | `src/data/` | `api.ts` (the `DataApi` contract, with REST route notes), `index.ts` (exports `api`, `initData`, `newId`), `local/` (`store.ts` IndexedDB engine, `repositories.ts` implementation, `seed.ts` sample data and demo accounts) |
 | `src/pages/` | Route screens: `HomeFeed`, `Members`, `Topics`, `ReportContent` (admin), `Hashtag/`, `Events/`, `Group/`, `Profile/` (Blog, AboutMe, Friends, Collections, ShareContent), `Login.tsx`, `ResetPassword.tsx` |
 | `src/components/` | Feature components (posts `MContainer/`, `Events/`, `Groups/`, `Chat/`, `GroupChat/`, `Profile/`, `Report/`, `TopBar/`, `RightSide/`, `Topics/`, `Members/`). They call `api.*` and never touch storage directly. |
+| `src/components/ui/` | Shared design-system pieces (import from `components/ui`): `UserAvatar` (resolves its own photo URL, initials fallback), `SectionCard`, `PageHeader`, `EmptyState`/`ErrorState`, skeletons (`PostSkeleton`, `PostListSkeleton`, `ListSkeleton`, `CardGridSkeleton`) and `PageLoader` |
+| `src/hooks/` | `useCurrentUser()` (live profile of the signed-in user + `isAdmin`), `useImageUrls()` (`urls`, `urlFor(fileName)`, kept current via `api.files.watchUrls`) |
 | `src/components/Functions/` | `AddUnFriend.tsx` (`api.users.addFriend`/`removeFriend`), `NotificationFunction.tsx` (`createNoti`), `ResizeImage.tsx` |
 | `src/components/MessageNotification.tsx` | `createMessageNoti` / `createGroupMessageNoti` → `api.*MessageNotifications.upsert` |
 | `src/interface/` | DTO types shared by the UI and the data layer (`User`, `PostContent`, `Event`, `Group`, `Chat`, `Notification`) |
@@ -75,7 +77,7 @@ If either is missing, **demo auth** is used.
 | `groupMessages` | `conversationId` | `participant`, `groupId` | `send(groupId, members, content)`, `addParticipants` |
 | `notifications` | `notiId` | `receiverId`, `contentId` | `removeByContent` |
 | `messageNotifications` / `groupMessageNotifications` | `notiId` | `receiverId` (+`groupId`) | `upsert` (one per sender→receiver/group) |
-| `files` | file name | – | `upload(name, blob)`, `listUrls()` (each URL contains the file name; the UI matches with `urls.find(u => u.includes(name))`) |
+| `files` | file name | – | `upload(name, blob)`, `listUrls()`, `watchUrls(cb)` (fires now and after every upload). Each URL contains the file name; prefer `useImageUrls().urlFor(name)`, which also returns undefined for an empty name |
 
 - `create` keeps an id the caller supplies (`newId()` from `src/data`); otherwise it generates one.
 - `watch*` callbacks fire asynchronously, once immediately and then on every change to that table (including from other tabs via `BroadcastChannel`).
@@ -110,9 +112,14 @@ Relationships are by id string only. Deletes cascade as noted in §4 (the future
 ## 6. UI and theming
 
 - **Tokens:** `src/utils/Theme.tsx` `buildTheme(mode)` defines the palette for light and dark (Facebook neutrals, primary `#8E51E2`,
-  or `#A97BF0` in dark mode), the system font stack, 8px radii and card shadows. CssBaseline emits the same values as CSS variables:
+  or `#A97BF0` in dark mode), the system font stack, a type scale (h1–h6, subtitle, body1 15px, body2 13px, caption), `radius`
+  (card 12, control 8, pill) and card/menu shadows. CssBaseline emits the same values as CSS variables:
   `--app-primary`, `--app-primary-dark`, `--app-primary-soft`, `--app-bg`, `--app-paper`, `--app-text`, `--app-text-secondary`,
-  `--app-divider`, `--app-surface` (inputs, bubbles), `--app-surface-hover`, `--app-surface-strong` (secondary buttons), `--app-shadow`.
+  `--app-divider`, `--app-surface` (inputs, bubbles), `--app-surface-hover`, `--app-surface-strong` (secondary buttons), `--app-shadow`,
+  `--app-shadow-menu` (menus, floating windows), `--app-focus-ring`.
+- **States:** keyboard focus shows a purple ring (`.Mui-focusVisible` and `:focus-visible` on links/buttons); never remove outlines.
+  `prefers-reduced-motion` disables animations. Content that is loading shows a skeleton from `components/ui`; the blocking
+  `Loading` overlay is only for actions in progress (saving, uploading, signing in). Empty lists show `EmptyState`.
   **Never hardcode colors.** Use palette paths in `sx` (`"text.secondary"`, `"primary.main"`) or `var(--app-*)`, which also works in `style={{}}`.
   Fixed accent colors are only used where they're the same in both modes (shortcut/composer icons, the green "Create new account" button, the black photo stage).
 - **Dark mode:** `useColorMode()` (`utils/ColorModeContext`). The toggle is in the account menu (`TopBar/UserMenu`) and the mobile drawer (`TopBar/SmallMenu`).

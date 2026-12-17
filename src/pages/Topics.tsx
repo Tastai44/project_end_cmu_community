@@ -16,7 +16,8 @@ import EachTopic from "../components/Topics/EachTopic";
 import { Post } from "../interface/PostContent";
 import { User } from "../interface/User";
 import { themeApp } from "../utils/Theme";
-import Loading from "../components/Loading";
+import TagIcon from "@mui/icons-material/Tag";
+import { EmptyState, ListSkeleton } from "../components/ui";
 import { NavLink } from "react-router-dom";
 import { api } from "../data";
 import { hashtagPath } from "../helper/textMatch";
@@ -29,7 +30,7 @@ export default function Topics() {
 	const userInfo = JSON.parse(localStorage.getItem("user") || "null");
 	const [openSearch, setOpenSearch] = useState<boolean>(false);
 	const [inFoUser, setInFoUser] = useState<User[]>([]);
-	const [openLoading, setOpenLoading] = useState(false);
+	const [openLoading, setOpenLoading] = useState(true);
 
 	useEffect(() => {
 		const fetchData = async () => {
@@ -157,11 +158,22 @@ export default function Topics() {
 		setDateType(e.target.value as string);
 	};
 
+	const visibleTopics = uniquePosts.filter(
+		(item) =>
+			item.owner == userInfo.uid ||
+			item.status == "Public" ||
+			(item.status == "Friend" &&
+				inFoUser.some(
+					(user) =>
+						user.uid === item.owner ||
+						user.friendList?.some(
+							(friend) => friend.friendId == item.owner
+						)
+				))
+	);
+
 	return (
 		<div>
-			<Loading
-				openLoading={openLoading}
-			/>
 			<SearchContent
 				openSearchBar={openSearch}
 				handleCloseSearchBar={handleCloseSearch}
@@ -232,20 +244,16 @@ export default function Topics() {
 				</Box>
 				<Divider style={{ background: "var(--app-divider)", marginBottom: 10 }} />
 				<Box sx={{ maxHeight: "500px", overflow: "auto" }}>
-					{uniquePosts
-						.filter(
-							(item) =>
-								item.owner == userInfo.uid ||
-								item.status == "Public" ||
-								(item.status == "Friend" &&
-									inFoUser.some(
-										(user) =>
-											user.uid === item.owner ||
-											user.friendList?.some(
-												(friend) => friend.friendId == item.owner
-											)
-									))
-						)
+					{openLoading && <ListSkeleton rows={5} />}
+					{!openLoading && visibleTopics.length === 0 && (
+						<EmptyState
+							compact
+							icon={<TagIcon />}
+							title="No topics for this period"
+							description="Add a hashtag when you create a post or event and it will show up here."
+						/>
+					)}
+					{!openLoading && visibleTopics
 						.map((posts) => (
 							<Box
 								key={posts.id}

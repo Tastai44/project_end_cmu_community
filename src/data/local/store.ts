@@ -136,6 +136,14 @@ export class LocalStore {
 		this.fileListeners.forEach((listener) => listener());
 	}
 
+	/** Called after any file is added or replaced (in this tab or another one). */
+	subscribeFiles(listener: () => void): () => void {
+		this.fileListeners.add(listener);
+		return () => {
+			this.fileListeners.delete(listener);
+		};
+	}
+
 	fileUrlList(): string[] {
 		return Array.from(this.fileUrls.values());
 	}

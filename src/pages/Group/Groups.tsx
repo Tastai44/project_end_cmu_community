@@ -8,7 +8,8 @@ import { NavLink } from "react-router-dom";
 import EachGroup from "../../components/Groups/EachGroup";
 import SearchIcon from "@mui/icons-material/Search";
 import { themeApp } from "../../utils/Theme";
-import Loading from "../../components/Loading";
+import Diversity3OutlinedIcon from "@mui/icons-material/Diversity3Outlined";
+import { EmptyState, ListSkeleton } from "../../components/ui";
 import { api } from "../../data";
 
 export default function Groups() {
@@ -17,7 +18,7 @@ export default function Groups() {
 	const userInfo = JSON.parse(localStorage.getItem("user") || "null");
 	const [openSearch, setOpenSearch] = useState<boolean>(false);
 	const [inFoUser, setInFoUser] = useState<User[]>([]);
-	const [openLoading, setOpenLoading] = useState(false);
+	const [openLoading, setOpenLoading] = useState(true);
 
 	useEffect(() => {
 		setOpenLoading(true);
@@ -52,11 +53,16 @@ export default function Groups() {
 		setOpenSearch(false);
 	};
 
+	// Public groups plus private groups you host or belong to.
+	const visibleGroups = groupData.filter(
+		(item) =>
+			item.status === "Public" ||
+			(item.hostId === userInfo.uid) ||
+			item.members.some((member) => member === userInfo.uid)
+	);
+
 	return (
 		<>
-			<Loading
-				openLoading={openLoading}
-			/>
 			<Modal
 				open={open}
 				onClose={handleClose}
@@ -125,18 +131,23 @@ export default function Groups() {
 				</Box>
 				<Divider style={{ background: "var(--app-divider)", marginBottom: 10 }} />
 				<Box sx={{ maxHeight: "500px", overflow: "auto" }}>
-					{groupData
-						.filter(
-							(item) =>
-								item.status === "Public" ||
-								(item.hostId === userInfo.uid) ||
-								item.members.some((member) => member === userInfo.uid)
-						)
-						.map((g) => (
+					{openLoading ? (
+						<ListSkeleton rows={4} avatar="rounded" />
+					) : visibleGroups.length === 0 ? (
+						<EmptyState
+							compact
+							icon={<Diversity3OutlinedIcon />}
+							title="No groups yet"
+							description="Create a group to bring people together around a class, club or interest."
+							action={<Button variant="contained" onClick={handleOpen}>Create group</Button>}
+						/>
+					) : (
+						visibleGroups.map((g) => (
 							<NavLink key={g.gId} to={`/groupDetail/${g.gId}`}>
 								<EachGroup title={g.groupName} />
 							</NavLink>
-						))}
+						))
+					)}
 				</Box>
 			</Box>
 		</>

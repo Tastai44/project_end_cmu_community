@@ -4,10 +4,11 @@ import { Post } from "../interface/PostContent";
 import Content from "../components/Report/Content";
 import { EventPost } from "../interface/Event";
 import EventContent from "../components/Report/EventContent";
-import { Box, Stack, Typography } from "@mui/material";
+import { Box, Paper, Stack } from "@mui/material";
 import SearchBar from "../helper/SearchBar";
 import { themeApp } from "../utils/Theme";
-import Loading from "../components/Loading";
+import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
+import { EmptyState, PostListSkeleton } from "../components/ui";
 import { api } from "../data";
 import { containsText } from "../helper/textMatch";
 
@@ -15,7 +16,7 @@ export default function ReportContent() {
 	const [postData, setPostData] = useState<Post[]>([]);
 	const [eventData, setEventData] = useState<EventPost[]>([]);
 	const [searchValue, setValue] = useState("");
-	const [openLoading, setOpenLoading] = useState(false);
+	const [openLoading, setOpenLoading] = useState(true);
 	const [imageUrls, setImageUrls] = useState<string[]>([]);
 
 	useEffect(() => {
@@ -53,9 +54,6 @@ export default function ReportContent() {
 
 	return (
 		<Box sx={{ width: "100%" }}>
-			<Loading
-				openLoading={openLoading}
-			/>
 			<Stack spacing={2}>
 				<Item
 					sx={{
@@ -180,18 +178,17 @@ export default function ReportContent() {
 									))}
 					</Box>
 				)}
-				<Box sx={{ display: "flex", justifyContent: "center" }}>
-					{(!openLoading && eventData.flatMap((e) => e.reportEvent).length == 0 &&
-						postData.flatMap((s) => s.reportPost).length == 0) && (
-							<Typography variant="h4" sx={{
-								color: "var(--app-text)", [themeApp.breakpoints.down("md")]: {
-									fontSize: "20px"
-								},
-							}}>
-								There is no report content.
-							</Typography>
-						)}
-				</Box>
+				{openLoading && <PostListSkeleton count={2} />}
+				{(!openLoading && eventData.flatMap((e) => e.reportEvent).length == 0 &&
+					postData.flatMap((s) => s.reportPost).length == 0) && (
+						<Paper>
+							<EmptyState
+								icon={<FlagOutlinedIcon />}
+								title="No reported content"
+								description="Posts and events that people report will appear here for review."
+							/>
+						</Paper>
+					)}
 
 			</Stack>
 		</Box>

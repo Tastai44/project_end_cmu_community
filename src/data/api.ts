@@ -186,6 +186,11 @@ export interface FilesApi {
 	 * keep matching with `urls.find(u => u.includes(fileName))`.
 	 */
 	listUrls(): Promise<string[]>;
+	/**
+	 * GET /files, re-read when files change (poll or SignalR in the HTTP implementation).
+	 * Calls `listener` once right away and again after every upload.
+	 */
+	watchUrls(listener: Listener<string[]>): Unsubscribe;
 }
 
 export interface DataApi {

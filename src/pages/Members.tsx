@@ -4,7 +4,8 @@ import MemberCard from "../components/Members/MemberCard";
 import SearchBar from "../helper/SearchBar";
 import { themeApp } from "../utils/Theme";
 import { User } from "../interface/User";
-import Loading from "../components/Loading";
+import PeopleOutlineIcon from "@mui/icons-material/PeopleOutline";
+import { CardGridSkeleton, EmptyState } from "../components/ui";
 import { api } from "../data";
 import { containsText } from "../helper/textMatch";
 
@@ -13,7 +14,7 @@ export default function Members() {
     const [otherMembers, setOtherMembers] = useState<User[]>([]);
     const [user, setUser] = useState<User[]>([]);
     const [searchValue, setValue] = useState("");
-    const [openLoading, setOpenLoading] = useState(false);
+    const [openLoading, setOpenLoading] = useState(true);
 
     useEffect(() => {
         setOpenLoading(true);
@@ -38,6 +39,19 @@ export default function Members() {
         setValue(value);
     };
 
+    // People who are not your friends yet, optionally filtered by name, faculty or year.
+    const visibleMembers = otherMembers.filter(
+        (f) =>
+            !user.some((m) =>
+                m.friendList?.some((s) => f.uid === s.friendId)
+            ) &&
+            (searchValue == "" ||
+                containsText(f.firstName, searchValue) ||
+                containsText(f.lastName, searchValue) ||
+                containsText(f.faculty, searchValue) ||
+                f.year == searchValue)
+    );
+
     return (
         <Box
             sx={{
@@ -51,9 +65,6 @@ export default function Members() {
                 },
             }}
         >
-            <Loading
-                openLoading={openLoading}
-            />
             <Box
                 sx={{
                     display: "flex",
@@ -102,54 +113,30 @@ export default function Members() {
 
                 </Box>
             </Box>
-            {searchValue == "" ? (
+            {openLoading ? (
+                <CardGridSkeleton count={8} minWidth={200} />
+            ) : visibleMembers.length === 0 ? (
+                <EmptyState
+                    icon={<PeopleOutlineIcon />}
+                    title={searchValue ? "No matching people" : "No new people to show"}
+                    description={searchValue ? "Try a different name, faculty or year." : "Everyone here is already your friend."}
+                />
+            ) : (
                 <Grid sx={{
                     flexGrow: 1, gap: "30px", [themeApp.breakpoints.down("md")]: {
                         justifyContent: "center",
                     },
                 }} container >
-                    {otherMembers
-                        .filter(
-                            (member) =>
-                                !user.some((u) =>
-                                    u.friendList?.some((s) => member.uid == s.friendId)
-                                )
-                        )
-                        .map((otherUser) => (
-                            <MemberCard
-                                key={otherUser.uid}
-                                username={`${otherUser.firstName} ${otherUser.lastName}`}
-                                profilePhoto={
-                                    otherUser.profilePhoto ? otherUser.profilePhoto : ""
-                                }
-                                uId={otherUser.uid}
-                            />
-                        ))}
-                </Grid>
-            ) : (
-                <Grid sx={{ flexGrow: 1, gap: "30px" }} container>
-                    {otherMembers
-                        .filter(
-                            (f) =>
-                                !user.some((m) =>
-                                    m.friendList?.some((s) => f.uid === s.friendId)
-                                ) &&
-                                (containsText(f.firstName, searchValue) ||
-                                    containsText(f.lastName, searchValue) ||
-                                    containsText(f.faculty, searchValue)
-                                    || f.year == searchValue
-                                )
-                        )
-                        .map((otherUser) => (
-                            <MemberCard
-                                key={otherUser.uid}
-                                username={`${otherUser.firstName} ${otherUser.lastName}`}
-                                profilePhoto={
-                                    otherUser.profilePhoto ? otherUser.profilePhoto : ""
-                                }
-                                uId={otherUser.uid}
-                            />
-                        ))}
+                    {visibleMembers.map((otherUser) => (
+                        <MemberCard
+                            key={otherUser.uid}
+                            username={`${otherUser.firstName} ${otherUser.lastName}`}
+                            profilePhoto={
+                                otherUser.profilePhoto ? otherUser.profilePhoto : ""
+                            }
+                            uId={otherUser.uid}
+                        />
+                    ))}
                 </Grid>
             )}
         </Box>
