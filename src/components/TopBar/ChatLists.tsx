@@ -1,9 +1,7 @@
 import { useState, SyntheticEvent, ChangeEvent, useEffect } from "react";
 import { Box, Modal, IconButton, Typography, TextField } from "@mui/material";
 import Tab from "@mui/material/Tab";
-import TabContext from "@mui/lab/TabContext";
-import TabList from "@mui/lab/TabList";
-import TabPanel from "@mui/lab/TabPanel";
+import Tabs from "@mui/material/Tabs";
 import CancelIcon from "@mui/icons-material/Cancel";
 import SearchIcon from "@mui/icons-material/Search";
 import { styleChatList } from "../../utils/styleBox";
@@ -101,7 +99,7 @@ export default function ChatLists(props: IData) {
                         </IconButton>
                     </Box>
 
-                    <TabContext value={value}>
+                    <>
                         <Box
                             sx={{
                                 borderBottom: 1,
@@ -114,7 +112,7 @@ export default function ChatLists(props: IData) {
                                 },
                             }}
                         >
-                            <TabList onChange={handleChange} aria-label="lab API tabs example">
+                            <Tabs value={value} onChange={handleChange} aria-label="Chat list tabs">
                                 <Tab
                                     label="Friends"
                                     value="1"
@@ -129,7 +127,7 @@ export default function ChatLists(props: IData) {
                                         fontSize: "20px",
                                     }}
                                 />
-                            </TabList>
+                            </Tabs>
                             <Box sx={{
                                 display: "flex", justifyContent: "center"
                             }}>
@@ -150,7 +148,8 @@ export default function ChatLists(props: IData) {
                                 />
                             </Box>
                         </Box>
-                        <TabPanel value="1">
+                        {value === "1" && (
+                        <Box role="tabpanel" sx={{ p: 3 }}>
                             <Box sx={{ minheight: "200px", maxHeight: "400px", overflow: "auto" }}>
                                 {inFoUser.some((user) => user.friendList?.length !== 0) ? (
                                     <Box>
@@ -182,8 +181,10 @@ export default function ChatLists(props: IData) {
                                     <Typography sx={{ p: 1 }}>You have no friend</Typography>
                                 )}
                             </Box>
-                        </TabPanel>
-                        <TabPanel value="2">
+                        </Box>
+                        )}
+                        {value === "2" && (
+                        <Box role="tabpanel" sx={{ p: 3 }}>
                             <Box sx={{ minheight: "200px", maxHeight: "400px", overflow: "auto" }}>
                                 {groupData.some(
                                     (group) =>
@@ -221,8 +222,9 @@ export default function ChatLists(props: IData) {
                                     <Typography sx={{ p: 1 }}>You have no group</Typography>
                                 )}
                             </Box>
-                        </TabPanel>
-                    </TabContext>
+                        </Box>
+                        )}
+                    </>
                 </Box>
             </Modal>
         </>

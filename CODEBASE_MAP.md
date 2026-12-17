@@ -10,8 +10,8 @@
 |---|---|
 | Type | Client-only SPA. No backend in this repo; a .NET HTTP API is planned to replace the temporary store. |
 | Language | TypeScript 5 (strict, `noUnusedLocals`/`noUnusedParameters`) |
-| Framework | React 18 + Vite 4 + react-router-dom 6 |
-| UI | MUI 5 (`@mui/lab` pinned to `5.0.0-alpha.170`), Emotion, notistack toasts via `components/PopupAlert.tsx`. Facebook-style layout, CMU purple brand color, light/dark mode (see §6). |
+| Framework | React 18 + Vite 8 + react-router-dom 7. `vite.config.ts` aliases `@mui/icons-material/<Icon>` to its `esm/` build (Vite 8 CJS interop breaks the default icon imports otherwise). |
+| UI | MUI 5, Emotion, notistack toasts via `components/PopupAlert.tsx`. Facebook-style layout, CMU purple brand color, light/dark mode (see §6). |
 | Auth | `@supabase/supabase-js` v2 (Google + email/password), or local demo auth when unconfigured |
 | Data | `src/data` repository layer → `src/data/local` IndexedDB store (temporary) |
 | Tests | None. Verify with lint, tsc, build and by running the app. |

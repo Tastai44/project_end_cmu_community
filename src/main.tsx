@@ -16,7 +16,7 @@ initData()
 	.finally(() => root.render(
 	<ColorModeProvider>
 		<React.StrictMode>
-			<BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+			<BrowserRouter>
 				<SnackbarProvider>
 					<AuthProvider>
 						<App />
