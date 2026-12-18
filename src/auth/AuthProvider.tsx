@@ -21,9 +21,18 @@ function splitName(user: AuthUser): { firstName: string; lastName: string } {
 	return { firstName: user.email.split("@")[0], lastName: "" };
 }
 
+/** The call in flight per user: sign-in fires several auth events at once (and StrictMode runs effects twice). */
+const pendingProfiles = new Map<string, Promise<User>>();
+
 /** Creates the app profile on first login and marks the user active (PUT /users/me with the API). */
 function ensureProfile(user: AuthUser): Promise<User> {
-	return api.users.ensureProfile({ uid: user.id, email: user.email, ...splitName(user) });
+	const pending = pendingProfiles.get(user.id);
+	if (pending) return pending;
+	const call = api.users
+		.ensureProfile({ uid: user.id, email: user.email, ...splitName(user) })
+		.finally(() => pendingProfiles.delete(user.id));
+	pendingProfiles.set(user.id, call);
+	return call;
 }
 
 // The API (VITE_API_URL) authenticates every call with the signed-in user's token.
