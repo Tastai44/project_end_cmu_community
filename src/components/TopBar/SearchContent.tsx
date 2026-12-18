@@ -87,6 +87,7 @@ export default function SearchContent(props: IData) {
                         <SearchBar
                             searchValue={searchValue}
                             handleSearch={handleSearch}
+                            label="Search people, groups and topics"
                             backgroupColor={'var(--app-surface)'}
                             inputRef={inputRef}
                         />

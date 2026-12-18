@@ -3,6 +3,7 @@ import UserAvatar from "../ui/UserAvatar";
 import InsertPhotoIcon from "@mui/icons-material/InsertPhoto";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
 import EmojiEmotionsIcon from "@mui/icons-material/EmojiEmotions";
+import { composerAccents } from "../../utils/accents";
 
 interface ComposerBarProps {
     firstName?: string;
@@ -53,13 +54,13 @@ export default function ComposerBar({ firstName, lastName, avatarUrl, onOpen }: 
             </Box>
             <Divider sx={{ mt: 1.5, mb: 1 }} />
             <Box sx={{ display: "flex", gap: 0.5 }}>
-                <Button onClick={onOpen} startIcon={<InsertPhotoIcon sx={{ color: "#45BD62" }} />} sx={actionSx}>
+                <Button onClick={onOpen} startIcon={<InsertPhotoIcon sx={{ color: composerAccents.photo }} />} sx={actionSx}>
                     Photo
                 </Button>
-                <Button onClick={onOpen} startIcon={<LocationOnIcon sx={{ color: "#F5533D" }} />} sx={actionSx}>
+                <Button onClick={onOpen} startIcon={<LocationOnIcon sx={{ color: composerAccents.location }} />} sx={actionSx}>
                     Location
                 </Button>
-                <Button onClick={onOpen} startIcon={<EmojiEmotionsIcon sx={{ color: "#F7B928" }} />} sx={actionSx}>
+                <Button onClick={onOpen} startIcon={<EmojiEmotionsIcon sx={{ color: composerAccents.feeling }} />} sx={actionSx}>
                     Feeling
                 </Button>
             </Box>

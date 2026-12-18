@@ -10,8 +10,8 @@ import { useImageUrls } from "../../hooks/useImageUrls";
 
 export const StyledBadge = styled(Badge)(({ theme }) => ({
 	"& .MuiBadge-badge": {
-		backgroundColor: "#44b700",
-		color: "#44b700",
+		backgroundColor: theme.palette.success.main,
+		color: theme.palette.success.main,
 		boxShadow: `0 0 0 2px ${theme.palette.background.paper}`,
 		"&::after": {
 			position: "absolute",

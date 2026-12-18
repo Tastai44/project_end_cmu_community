@@ -139,6 +139,7 @@ export default function EditEvent(props: IData & Ihandle) {
                 }
             } catch (error) {
                 console.error(error);
+                PopupAlert("Couldn't read that photo. Try a JPG or PNG.", "error");
             }
         } else if (isExtensionValid) {
             const selectedFile = event.target.files?.[0];
@@ -433,7 +434,7 @@ export default function EditEvent(props: IData & Ihandle) {
                 {previewImages == "" ? (
                     <Box>
                         <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-                            <IconButton onClick={handleClearImage}>
+                            <IconButton aria-label="Remove photo" onClick={handleClearImage}>
                                 <CancelIcon />
                             </IconButton>
                         </Box>
@@ -443,14 +444,14 @@ export default function EditEvent(props: IData & Ihandle) {
                             rowHeight={160}
                         >
                             <ImageListItem>
-                                <img src={props.imageUrls.find((item) => item.includes(oldPicture))} alt={`Preview`} loading="lazy" />
+                                <img src={props.imageUrls.find((item) => item.includes(oldPicture))} alt="Cover photo" loading="lazy" />
                             </ImageListItem>
                         </ImageList>
                     </Box>
                 ) : (
                     <Box>
                         <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-                            <IconButton onClick={handleClearImage}>
+                            <IconButton aria-label="Remove photo" onClick={handleClearImage}>
                                 <CancelIcon />
                             </IconButton>
                         </Box>
@@ -460,7 +461,7 @@ export default function EditEvent(props: IData & Ihandle) {
                             rowHeight={160}
                         >
                             <ImageListItem>
-                                <img src={previewImages} alt={`Preview`} loading="lazy" />
+                                <img src={previewImages} alt="Cover photo" loading="lazy" />
                             </ImageListItem>
                         </ImageList>
                     </Box>

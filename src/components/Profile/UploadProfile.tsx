@@ -22,7 +22,7 @@ export default function UploadProfile(props: IData) {
                 {props.previewImages !== null && (
                     <Box>
                         <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-                            <IconButton onClick={props.handleClearImage}>
+                            <IconButton aria-label="Remove photo" onClick={props.handleClearImage}>
                                 <CancelIcon sx={{ color: "var(--app-text)" }} />
                             </IconButton>
                         </Box>
@@ -53,7 +53,7 @@ export default function UploadProfile(props: IData) {
                     <Button
                         sx={{
                             backgroundColor: "primary.main",
-                            color: "#fff",
+                            color: "primary.contrastText",
                             "&:hover": { backgroundColor: "primary.dark" },
                         }}
                         onClick={props.handleUpload}

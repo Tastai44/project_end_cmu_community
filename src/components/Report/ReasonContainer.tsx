@@ -134,6 +134,7 @@ export default function ReasonContainer(props: IData & IFunction) {
 			}
 		} catch (error) {
 			console.error("Error approving report:", error);
+			PopupAlert("Couldn't update the report. Please try again.", "error");
 		}
 	};
 
@@ -146,7 +147,7 @@ export default function ReasonContainer(props: IData & IFunction) {
 				aria-describedby="modal-modal-description"
 			>
 				<Box sx={{ ...styleBoxPop, p: { xs: 2, md: 4 } }}>
-					<IconButton onClick={props.handleCloseReason}>
+					<IconButton aria-label="Close" onClick={props.handleCloseReason}>
 						<CancelIcon />
 					</IconButton>
 					{postData
@@ -240,7 +241,7 @@ export default function ReasonContainer(props: IData & IFunction) {
 																}
 															/>
 															<ListItemAvatar>
-																<IconButton onClick={handleOpenUserMenu}>
+																<IconButton aria-label="More options" onClick={handleOpenUserMenu}>
 																	<MoreHorizIcon />
 																</IconButton>
 																<Menu

@@ -3,6 +3,7 @@ import { ListItem, ListItemAvatar, Avatar, ListItemText, Typography } from '@mui
 
 import { User } from '../../interface/User';
 import { api } from "../../data";
+import { clickableProps } from "../../helper/a11y";
 
 interface IData {
     message: string;
@@ -43,7 +44,7 @@ export default function NotiCard(props: IData) {
     return (
         <>
             <ListItem
-                onClick={() => handleOpenChat(props.senderId)}
+                {...clickableProps(() => handleOpenChat(props.senderId))}
                 alignItems="flex-start"
                 sx={{
                     cursor: "pointer",
@@ -55,7 +56,7 @@ export default function NotiCard(props: IData) {
             >
                 <ListItemAvatar>
                     <Avatar
-                        alt="profile"
+                        alt=""
                         src={props.imageUrls.find((item) => item.includes(inFoUser.find((user) => user.profilePhoto)?.profilePhoto ?? ""))}
                     />
                 </ListItemAvatar>

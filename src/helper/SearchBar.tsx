@@ -45,6 +45,8 @@ interface IData {
     handleSearch: (event: ChangeEvent<HTMLInputElement>) => void;
     backgroupColor: string;
     inputRef?: Ref<HTMLInputElement>;
+    /** What is being searched; read out by screen readers and shown as the placeholder. */
+    label?: string;
 }
 export default function SearchBar(props: IData) {
     return (
@@ -65,8 +67,8 @@ export default function SearchBar(props: IData) {
                 </SearchIconWrapper>
                 <StyledInputBase
                     sx={{ width: "100%" }}
-                    placeholder="Search…"
-                    inputProps={{ "aria-label": "search" }}
+                    placeholder={`${props.label ?? "Search"}…`}
+                    inputProps={{ "aria-label": props.label ?? "Search" }}
                     onChange={props.handleSearch}
                     value={props.searchValue}
                     inputRef={props.inputRef}

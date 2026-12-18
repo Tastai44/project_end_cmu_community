@@ -130,6 +130,7 @@ export default function ReportContent(props: Idata) {
 			}
 		} catch (error) {
 			console.error("Error approving report:", error);
+			PopupAlert("Couldn't update the report. Please try again.", "error");
 		}
 	};
 
@@ -205,7 +206,7 @@ export default function ReportContent(props: Idata) {
 									}
 								/>
 								<ListItemAvatar>
-									<IconButton onClick={handleOpenUserMenu}>
+									<IconButton aria-label="More options" onClick={handleOpenUserMenu}>
 										<MoreHorizIcon />
 									</IconButton>
 									<Menu
@@ -300,7 +301,7 @@ export default function ReportContent(props: Idata) {
 										<ImageListItem key={index} sx={{ borderRadius: '20px' }}>
 											<img
 												src={props.imageUrls.find((item) => item.includes(image))}
-												alt={`Preview ${index}`}
+												alt={`Photo ${index + 1}`}
 												loading="lazy"
 												style={{ borderRadius: '20px' }}
 											/>
@@ -318,7 +319,7 @@ export default function ReportContent(props: Idata) {
 										<ImageListItem key={index} sx={{ borderRadius: '20px' }}>
 											<img
 												src={props.imageUrls.find((item) => item.includes(image))}
-												alt={`Preview ${index}`}
+												alt={`Photo ${index + 1}`}
 												loading="lazy"
 												style={{ borderRadius: '20px' }}
 											/>

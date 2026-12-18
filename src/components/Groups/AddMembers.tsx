@@ -47,6 +47,7 @@ export default function AddMembers(props: IFunction & IData) {
 			await api.groupMessages.addParticipants(props.gId, member);
 		} catch (error) {
 			console.error("Error updating participants:", error);
+			PopupAlert("Couldn't add members. Please try again.", "error");
 		}
 	};
 
@@ -61,6 +62,7 @@ export default function AddMembers(props: IFunction & IData) {
 			})
 			.catch((error) => {
 				console.error("Error adding likes: ", error);
+				PopupAlert("Couldn't add members. Please try again.", "error");
 			});
 	};
 
@@ -138,7 +140,7 @@ export default function AddMembers(props: IFunction & IData) {
 					<Button
 						sx={{
 							backgroundColor: "primary.main",
-							color: "#fff",
+							color: "primary.contrastText",
 							"&:hover": { backgroundColor: "primary.dark" },
 						}}
 						onClick={addMember}

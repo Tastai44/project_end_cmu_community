@@ -89,7 +89,7 @@ export default function MessageBody(props: IData) {
                           whiteSpace: "pre-wrap",
                           wordWrap: "break-word",
                           bgcolor: chat.senderId === userInfo.uid ? "primary.main" : "var(--app-surface-strong)",
-                          color: chat.senderId === userInfo.uid ? "#fff" : "text.primary",
+                          color: chat.senderId === userInfo.uid ? "primary.contrastText" : "text.primary",
                         }}
                       >
                         {chat.message}
@@ -170,7 +170,7 @@ export default function MessageBody(props: IData) {
                                                     <ImageListItem key={index}>
                                                         <img
                                                             src={props.imageUrls.find((item) => item.includes(image))}
-                                                            alt={`Preview ${index}`}
+                                                            alt={`Photo ${index + 1}`}
                                                             loading="lazy"
                                                             style={{ borderRadius: "10px" }}
                                                         />

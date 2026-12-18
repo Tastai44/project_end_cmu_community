@@ -81,6 +81,7 @@ export default function DeleteMember(props: IData & IFunction) {
 			})
 			.catch((error) => {
 				console.error("Error adding likes: ", error);
+				PopupAlert("Couldn't remove members. Please try again.", "error");
 			});
 	};
 
@@ -106,6 +107,7 @@ export default function DeleteMember(props: IData & IFunction) {
 				<SearchBar
 					searchValue={searchValue}
 					handleSearch={handleSearch}
+					label="Search members"
 					backgroupColor={'var(--app-surface)'}
 				/>
 			</Box>
@@ -147,7 +149,7 @@ export default function DeleteMember(props: IData & IFunction) {
 					onClick={DeleteMember}
 					sx={{
 						backgroundColor: "primary.main",
-						color: "#fff",
+						color: "primary.contrastText",
 						"&:hover": { backgroundColor: "primary.dark" },
 					}}
 				>

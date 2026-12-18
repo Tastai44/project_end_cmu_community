@@ -132,6 +132,7 @@ export default function ShareCard(props: IData & IFunction) {
 
             if (!postExists) {
                 console.error("Post not found");
+                PopupAlert("Couldn't share the post. Please try again.", "error");
                 return;
             }
 
@@ -169,6 +170,7 @@ export default function ShareCard(props: IData & IFunction) {
                     PopupAlert("Share successfully", "success");
                 } catch (error) {
                     console.error("Error share", error);
+                    PopupAlert("Couldn't share the post. Please try again.", "error");
                 }
             } else {
                 const updateShare = {
@@ -189,6 +191,7 @@ export default function ShareCard(props: IData & IFunction) {
             }
         } catch (error) {
             console.error("Error sharing:", error);
+            PopupAlert("Couldn't share the post. Please try again.", "error");
         }
     };
 
@@ -205,6 +208,7 @@ export default function ShareCard(props: IData & IFunction) {
 
             if (!eventExists) {
                 console.error("Post not found");
+                PopupAlert("Couldn't share the event. Please try again.", "error");
                 return;
             }
 
@@ -239,6 +243,7 @@ export default function ShareCard(props: IData & IFunction) {
                     PopupAlert("Share successfully", "success");
                 } catch (error) {
                     console.error("Error share", error);
+                    PopupAlert("Couldn't share the event. Please try again.", "error");
                 }
             } else {
                 const updatedEvent = {
@@ -253,6 +258,7 @@ export default function ShareCard(props: IData & IFunction) {
             }
         } catch (error) {
             console.error(error);
+            PopupAlert("Couldn't share the event. Please try again.", "error");
         }
     };
 
@@ -305,6 +311,7 @@ export default function ShareCard(props: IData & IFunction) {
                             <SearchBar
                                 searchValue={searchValue}
                                 handleSearch={handleSearch}
+                                label="Search where to share"
                                 backgroupColor={"var(--app-surface)"}
                             />
                         </Box>
@@ -390,7 +397,7 @@ export default function ShareCard(props: IData & IFunction) {
                         }
                         sx={{
                             backgroundColor: "primary.main",
-                            color: "#fff",
+                            color: "primary.contrastText",
                             "&:hover": { backgroundColor: "primary.dark" },
                         }}
                     >

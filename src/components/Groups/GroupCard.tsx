@@ -59,7 +59,7 @@ export default function GroupCard({ group, role }: GroupCardProps) {
 					to={to}
 					tabIndex={-1}
 					aria-hidden
-					sx={{ bgcolor: "var(--app-primary-soft)", color: "primary.main", "&:hover": { bgcolor: "var(--app-surface-hover)" } }}
+					sx={{ bgcolor: "var(--app-primary-soft)", color: "var(--app-primary-text)", "&:hover": { bgcolor: "var(--app-surface-hover)" } }}
 				>
 					View group
 				</Button>

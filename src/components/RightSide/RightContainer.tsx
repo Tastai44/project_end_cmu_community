@@ -78,7 +78,7 @@ const chipSx = (selected: boolean) => ({
     px: 1.5,
     minWidth: 0,
     borderRadius: "999px",
-    color: selected ? "primary.main" : "text.secondary",
+    color: selected ? "var(--app-primary-text)" : "text.secondary",
     bgcolor: selected ? "var(--app-primary-soft)" : "transparent",
     "&:hover": { bgcolor: selected ? "var(--app-primary-soft)" : "var(--app-surface-hover)" },
 });
@@ -203,7 +203,7 @@ export default function RightContainer() {
                                                 flexShrink: 0,
                                                 borderRadius: 2,
                                                 bgcolor: "var(--app-primary-soft)",
-                                                color: "primary.main",
+                                                color: "var(--app-primary-text)",
                                                 display: "flex",
                                                 flexDirection: "column",
                                                 alignItems: "center",
@@ -290,7 +290,7 @@ export default function RightContainer() {
 
             <SidebarSection title="Contacts">
                 <Box sx={{ px: 0 }}>
-                    <SearchBar searchValue={searchValue} handleSearch={(e: ChangeEvent<HTMLInputElement>) => setValue(e.target.value)} backgroupColor="var(--app-surface)" />
+                    <SearchBar label="Search contacts" searchValue={searchValue} handleSearch={(e: ChangeEvent<HTMLInputElement>) => setValue(e.target.value)} backgroupColor="var(--app-surface)" />
                 </Box>
                 <Box role="group" aria-label="Filter contacts" sx={{ display: "flex", gap: 1, px: 1, pb: 0.5 }}>
                     <Button size="small" aria-pressed={!onlineOnly} onClick={() => setOnlineOnly(false)} sx={chipSx(!onlineOnly)}>
@@ -325,7 +325,7 @@ export default function RightContainer() {
             </SidebarSection>
 
             <SidebarSection title="Group chats">
-                <SearchBar searchValue={searchGroupValue} handleSearch={(e: ChangeEvent<HTMLInputElement>) => setGroupValue(e.target.value)} backgroupColor="var(--app-surface)" />
+                <SearchBar label="Search group chats" searchValue={searchGroupValue} handleSearch={(e: ChangeEvent<HTMLInputElement>) => setGroupValue(e.target.value)} backgroupColor="var(--app-surface)" />
                 {myGroups.length > 0 ? (
                     <Box sx={{ maxHeight: 220, overflow: "auto" }}>
                         {myGroups.map((group) => (

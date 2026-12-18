@@ -53,7 +53,7 @@ export default function UserMenu(props: IData) {
             transformOrigin={{ horizontal: "right", vertical: "top" }}
             anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
         >
-            <Paper sx={{ mx: 1.5, mb: 1.5, p: 0.5, boxShadow: "0 2px 12px rgba(0, 0, 0, 0.15)" }}>
+            <Paper sx={{ mx: 1.5, mb: 1.5, p: 0.5, boxShadow: "var(--app-shadow-menu)" }}>
                 {props.inFoUser.map((m) => (
                     <MenuItem
                         key={m.uid}

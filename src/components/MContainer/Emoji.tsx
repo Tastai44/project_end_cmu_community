@@ -29,7 +29,7 @@ export default function Emoji({ handleClose, handleChangeEmoji }: IHandle) {
     return (
         <Box sx={styleBoxEmoji}>
             <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-                <IconButton onClick={handleClose}>
+                <IconButton aria-label="Close" onClick={handleClose}>
                     <CancelIcon />
                 </IconButton>
             </Box>
@@ -48,10 +48,21 @@ export default function Emoji({ handleClose, handleChangeEmoji }: IHandle) {
                 {emotionEmojis.map((emoji) => (
                     <Grid item xs={4} key={emoji.unified}>
                         <Paper
+                            component="button"
+                            type="button"
+                            aria-label={emoji.short_name.replace(/_/g, " ")}
+                            title={emoji.short_name.replace(/_/g, " ")}
                             sx={{
+                                width: "100%",
+                                py: 0.5,
+                                border: 0,
+                                font: "inherit",
+                                fontSize: 24,
+                                color: "inherit",
+                                cursor: "pointer",
                                 textAlign: "center",
                                 "&:hover": {
-                                    backgroundColor: "var(--app-primary)",
+                                    backgroundColor: "var(--app-primary-soft)",
                                 },
                             }}
                             onClick={() => handleGetEmoji(emoji.unified)}

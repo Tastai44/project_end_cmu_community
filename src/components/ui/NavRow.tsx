@@ -24,7 +24,7 @@ const rowSx = {
 	minHeight: 44,
 	color: "text.primary",
 	"&:hover": { bgcolor: "var(--app-surface-hover)" },
-	"&.active": { bgcolor: "var(--app-primary-soft)", color: "primary.main" },
+	"&.active": { bgcolor: "var(--app-primary-soft)", color: "var(--app-primary-text)" },
 	"&.active .MuiListItemText-primary": { fontWeight: 600 },
 } as const;
 

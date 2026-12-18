@@ -116,12 +116,15 @@ Relationships are by id string only. Deletes cascade as noted in §4 (the future
   (card 12, control 8, pill) and card/menu shadows. CssBaseline emits the same values as CSS variables:
   `--app-primary`, `--app-primary-dark`, `--app-primary-soft`, `--app-bg`, `--app-paper`, `--app-text`, `--app-text-secondary`,
   `--app-divider`, `--app-surface` (inputs, bubbles), `--app-surface-hover`, `--app-surface-strong` (secondary buttons), `--app-shadow`,
-  `--app-shadow-menu` (menus, floating windows), `--app-focus-ring`.
+  `--app-shadow-menu` (menus, floating windows), `--app-focus-ring`, `--app-on-primary` (text on a purple fill: white in light mode, near-black in dark mode, where white is only 3.1:1; use `primary.contrastText`), `--app-primary-text` (purple for text on `--app-primary-soft`, at least 4.5:1 in both modes; icons may keep `primary.main`).
 - **States:** keyboard focus shows a purple ring (`.Mui-focusVisible` and `:focus-visible` on links/buttons); never remove outlines.
-  `prefers-reduced-motion` disables animations. Content that is loading shows a skeleton from `components/ui`; the blocking
+  `prefers-reduced-motion` disables animations. `AppShell` starts with a "Skip to main content" link (to `main#main-content`); the feed side columns are named `aside` landmarks.
+  Every route sets the tab title via `helper/pageTitle.ts` (add new routes there). On touch screens icon buttons are at least 40×40 (theme), and hover-only controls also show under `(hover: none)`.
+  Icon-only buttons need an `aria-label`; a clickable element that is not a button uses `helper/a11y.ts` `clickableProps` (role, Tab focus, Enter/Space).
+  A failed user action shows `PopupAlert("Couldn't … Please try again.", "error")` besides logging; background updates (notifications, mark read) only log. Sign-in and password reset show errors inline in an `Alert`. Content that is loading shows a skeleton from `components/ui`; the blocking
   `Loading` overlay is only for actions in progress (saving, uploading, signing in). Empty lists show `EmptyState`.
   **Never hardcode colors.** Use palette paths in `sx` (`"text.secondary"`, `"primary.main"`) or `var(--app-*)`, which also works in `style={{}}`.
-  Fixed accent colors are only used where they're the same in both modes (shortcut/composer icons, the green "Create new account" button, the black photo stage).
+  Fixed accent colors are only used where they're the same in both modes (shortcut icons, composer icons from `utils/accents.ts`, the green "Create new account" button, the black photo stage and photo-count overlay).
 - **Dark mode:** `useColorMode()` (`utils/ColorModeContext`). The toggle is in the account menu (`TopBar/UserMenu`) and the mobile Menu drawer (`TopBar/SmallMenu`, opened from the bottom bar).
   The choice is saved in `localStorage["cmu-explore-color-mode"]`; the default follows the OS.
 - `themeApp` (light theme) is still exported only for `themeApp.breakpoints.*`, which many components use. Don't read colors from it.

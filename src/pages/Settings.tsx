@@ -14,6 +14,7 @@ import EditProfile from "../components/Profile/EditProfile";
 import { useColorMode } from "../utils/ColorModeContext";
 import { useAuth } from "../auth/AuthContext";
 import { useCurrentUser } from "../hooks/useCurrentUser";
+import PopupAlert from "../components/PopupAlert";
 
 /** Settings: appearance, account (profile, password) and sign out. Built only from features that already exist. */
 export default function Settings() {
@@ -28,6 +29,7 @@ export default function Settings() {
 			await signOut();
 		} catch (error) {
 			console.error("Error signing out: ", error);
+			PopupAlert("Couldn't log out. Please try again.", "error");
 		}
 		navigate("/login");
 	};

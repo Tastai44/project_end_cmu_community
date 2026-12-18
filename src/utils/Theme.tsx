@@ -19,6 +19,10 @@ declare module "@mui/material/styles" {
 	interface Palette {
 		surface: { main: string; hover: string; strong: string };
 		primarySoft: string;
+		/** Text on a primary-colored fill. Dark mode uses dark text: white on the light purple is only 3.1:1. */
+		onPrimary: string;
+		/** Purple for text on --app-primary-soft (selected rows, tinted buttons); main is under 4.5:1 there. */
+		primaryText: string;
 	}
 	interface PaletteOptions {
 		surface?: { main: string; hover: string; strong: string };
@@ -39,6 +43,8 @@ const tokens = {
 		primary: "#8E51E2",
 		primaryDark: "#7639C9",
 		primarySoft: "#F1E8FD",
+		onPrimary: "#FFFFFF",
+		primaryText: "#7639C9",
 		background: "#F0F2F5",
 		paper: "#FFFFFF",
 		text: "#050505",
@@ -55,6 +61,8 @@ const tokens = {
 		primary: "#A97BF0",
 		primaryDark: "#9663E6",
 		primarySoft: "#33264A",
+		onPrimary: "#18191A",
+		primaryText: "#B794F4",
 		background: "#18191A",
 		paper: "#242526",
 		text: "#E4E6EB",
@@ -80,7 +88,7 @@ export function buildTheme(mode: PaletteMode): Theme {
 	return createTheme({
 		palette: {
 			mode,
-			primary: { main: t.primary, dark: t.primaryDark, contrastText: "#FFFFFF" },
+			primary: { main: t.primary, dark: t.primaryDark, contrastText: t.onPrimary },
 			secondary: { main: t.textSecondary },
 			background: { default: t.background, paper: t.paper },
 			text: { primary: t.text, secondary: t.textSecondary },
@@ -116,6 +124,8 @@ export function buildTheme(mode: PaletteMode): Theme {
 						"--app-primary": t.primary,
 						"--app-primary-dark": t.primaryDark,
 						"--app-primary-soft": t.primarySoft,
+						"--app-on-primary": t.onPrimary,
+						"--app-primary-text": t.primaryText,
 						"--app-bg": t.background,
 						"--app-paper": t.paper,
 						"--app-text": t.text,
@@ -194,7 +204,12 @@ export function buildTheme(mode: PaletteMode): Theme {
 			},
 			MuiIconButton: {
 				styleOverrides: {
-					root: { border: "0px", "&:active": { boxShadow: "none" } },
+					root: {
+						border: "0px",
+						"&:active": { boxShadow: "none" },
+						// Finger-sized targets on touch screens; mouse layouts keep their compact sizes.
+						"@media (pointer: coarse)": { minWidth: 40, minHeight: 40 },
+					},
 				},
 			},
 			MuiDivider: {

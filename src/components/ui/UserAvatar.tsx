@@ -37,7 +37,7 @@ export default function UserAvatar({ name, photo, src, size = 40, sx, ...rest }:
 					fontSize: size * 0.4,
 					fontWeight: 600,
 					bgcolor: "var(--app-primary-soft)",
-					color: "primary.main",
+					color: "var(--app-primary-text)",
 				},
 				...(Array.isArray(sx) ? sx : [sx]),
 			]}

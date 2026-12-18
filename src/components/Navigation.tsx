@@ -19,6 +19,7 @@ import ChatLists from "./TopBar/ChatLists";
 import BottomNav from "./Layout/BottomNav";
 import { api } from "../data";
 import { useAuth } from "../auth/AuthContext";
+import PopupAlert from "./PopupAlert";
 
 export default function Navigation() {
 	const navigate = useNavigate();
@@ -119,6 +120,7 @@ export default function Navigation() {
 			await signOut();
 		} catch (error) {
 			console.error("Error signing out: ", error);
+			PopupAlert("Couldn't log out. Please try again.", "error");
 		}
 		navigate("/login");
 	};

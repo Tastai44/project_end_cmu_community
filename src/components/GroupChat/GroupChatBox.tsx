@@ -160,6 +160,7 @@ export default function GroupChatBox
 				reader.readAsDataURL(convertedFile);
 			} catch (error) {
 				console.error(error);
+				PopupAlert("Couldn't read that photo. Try a JPG or PNG.", "error");
 			}
 		} else if (isExtensionValid) {
 			reader.onloadend = () => {
@@ -218,6 +219,7 @@ export default function GroupChatBox
 			setReFreshImage(pre => pre + 1);
 		} catch (error) {
 			console.error("Error sending message:", error);
+			PopupAlert("Couldn't send your message. Please try again.", "error");
 		}
 	};
 
@@ -257,7 +259,7 @@ export default function GroupChatBox
 							justifyContent: "space-between",
 							pl: 0.5,
 							pr: 0.5,
-							boxShadow: "0 1px 2px rgba(0, 0, 0, 0.1)",
+							boxShadow: "var(--app-shadow)",
 							borderBottom: "1px solid var(--app-divider)",
 						}}
 					>
@@ -306,7 +308,7 @@ export default function GroupChatBox
 						}}
 					>
 						<Box sx={{ width: "auto", display: "flex" }}>
-							<IconButton size="large" onClick={handleUploadClick} disabled={emoji !== '' || message !== ''}>
+							<IconButton aria-label="Add photo" size="large" onClick={handleUploadClick} disabled={emoji !== '' || message !== ''}>
 								<input
 									type="file"
 									ref={fileInputRef}
@@ -319,7 +321,7 @@ export default function GroupChatBox
 									sx={{ color: "primary.main", fontSize: "20px" }}
 								/>
 							</IconButton>
-							<IconButton size="large" onClick={handletOpenEmoji} sx={{ mr: 1 }} disabled={message !== '' || previewImages.length !== 0}>
+							<IconButton aria-label="Add feeling" size="large" onClick={handletOpenEmoji} sx={{ mr: 1 }} disabled={message !== '' || previewImages.length !== 0}>
 								<EmojiEmotionsIcon
 									sx={{ color: "primary.main", fontSize: "20px" }}
 								/>
@@ -353,7 +355,7 @@ export default function GroupChatBox
 							value={message}
 							onChange={handleMessage}
 						/>
-						<IconButton
+						<IconButton aria-label="Send message"
 							onClick={handleSendMessage}
 							type="submit"
 						>
@@ -371,7 +373,7 @@ export default function GroupChatBox
 					{previewImages.length !== 0 && (
 						<Box>
 							<Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-								<IconButton onClick={handleClearImage}>
+								<IconButton aria-label="Remove photo" onClick={handleClearImage}>
 									<CancelIcon />
 								</IconButton>
 							</Box>
@@ -386,7 +388,7 @@ export default function GroupChatBox
 							>
 								{previewImages.map((image, index) => (
 									<ImageListItem key={index}>
-										<img src={image} alt={`Preview ${index}`} loading="lazy" />
+										<img src={image} alt={`Selected photo ${index + 1}`} loading="lazy" />
 									</ImageListItem>
 								))}
 							</ImageList>

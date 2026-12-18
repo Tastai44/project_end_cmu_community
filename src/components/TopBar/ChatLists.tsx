@@ -13,6 +13,7 @@ import ChatBox from "../Chat/ChatBox";
 import GroupChatBox from "../GroupChat/GroupChatBox";
 import { api } from "../../data";
 import { containsText } from "../../helper/textMatch";
+import { clickableProps } from "../../helper/a11y";
 
 interface IData {
     openChatList: boolean;
@@ -94,7 +95,7 @@ export default function ChatLists(props: IData) {
             <Modal open={props.openChatList} onClose={props.handleCloseChatList}>
                 <Box sx={styleChatList}>
                     <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-                        <IconButton onClick={props.handleCloseChatList}>
+                        <IconButton aria-label="Close" onClick={props.handleCloseChatList}>
                             <CancelIcon />
                         </IconButton>
                     </Box>
@@ -142,7 +143,8 @@ export default function ChatLists(props: IData) {
                                     InputProps={{
                                         startAdornment: <SearchIcon />,
                                     }}
-                                    placeholder="Search for chating"
+                                    placeholder="Search chats"
+                                    inputProps={{ "aria-label": "Search chats" }}
                                     onChange={handleSearch}
                                     value={searchValue}
                                 />
@@ -168,8 +170,8 @@ export default function ChatLists(props: IData) {
                                                 )
                                                 .map((friend) => (
                                                     <Box
-                                                        onClick={() => handleOpenChat(friend.friendId)}
-                                                        sx={{ cursor: "pointer" }}
+                                                        {...clickableProps(() => handleOpenChat(friend.friendId))}
+                                                        sx={{ cursor: "pointer", borderRadius: 2 }}
                                                         key={friend.friendId}
                                                     >
                                                         <UserCard userId={friend.friendId} />
@@ -206,8 +208,8 @@ export default function ChatLists(props: IData) {
                                             )
                                             .map((group) => (
                                                 <Box
-                                                    onClick={() => handleOpenGroupChat(group.gId)}
-                                                    sx={{ cursor: "pointer" }}
+                                                    {...clickableProps(() => handleOpenGroupChat(group.gId), `Open ${group.groupName} chat`)}
+                                                    sx={{ cursor: "pointer", borderRadius: 2 }}
                                                     key={group.gId}
                                                 >
                                                     <UserCard

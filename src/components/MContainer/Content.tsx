@@ -166,6 +166,7 @@ export default function Content(props: IData & IFunction) {
             })
             .catch((error) => {
                 console.error("Error adding comment: ", error);
+                PopupAlert("Couldn't post your comment. Please try again.", "error");
             });
     };
 
@@ -187,6 +188,7 @@ export default function Content(props: IData & IFunction) {
             await api.posts.removeLike(id, props.userId);
         } catch (error) {
             console.error("Error deleting like:", error);
+            PopupAlert("Couldn't update your like. Please try again.", "error");
         }
     };
 
@@ -217,6 +219,7 @@ export default function Content(props: IData & IFunction) {
                         })
                         .catch((error) => {
                             console.error("Error deleting post: ", error);
+                            PopupAlert("Couldn't delete the post. Please try again.", "error");
                         });
                 } else {
                     PopupAlert(
@@ -228,6 +231,7 @@ export default function Content(props: IData & IFunction) {
             })
             .catch((error) => {
                 console.error("Error fetching post: ", error);
+                PopupAlert("Couldn't delete the post. Please try again.", "error");
             });
     };
 
@@ -549,6 +553,7 @@ export default function Content(props: IData & IFunction) {
                                     name="text"
                                     size="small"
                                     placeholder="Write a comment…"
+                                    inputProps={{ "aria-label": "Write a comment" }}
                                     hiddenLabel
                                     variant="outlined"
                                     multiline

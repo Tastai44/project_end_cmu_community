@@ -69,7 +69,7 @@ export default function MessageNoti(props: IData) {
                     sx: {
                         overflow: "auto",
                         maxHeight: "500px",
-                        filter: "drop-shadow(0px 2px 8px rgba(0,0,0,0.32))",
+                        boxShadow: "var(--app-shadow-menu)",
                         mt: 1.5,
                         "& .MuiAvatar-root": {
                             width: 32,

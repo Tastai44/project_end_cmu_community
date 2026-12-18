@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import { Box, Button, Link, Paper, TextField } from "@mui/material";
+import { Alert, Box, Button, Link, Paper, TextField } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import PopupAlert from "../components/PopupAlert";
@@ -13,6 +13,8 @@ export default function ResetPassword() {
 	const [password, setPassword] = useState("");
 	const [confirm, setConfirm] = useState("");
 	const [busy, setBusy] = useState(false);
+	const [formError, setFormError] = useState("");
+	const mismatch = confirm !== "" && password !== confirm;
 
 	useEffect(() => {
 		auth.isRecoveryPending().then((pending) => setAllowed(pending || !!auth.user));
@@ -21,16 +23,17 @@ export default function ResetPassword() {
 	const handleSubmit = async (event: FormEvent) => {
 		event.preventDefault();
 		if (password !== confirm) {
-			PopupAlert("Passwords do not match", "warning");
+			setFormError("The two passwords don't match.");
 			return;
 		}
+		setFormError("");
 		setBusy(true);
 		try {
 			await auth.updatePassword(password);
 			PopupAlert("Password updated", "success");
 			navigate("/");
 		} catch (error) {
-			PopupAlert(error instanceof Error ? error.message : "Could not update password", "error");
+			setFormError(error instanceof Error ? error.message : "Couldn't update your password. Please try again.");
 		} finally {
 			setBusy(false);
 		}
@@ -64,7 +67,14 @@ export default function ResetPassword() {
 							autoComplete="new-password"
 							value={confirm}
 							onChange={(e) => setConfirm(e.target.value)}
+							error={mismatch}
+							helperText={mismatch ? "Doesn't match the new password" : undefined}
 						/>
+						{formError && (
+							<Alert severity="error" role="alert">
+								{formError}
+							</Alert>
+						)}
 						<Button type="submit" variant="contained" disabled={busy || !password}>
 							Update password
 						</Button>

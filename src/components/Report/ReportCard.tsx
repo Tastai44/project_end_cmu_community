@@ -50,6 +50,7 @@ export default function ReportCard(props: IFunction & IData) {
 			})
 			.catch((error) => {
 				console.error("Error adding comment: ", error);
+				PopupAlert("Couldn't send your report. Please try again.", "error");
 			});
 	};
 
@@ -89,7 +90,7 @@ export default function ReportCard(props: IFunction & IData) {
 				<Button
 					sx={{
 						backgroundColor: "primary.main",
-						color: "#fff",
+						color: "primary.contrastText",
 						"&:hover": { backgroundColor: "primary.dark" },
 					}}
 					onClick={submitPostReport}

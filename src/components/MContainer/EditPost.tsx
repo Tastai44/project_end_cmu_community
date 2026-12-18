@@ -39,6 +39,7 @@ import { resizeImage } from "../Functions/ResizeImage";
 import { validExtensions } from "../../helper/ImageLastName";
 import { api } from "../../data";
 import { FormHeader } from "../ui";
+import { composerAccents } from "../../utils/accents";
 
 interface IHandle {
 	handleCloseEditPost: () => void;
@@ -156,6 +157,7 @@ export default function EditPost(props: IHandle & Idata) {
 				reader.readAsDataURL(convertedFile);
 			} catch (error) {
 				console.error(error);
+				PopupAlert("Couldn't read that photo. Try a JPG or PNG.", "error");
 			}
 		} else if (isExtensionValid) {
 			reader.onloadend = () => {
@@ -226,9 +228,11 @@ export default function EditPost(props: IHandle & Idata) {
 				})
 				.catch((error) => {
 					console.error("Error fetching post: ", error);
+					PopupAlert("Couldn't save your changes. Please try again.", "error");
 				});
 		} catch (error) {
 			console.error("Error updating post: ", error);
+			PopupAlert("Couldn't save your changes. Please try again.", "error");
 		}
 	};
 
@@ -397,14 +401,14 @@ export default function EditPost(props: IHandle & Idata) {
 										hidden
 										accept="*"
 									/>
-									<InsertPhotoIcon sx={{ color: "green" }} />
+									<InsertPhotoIcon sx={{ color: composerAccents.photo }} />
 								</IconButton>
 							</Box>
 							<IconButton size="large" aria-label="Add location" onClick={handletOpenLocation}>
-								<LocationOnIcon color="error" />
+								<LocationOnIcon sx={{ color: composerAccents.location }} />
 							</IconButton>
 							<IconButton size="large" aria-label="Add feeling" onClick={handletOpenEmoji}>
-								<EmojiEmotionsIcon sx={{ color: "#FCE205" }} />
+								<EmojiEmotionsIcon sx={{ color: composerAccents.feeling }} />
 							</IconButton>
 						</Box>
 						<Box>
@@ -413,7 +417,7 @@ export default function EditPost(props: IHandle & Idata) {
 								onClick={updatePost}
 								sx={{
 									backgroundColor: "primary.main",
-									color: "#fff",
+									color: "primary.contrastText",
 									"&:hover": { backgroundColor: "primary.dark" },
 								}}
 								type="submit"
@@ -436,7 +440,7 @@ export default function EditPost(props: IHandle & Idata) {
 							>
 								{previewImages.map((image, index) => (
 									<ImageListItem key={index}>
-										<img src={image} alt={`Preview ${index}`} loading="lazy" />
+										<img src={image} alt={`Selected photo ${index + 1}`} loading="lazy" />
 									</ImageListItem>
 								))}
 							</ImageList>

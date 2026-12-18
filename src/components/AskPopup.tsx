@@ -34,7 +34,7 @@ export default function AskPopup(props: IFunction) {
                 <Button
                     sx={{
                         backgroundColor: "primary.main",
-                        color: "#fff",
+                        color: "primary.contrastText",
                         "&:hover": { backgroundColor: "primary.dark" },
                     }}
                     onClick={props.handleDelete}

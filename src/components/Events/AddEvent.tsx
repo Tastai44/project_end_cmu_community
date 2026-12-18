@@ -113,6 +113,7 @@ export default function AddEvent({ closeAdd }: Ihandle) {
                 }
             } catch (error) {
                 console.error(error);
+                PopupAlert("Couldn't read that photo. Try a JPG or PNG.", "error");
             }
         } else if (isExtensionValid) {
             const selectedFile = event.target.files?.[0];
@@ -430,7 +431,7 @@ export default function AddEvent({ closeAdd }: Ihandle) {
                 {previewImages !== '' && (
                     <Box>
                         <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-                            <IconButton onClick={handleClearImage}>
+                            <IconButton aria-label="Remove photo" onClick={handleClearImage}>
                                 <CancelIcon />
                             </IconButton>
                         </Box>
@@ -440,7 +441,7 @@ export default function AddEvent({ closeAdd }: Ihandle) {
                             rowHeight={160}
                         >
                             <ImageListItem>
-                                <img src={previewImages} alt={`Preview`} loading="lazy" />
+                                <img src={previewImages} alt="Cover photo" loading="lazy" />
                             </ImageListItem>
                         </ImageList>
                     </Box>

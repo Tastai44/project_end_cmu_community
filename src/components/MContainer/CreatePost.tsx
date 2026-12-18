@@ -40,6 +40,7 @@ import { validExtensions } from "../../helper/ImageLastName";
 import { resizeImage } from "../Functions/ResizeImage";
 import { api, newId } from "../../data";
 import { FormHeader } from "../ui";
+import { composerAccents } from "../../utils/accents";
 
 interface IHandle {
 	handleCloseCratePost: () => void;
@@ -151,6 +152,7 @@ export default function CreatePost({ handleCloseCratePost }: IHandle) {
 				reader.readAsDataURL(convertedFile);
 			} catch (error) {
 				console.error(error);
+				PopupAlert("Couldn't read that photo. Try a JPG or PNG.", "error");
 			}
 		} else if (isExtensionValid) {
 			reader.onloadend = () => {
@@ -242,6 +244,7 @@ export default function CreatePost({ handleCloseCratePost }: IHandle) {
 
 			} catch (error) {
 				console.error("Error adding post: ", error);
+				PopupAlert("Couldn't publish your post. Please try again.", "error");
 			}
 		} else {
 			setIsHashtag(true);
@@ -426,14 +429,14 @@ export default function CreatePost({ handleCloseCratePost }: IHandle) {
 										hidden
 										accept="*"
 									/>
-									<InsertPhotoIcon sx={{ color: "green" }} />
+									<InsertPhotoIcon sx={{ color: composerAccents.photo }} />
 								</IconButton>
 							</Box>
 							<IconButton size="large" aria-label="Add location" onClick={handletOpenLocation}>
-								<LocationOnIcon color="error" />
+								<LocationOnIcon sx={{ color: composerAccents.location }} />
 							</IconButton>
 							<IconButton size="large" aria-label="Add feeling" onClick={handletOpenEmoji}>
-								<EmojiEmotionsIcon sx={{ color: "#FCE205" }} />
+								<EmojiEmotionsIcon sx={{ color: composerAccents.feeling }} />
 							</IconButton>
 						</Box>
 						<Box>
@@ -442,7 +445,7 @@ export default function CreatePost({ handleCloseCratePost }: IHandle) {
 								onClick={createPost}
 								sx={{
 									backgroundColor: "primary.main",
-									color: "#fff",
+									color: "primary.contrastText",
 									"&:hover": { backgroundColor: "primary.dark" },
 								}}
 								type="submit"
@@ -462,7 +465,7 @@ export default function CreatePost({ handleCloseCratePost }: IHandle) {
 							<ImageList sx={{ width: "100%", height: "auto", maxHeight: "500px" }} cols={3} rowHeight={164}>
 								{previewImages.map((image, index) => (
 									<ImageListItem key={index}>
-										<img src={image} alt={`Preview ${index}`} loading="lazy" />
+										<img src={image} alt={`Selected photo ${index + 1}`} loading="lazy" />
 									</ImageListItem>
 								))}
 							</ImageList>

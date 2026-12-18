@@ -22,7 +22,7 @@ export default function LocationCard(props: IData) {
         >
             <Box sx={styleTable}>
                 <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-                    <IconButton onClick={props.handleCloseLocation}>
+                    <IconButton aria-label="Close" onClick={props.handleCloseLocation}>
                         <CancelIcon />
                     </IconButton>
                 </Box>
@@ -56,7 +56,7 @@ export default function LocationCard(props: IData) {
                         onClick={props.handletSaveLocation}
                         sx={{
                             backgroundColor: "primary.main",
-                            color: "#fff",
+                            color: "primary.contrastText",
                             "&:hover": { backgroundColor: "primary.dark" },
                         }}
                     >

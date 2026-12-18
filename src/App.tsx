@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Box, Fab, Zoom } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
@@ -29,6 +29,7 @@ import RightContainer from "./components/RightSide/RightContainer";
 import { AppShell, FeedLayout, PageContainer } from "./components/Layout/AppShell";
 import ProfileLayout from "./components/Layout/ProfileLayout";
 import AdminOnly from "./components/Layout/AdminOnly";
+import { pageTitle } from "./helper/pageTitle";
 
 export const Item = styled(Box)(({ theme }) => ({
 	...theme.typography.body2,
@@ -40,6 +41,10 @@ const publicPage = { mx: { xs: 2, lg: 5 } };
 
 function App() {
 	const [isVisible, setIsVisible] = useState(false);
+	const location = useLocation();
+	useEffect(() => {
+		document.title = pageTitle(location.pathname, location.search);
+	}, [location.pathname, location.search]);
 	useEffect(() => {
 		function handleScroll() {
 			setIsVisible(window.scrollY > 100);
@@ -79,6 +84,8 @@ function App() {
 					size="small"
 					color="primary"
 					aria-label="Back to top"
+					aria-hidden={!isVisible}
+					tabIndex={isVisible ? 0 : -1}
 					onClick={scrollUp}
 					sx={{ position: "fixed", right: 16, bottom: { xs: 72, md: 16 }, zIndex: 100 }}
 				>

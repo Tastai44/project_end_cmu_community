@@ -60,6 +60,7 @@ export default function ProCoverImage(props: IData) {
 						})
 						.catch((error) => {
 							console.error("Error deleting Event: ", error);
+							PopupAlert("Couldn't delete the group. Please try again.", "error");
 						});
 				} else {
 					console.log("You don't have permission to delete this Event");
@@ -67,6 +68,7 @@ export default function ProCoverImage(props: IData) {
 			})
 			.catch((error) => {
 				console.error("Error fetching Event: ", error);
+				PopupAlert("Couldn't delete the group. Please try again.", "error");
 			});
 	};
 

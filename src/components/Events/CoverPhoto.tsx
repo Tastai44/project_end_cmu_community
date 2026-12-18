@@ -92,6 +92,7 @@ export default function ProCoverImage(props: IData & IFunction) {
             }
         } catch (error) {
             console.error("Error deleting interest:", error);
+            PopupAlert("Couldn't update your interest. Please try again.", "error");
         }
     };
 
@@ -106,6 +107,7 @@ export default function ProCoverImage(props: IData & IFunction) {
                         })
                         .catch((error) => {
                             console.error("Error deleting Event: ", error);
+                            PopupAlert("Couldn't delete the event. Please try again.", "error");
                         });
                 } else {
                     console.log("You don't have permission to delete this Event");
@@ -113,6 +115,7 @@ export default function ProCoverImage(props: IData & IFunction) {
             })
             .catch((error) => {
                 console.error("Error fetching Event: ", error);
+                PopupAlert("Couldn't delete the event. Please try again.", "error");
             });
     };
 

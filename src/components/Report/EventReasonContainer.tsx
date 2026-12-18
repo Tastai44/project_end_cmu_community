@@ -120,6 +120,7 @@ export default function EventReasonContainer(props: IData & IFunction) {
       }
     } catch (error) {
       console.error("Error approving report:", error);
+      PopupAlert("Couldn't update the report. Please try again.", "error");
     }
   };
 
@@ -134,7 +135,7 @@ export default function EventReasonContainer(props: IData & IFunction) {
       >
         <Box sx={{ ...styleBoxPop, p: { xs: 2, md: 4 } }}>
           <Box sx={{ display: "flex", justifyContent: "space-between", mt: 1 }}>
-            <IconButton onClick={props.handleCloseReason}>
+            <IconButton aria-label="Close" onClick={props.handleCloseReason}>
               <CancelIcon />
             </IconButton>
             <Box>
@@ -144,11 +145,10 @@ export default function EventReasonContainer(props: IData & IFunction) {
                 sx={{
                   fontSize: "16px",
                   backgroundColor: "primary.main",
-                  color: "white",
+                  color: "primary.contrastText",
                   mr: 1,
                   "&:hover": {
-                    color: "white",
-                    backgroundColor: "var(--app-surface-strong)",
+                    backgroundColor: "primary.dark",
                   },
                 }}
               >

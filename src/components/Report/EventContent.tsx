@@ -35,6 +35,7 @@ import { EventPost, EventReport } from "../../interface/Event";
 import { NavLink } from "react-router-dom";
 import { themeApp } from "../../utils/Theme";
 import { api } from "../../data";
+import { clickableProps } from "../../helper/a11y";
 
 export const Item = styled(Paper)(({ theme }) => ({
     backgroundColor: theme.palette.background.paper,
@@ -136,6 +137,7 @@ export default function EventContent(props: Idata) {
             }
         } catch (error) {
             console.error("Error approving report:", error);
+            PopupAlert("Couldn't update the report. Please try again.", "error");
         }
     };
 
@@ -200,7 +202,7 @@ export default function EventContent(props: Idata) {
                                     }
                                 />
                                 <ListItemAvatar>
-                                    <IconButton onClick={handleOpenUserMenu}>
+                                    <IconButton aria-label="More options" onClick={handleOpenUserMenu}>
                                         <MoreHorizIcon />
                                     </IconButton>
                                     <Menu
@@ -278,10 +280,10 @@ export default function EventContent(props: Idata) {
                                 }}
                                 cols={1}
                             >
-                                <ImageListItem onClick={handleOpenReason}>
+                                <ImageListItem {...clickableProps(handleOpenReason, "Show report reasons")}>
                                     <img
                                         src={props.imageUrls.find((item) => item.includes(props.coverPhoto ?? ""))}
-                                        alt={`Preview`}
+                                        alt="Cover photo"
                                         loading="lazy"
                                     />
                                 </ImageListItem>

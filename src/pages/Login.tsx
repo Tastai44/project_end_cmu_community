@@ -1,5 +1,5 @@
 import { FormEvent, useState } from "react";
-import { Box, Button, CardMedia, Divider, Link, Modal, Paper, TextField } from "@mui/material";
+import { Alert, Box, Button, CardMedia, Divider, Link, Modal, Paper, TextField } from "@mui/material";
 import GoogleIcon from "@mui/icons-material/Google";
 import { Navigate, useNavigate } from "react-router-dom";
 import community from "/images/communityPic.png";
@@ -24,6 +24,8 @@ export default function Login() {
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 	const [busy, setBusy] = useState(false);
+	// Shown inline above the submit button (and announced), so it stays visible while the user fixes it.
+	const [formError, setFormError] = useState("");
 
 	if (auth.status === "ready" && auth.user) {
 		return <Navigate to="/" replace />;
@@ -32,14 +34,16 @@ export default function Login() {
 	const switchMode = (next: Mode) => {
 		setMode(next);
 		setPassword("");
+		setFormError("");
 	};
 
 	const handleSubmit = async (event: FormEvent) => {
 		event.preventDefault();
 		if (!email || (mode !== "reset" && !password)) {
-			PopupAlert("Please fill in all information", "warning");
+			setFormError(mode === "reset" ? "Enter your email address." : "Enter your email address and password.");
 			return;
 		}
+		setFormError("");
 		setBusy(true);
 		try {
 			if (mode === "signIn") {
@@ -60,7 +64,7 @@ export default function Login() {
 				}
 			}
 		} catch (error) {
-			PopupAlert(errorMessage(error), "error");
+			setFormError(errorMessage(error));
 		} finally {
 			setBusy(false);
 		}
@@ -71,7 +75,7 @@ export default function Login() {
 		try {
 			await auth.signInWithGoogle();
 		} catch (error) {
-			PopupAlert(errorMessage(error), "error");
+			setFormError(errorMessage(error));
 			setBusy(false);
 		}
 	};
@@ -132,7 +136,7 @@ export default function Login() {
 								display: "flex",
 								flexDirection: "column",
 								gap: 1.5,
-								boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1), 0 8px 16px rgba(0, 0, 0, 0.1)",
+								boxShadow: "var(--app-shadow-menu)",
 							}}
 						>
 							{mode !== "signIn" && (
@@ -162,6 +166,11 @@ export default function Login() {
 									onChange={(e) => setPassword(e.target.value)}
 									sx={inputSx}
 								/>
+							)}
+							{formError && (
+								<Alert severity="error" role="alert">
+									{formError}
+								</Alert>
 							)}
 							<Button type="submit" variant="contained" disabled={busy} sx={{ py: 1.25, fontSize: 20, fontWeight: 700 }}>
 								{submitLabels[mode]}

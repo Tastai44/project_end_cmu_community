@@ -227,7 +227,13 @@ export default function CommentContent(props: IData) {
 									onClick={handleOpenUserMenu}
 									aria-label="Comment options"
 									aria-haspopup="menu"
-									sx={{ mt: 0.5, opacity: { xs: 1, md: 0 }, color: "text.secondary", "&.Mui-focusVisible": { opacity: 1 } }}
+									sx={{
+										mt: 0.5,
+										opacity: { xs: 1, md: anchorElUser ? 1 : 0 },
+										color: "text.secondary",
+										"&.Mui-focusVisible": { opacity: 1 },
+										"@media (hover: none)": { opacity: 1 },
+									}}
 								>
 									<MoreHorizIcon fontSize="small" />
 								</IconButton>

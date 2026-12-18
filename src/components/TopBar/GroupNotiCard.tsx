@@ -4,6 +4,7 @@ import { ListItem, ListItemAvatar, Avatar, ListItemText, Typography } from '@mui
 import { User } from '../../interface/User';
 import { IGroup } from '../../interface/Group';
 import { api } from "../../data";
+import { clickableProps } from "../../helper/a11y";
 
 interface IData {
     message: string;
@@ -57,7 +58,7 @@ export default function GroupNotiCard(props: IData) {
     return (
         <>
             <ListItem
-                onClick={() => handleOpenChat(props.groupId)}
+                {...clickableProps(() => handleOpenChat(props.groupId))}
                 alignItems="flex-start"
                 sx={{
                     cursor: "pointer",
@@ -69,7 +70,7 @@ export default function GroupNotiCard(props: IData) {
             >
                 <ListItemAvatar>
                     <Avatar
-                        alt="profile"
+                        alt=""
                         src={props.imageUrls.find((item) => item.includes(inFoUser.find((user) => user.profilePhoto)?.profilePhoto ?? ''))}
                     />
                 </ListItemAvatar>
