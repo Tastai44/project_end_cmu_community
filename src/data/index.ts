@@ -7,6 +7,7 @@
 import { DataApi } from "./api";
 import { ApiClient, AccessTokenProvider } from "./http/client";
 import { ChangeFeed } from "./http/changeFeed";
+import { createSignalRSource } from "./http/liveUpdates";
 import { createHttpApi } from "./http/httpApi";
 import { LocalStore } from "./local/store";
 import { createLocalApi } from "./local/repositories";
@@ -24,7 +25,10 @@ export const dataMode: "api" | "local" = apiUrl ? "api" : "local";
 const client = new ApiClient(apiUrl ?? "");
 const store = apiUrl ? undefined : new LocalStore();
 
-export const api: DataApi = store ? createLocalApi(store) : createHttpApi(client, new ChangeFeed());
+/** With the API, watches update when its SignalR hub reports a change (polling while it is unreachable). */
+const feed = () => new ChangeFeed(createSignalRSource(`${apiUrl}/hubs/changes`, () => client.accessToken()));
+
+export const api: DataApi = store ? createLocalApi(store) : createHttpApi(client, feed());
 
 /** Where the API's access token comes from (AuthProvider sets it). No effect in local mode. */
 export function setAccessTokenProvider(provider: AccessTokenProvider) {

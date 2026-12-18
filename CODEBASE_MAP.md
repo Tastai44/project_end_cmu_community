@@ -13,7 +13,7 @@
 | Framework | React 18 + Vite 8 + react-router-dom 7. `vite.config.ts` aliases `@mui/icons-material/<Icon>` to its `esm/` build (Vite 8 CJS interop breaks the default icon imports otherwise). |
 | UI | MUI 5, Emotion, notistack toasts via `components/PopupAlert.tsx`. Facebook-style layout, CMU purple brand color, light/dark mode (see §6). |
 | Auth | `@supabase/supabase-js` v2 (Google + email/password), or local demo auth when unconfigured |
-| Data | `src/data` repository layer → `src/data/http` (.NET API, when `VITE_API_URL` is set) or `src/data/local` IndexedDB store |
+| Data | `src/data` repository layer → `src/data/http` (.NET API, when `VITE_API_URL` is set; live updates via `@microsoft/signalr`) or `src/data/local` IndexedDB store |
 | Tests | None. Verify with lint, tsc, build and by running the app. |
 
 ```sh
@@ -35,7 +35,7 @@ If either is missing, **demo auth** is used.
 | `src/components/Layout/` | `navItems.ts` (`mainNavItems(uid, isAdmin)`: the single list of main destinations used by the top tabs, left sidebar, bottom bar and mobile menu), `BottomNav` (mobile bar below md: Home, Friends, Events, Groups, Menu), `AppShell` (top bar + content padded for the top and bottom bars), `FeedLayout` (3 columns: sidebar lg+, feed, widgets md+), `PageContainer`, `ProfileLayout` (cover header + tabs), `AdminOnly` (route guard for `/report`) |
 | `src/components/NotAvailable.tsx` | "This group/event/page isn't available" card for missing items and non-admins |
 | `src/auth/` | `types.ts` (`AuthService` contract), `supabaseAuth.ts`, `demoAuth.ts`, `index.ts` (chooses an implementation from env), `AuthContext.ts` (`useAuth`), `AuthProvider.tsx` |
-| `src/data/` | `api.ts` (the `DataApi` contract, with REST route notes), `index.ts` (picks the implementation; exports `api`, `dataMode`, `initData`, `newId`, `setAccessTokenProvider`), `ids.ts` (`newId`), `http/` (`client.ts` fetch + bearer token + problem details, `changeFeed.ts` polling, `resource.ts` shared watches and patch diffs, `httpApi.ts` the implementation), `local/` (`store.ts` IndexedDB engine, `repositories.ts` implementation, `seed.ts` sample data and demo accounts) |
+| `src/data/` | `api.ts` (the `DataApi` contract, with REST route notes), `index.ts` (picks the implementation; exports `api`, `dataMode`, `initData`, `newId`, `setAccessTokenProvider`), `ids.ts` (`newId`), `http/` (`client.ts` fetch + bearer token + problem details, `changeFeed.ts` refresh scheduling, `liveUpdates.ts` SignalR client, `resource.ts` shared watches and patch diffs, `httpApi.ts` the implementation), `local/` (`store.ts` IndexedDB engine, `repositories.ts` implementation, `seed.ts` sample data and demo accounts) |
 | `src/pages/` | Route screens: `HomeFeed` (10 posts per page, more load on scroll), `Saved` (`/saved`), `Notifications` (`/notifications`), `Messages` (`/messages`: direct + group conversations), `Search` (`/search?q=`: people, posts, groups, events, hashtags), `Settings` (`/settings`), `Memories` (`/memories`: your posts from this day in earlier years), `Members`, `Topics` (shown as "Communities"; hashtag cards with post counts and a date filter), `ReportContent` (admin), `Hashtag/`, `Events/`, `Group/`, `Profile/` (Blog, AboutMe, Friends, Collections, ShareContent), `Login.tsx`, `ResetPassword.tsx` |
 | `src/components/` | Feature components (posts `MContainer/`, `Events/`, `Groups/`, `Chat/`, `GroupChat/`, `Profile/`, `Report/`, `TopBar/`, `RightSide/`, `Topics/`, `Members/`). They call `api.*` and never touch storage directly. |
 | `src/components/ui/` | Shared design-system pieces (import from `components/ui`): `UserAvatar` (resolves its own photo URL, initials fallback), `SectionCard`, `PageHeader`, `EmptyState`/`ErrorState`, skeletons (`PostSkeleton`, `PostListSkeleton`, `ListSkeleton`, `CardGridSkeleton`), `PageLoader`, `NavRow`, and the popup-form parts `FormHeader` (title + close) and `FormActions` (Cancel/submit; pass `missing` to disable submit and say which fields are still needed) |
@@ -97,9 +97,12 @@ If either is missing, **demo auth** is used.
     derived by the server, so EditGroup's rename loop is a no-op there.
   - `users.create` and `ensureProfile` are `PUT /users/me` (the profile is created from the token). Deleting users, conversations and
     chat notifications isn't offered (it rejects).
-  - `watch*` polls the matching GET every 5 s while the tab is visible, on becoming visible, and right after this tab writes to the table.
-    Identical watches share one poll, and a listener fires only when the JSON result changes. (The API also has a SignalR hub,
-    `/api/hubs/changes`, for push updates later.)
+  - `watch*` is live: `liveUpdates.ts` connects to the API's SignalR hub (`/api/hubs/changes`, token as `?access_token=`), which
+    sends `changed(tables)` after every write; watches reading those tables re-run their GET. While the hub is unreachable (or the user is
+    signed out) watches poll every 5 s instead; when connected, a 60 s safety-net poll remains. They also refresh when the tab becomes
+    visible, when the hub (re)connects, and right after this tab writes. Nothing is fetched while the tab is hidden. Identical watches
+    share one request, a listener fires only when the JSON result changes, and overlapping refreshes of a watch run in order.
+    The hub connection closes 10 s after the last watch ends.
   - `initData()` does nothing: the API migrates and seeds itself (Development). Seed ids are the same as `local/seed.ts`.
 - Uploaded file names pass through `removeSpacesBetweenWords` (`components/Profile/imageFile.ts`), which keeps only letters, digits and
   `. _ - ( ) ~ +` (other characters become `x` + hex code), so names are valid on the API and in URLs.

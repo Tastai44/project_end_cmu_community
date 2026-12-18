@@ -32,6 +32,11 @@ export class ApiClient {
 
 	constructor(readonly baseUrl: string) {}
 
+	/** The current access token (null when signed out). */
+	accessToken(): Promise<string | null> {
+		return this.tokenProvider();
+	}
+
 	setAccessTokenProvider(provider: AccessTokenProvider) {
 		this.tokenProvider = provider;
 	}
