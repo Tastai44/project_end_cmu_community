@@ -1,8 +1,16 @@
 import { heic2any } from "../../helper/heic";
 import { validExtensions } from "../../helper/ImageLastName";
 
-/** Removes all whitespace (stored file names must not contain spaces). */
-export const removeSpacesBetweenWords = (inputString: string) => inputString.replace(/\s+/g, "");
+/**
+ * Makes a picked file's name safe to store and to put in an image URL (the API accepts only letters, digits and
+ * . _ - ( ) ~ +): whitespace is removed, any other character becomes "x" plus its code point in hex, and runs of dots
+ * collapse to one. The same input always gives the same name, and a cleaned name is left as it is.
+ */
+export const removeSpacesBetweenWords = (inputString: string) =>
+	Array.from(inputString.replace(/\s+/g, ""))
+		.map((char) => (/^[A-Za-z0-9._()~+-]$/.test(char) ? char : `x${char.codePointAt(0)?.toString(16)}`))
+		.join("")
+		.replace(/\.{2,}/g, ".");
 
 /**
  * Reads the image picked in a file input: converts HEIC to JPEG and rejects non-images.

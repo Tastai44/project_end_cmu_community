@@ -7,6 +7,8 @@ export interface Interest {
 }
 
 export interface EventReport {
+	/** Server id (HTTP API only), used to remove this report. */
+	id?: string;
 	reportBy: string;
 	eventId: string;
 	reason: string;

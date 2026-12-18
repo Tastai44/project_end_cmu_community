@@ -87,6 +87,25 @@ export function createDemoAuth(): AuthService {
 		listeners.forEach((listener) => listener(user));
 	});
 
+	/**
+	 * With the CMU Explore API (VITE_API_URL), demo sign-in gets its token from the API's development-only
+	 * POST /dev/token, for the same email and id. The token is reused until a minute before it expires.
+	 */
+	const apiUrl = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, "");
+	let cached: { userId: string; token: string; expiresAt: number } | null = null;
+	let pending: Promise<string | null> | null = null;
+	const fetchDevToken = async (account: DemoAccount): Promise<string | null> => {
+		const response = await fetch(`${apiUrl}/dev/token`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ email: account.email, uid: account.id }),
+		});
+		if (!response.ok) throw new Error(`Demo sign-in with the API failed (${response.status})`);
+		const session = (await response.json()) as { accessToken: string; expiresIn: number };
+		cached = { userId: account.id, token: session.accessToken, expiresAt: Date.now() + (session.expiresIn - 60) * 1000 };
+		return session.accessToken;
+	};
+
 	const findByEmail = (state: DemoState, email: string) =>
 		state.accounts.find((a) => a.email.toLowerCase() === email.trim().toLowerCase());
 
@@ -153,6 +172,17 @@ export function createDemoAuth(): AuthService {
 		},
 		async signOut() {
 			save({ ...load(), sessionUserId: null });
+		},
+		async getAccessToken() {
+			if (!apiUrl) return null;
+			const state = load();
+			const account = state.accounts.find((a) => a.id === state.sessionUserId);
+			if (!account) return null;
+			if (cached && cached.userId === account.id && cached.expiresAt > Date.now()) return cached.token;
+			pending ??= fetchDevToken(account).finally(() => {
+				pending = null;
+			});
+			return pending;
 		},
 	};
 }

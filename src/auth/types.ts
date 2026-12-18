@@ -36,4 +36,6 @@ export interface AuthService {
 	/** True while the user arrived from a password-reset link and may set a new password. */
 	isRecoveryPending(): Promise<boolean>;
 	signOut(): Promise<void>;
+	/** Bearer token for the CMU Explore API, or null when signed out (or when demo auth runs without the API). */
+	getAccessToken(): Promise<string | null>;
 }

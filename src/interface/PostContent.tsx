@@ -32,6 +32,8 @@ export interface Like {
 }
 
 export interface ShareUser {
+	/** Server id (HTTP API only), used to remove this share. */
+	id?: string;
 	shareBy: string;
 	shareTo: string;
 	status: string;
@@ -39,6 +41,8 @@ export interface ShareUser {
 }
 
 export interface PostReport {
+	/** Server id (HTTP API only), used to remove this report. */
+	id?: string;
 	uid: string;
 	postId: string;
 	reason: string;

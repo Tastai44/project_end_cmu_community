@@ -26,7 +26,7 @@ CMU Explore” is a social networking site developed for CMU people to use to so
 * React + TypeScript (Vite)
 * MUI
 * Supabase Auth (Google + email/password)
-* Temporary in-browser data store (IndexedDB) behind a repository layer, to be replaced by a .NET API
+* Repository layer backed by the CMU Explore .NET API (`VITE_API_URL`) or, without it, an in-browser IndexedDB store
 
 ## Getting started
 
@@ -44,6 +44,9 @@ CMU Explore” is a social networking site developed for CMU people to use to so
    "Continue with Google" signs in a fake demo account, and password reset skips the email.
    Demo users: `alice@example.com`, `bob@example.com`, `chai@example.com`, `admin@example.com`
    (password `password123`; `admin` can open the Report page).
+   (Optional) Use the .NET API: start it (in the `cmu-explore-api` repo, `docker compose up -d --build`) and set
+   `VITE_API_URL=http://localhost:8080/api` in `.env.local`. Data then lives on the server (shared between browsers and users);
+   with demo auth, sign-in gets its token from the API's development-only `/api/dev/token`.
 4. Start
    ```sh
    npm run dev

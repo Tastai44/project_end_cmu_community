@@ -103,7 +103,12 @@ export interface InterestInput { interestBy: string; createdAt: string; }
 
 // ---- Resources ---------------------------------------------------------------------------
 
+/** Who signed in, for `ensureProfile`. The HTTP API takes the id and email from the token instead. */
+export interface ProfileInput { uid: string; email: string; firstName: string; lastName: string; }
+
 export interface UsersApi extends Resource<User, UserFilter> {
+	/** PUT /users/me. Creates the signed-in user's profile on first sign-in, or returns it; marks them active. */
+	ensureProfile(input: ProfileInput): Promise<User>;
 	/** POST /users/{uid}/friends  { friendId }. Adds the friendship on both sides. */
 	addFriend(uid: string, friendId: string): Promise<void>;
 	/** DELETE /users/{uid}/friends/{friendId}. Removes it on both sides. */
