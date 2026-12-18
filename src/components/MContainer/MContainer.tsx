@@ -47,6 +47,7 @@ const actionSx = {
 const countLinkSx = {
     border: 0,
     p: 0,
+    minHeight: 24,
     bgcolor: "transparent",
     color: "inherit",
     font: "inherit",
@@ -352,7 +353,7 @@ export default function MContainer(props: Idata) {
                                                 href={`https://www.google.com/search?q=${encodeURIComponent(`${props.location} Chiang Mai University`)}`}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                sx={{ color: "inherit", "&:hover": { textDecoration: "underline" } }}
+                                                sx={{ color: "inherit", display: "inline-flex", alignItems: "center", minHeight: 24, "&:hover": { textDecoration: "underline" } }}
                                             >
                                                 {props.location}
                                             </Box>
@@ -439,7 +440,7 @@ export default function MContainer(props: Idata) {
                                     <Box
                                         component={NavLink}
                                         to={hashtagPath(props.hashTagTopic)}
-                                        sx={{ display: "block", width: "fit-content", fontSize: 15, fontWeight: 600, color: "primary.main", wordWrap: "break-word", "&:hover": { textDecoration: "underline" } }}
+                                        sx={{ display: "flex", alignItems: "center", minHeight: 24, width: "fit-content", fontSize: 15, fontWeight: 600, color: "primary.main", wordWrap: "break-word", "&:hover": { textDecoration: "underline" } }}
                                     >
                                         {tag}
                                     </Box>

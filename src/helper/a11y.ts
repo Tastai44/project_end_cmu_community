@@ -20,3 +20,16 @@ export function clickableProps(onActivate: () => void, label?: string) {
 		},
 	};
 }
+
+/** Hides content visually but keeps it for screen readers (page headings with no visible title, extra context). */
+export const visuallyHidden = {
+	border: 0,
+	clip: "rect(0 0 0 0)",
+	height: "1px",
+	margin: "-1px",
+	overflow: "hidden",
+	padding: 0,
+	position: "absolute",
+	whiteSpace: "nowrap",
+	width: "1px",
+} as const;

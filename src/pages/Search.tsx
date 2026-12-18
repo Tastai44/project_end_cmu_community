@@ -124,7 +124,7 @@ export default function Search() {
 					InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment> }}
 				/>
 				{query && (
-					<Stack direction="row" spacing={1} sx={{ mt: 1.5, overflowX: "auto", pb: 0.5 }} role="group" aria-label="Filter results">
+					<Stack direction="row" spacing={1} useFlexGap sx={{ mt: 1.5, flexWrap: "wrap" }} role="group" aria-label="Filter results">
 						{TABS.map((item) => (
 							<Chip
 								key={item.key}

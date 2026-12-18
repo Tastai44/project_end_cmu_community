@@ -69,7 +69,7 @@ export default function Members() {
                     />
                 </Paper>
             ) : (
-                <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 180px), 1fr))" }}>
+                <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 150px), 1fr))" }}>
                     {visibleMembers.map((member) => (
                         <MemberCard key={member.uid} member={member} mutualCount={mutual(member)} viewerId={uid} />
                     ))}

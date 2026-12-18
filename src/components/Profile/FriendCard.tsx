@@ -46,7 +46,7 @@ export default function FriendCard({ friend, mutualCount, canManage, viewerId }:
                 <Typography
                     component={NavLink}
                     to={`/profileBlog/${friend.uid}`}
-                    sx={{ display: "block", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", "&:hover": { textDecoration: "underline" } }}
+                    sx={{ display: "block", lineHeight: "24px", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", "&:hover": { textDecoration: "underline" } }}
                 >
                     {name}
                 </Typography>

@@ -185,7 +185,7 @@ export default function ProCoverImage(props: IData & IFunction) {
                         target="_blank"
                         rel="noopener noreferrer"
                         underline="hover"
-                        sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, mt: 0.5, fontWeight: 600 }}
+                        sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, mt: 0.5, minHeight: 24, fontWeight: 600 }}
                     >
                         <LocationOnIcon sx={{ fontSize: 18 }} aria-hidden />
                         {props.location}

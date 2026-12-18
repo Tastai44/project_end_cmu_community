@@ -13,7 +13,7 @@ export default function NotAvailable({ kind, backTo, backLabel }: NotAvailablePr
 	return (
 		<Box sx={{ display: "flex", justifyContent: "center", px: 2, py: 6 }}>
 			<Paper sx={{ p: 4, maxWidth: 420, textAlign: "center" }}>
-				<Typography sx={{ fontSize: 20, fontWeight: 700, mb: 1 }}>This {kind} isn't available</Typography>
+				<Typography component="h1" sx={{ fontSize: 20, fontWeight: 700, mb: 1 }}>This {kind} isn't available</Typography>
 				<Typography sx={{ color: "text.secondary", mb: 3 }}>
 					It may have been deleted, or the link may be incorrect.
 				</Typography>

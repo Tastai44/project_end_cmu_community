@@ -8,6 +8,7 @@ import { Post } from "../interface/PostContent";
 import { User } from "../interface/User";
 import { EmptyState, PostListSkeleton } from "../components/ui";
 import { api } from "../data";
+import { visuallyHidden } from "../helper/a11y";
 
 /** Posts rendered per page; more load as the user nears the end of the feed. */
 const PAGE_SIZE = 10;
@@ -72,6 +73,8 @@ export default function HomeFeed() {
 
 	return (
 		<>
+			{/* The feed has no visible title; this gives screen readers a page heading. */}
+			<Typography component="h1" sx={visuallyHidden}>Home feed</Typography>
 			<Paper sx={{ px: 2, pt: 1.5, pb: 1, mb: 2 }}>
 				<PostForm inFoUser={inFoUser} />
 			</Paper>

@@ -118,7 +118,7 @@ export default function AddMembers(props: IFunction & IData) {
 								</li>
 							);
 						}}
-						style={{ width: 500 }}
+						fullWidth
 						renderInput={(params) => (
 							<TextField {...params} label="Members" placeholder="Members" />
 						)}

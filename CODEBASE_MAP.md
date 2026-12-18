@@ -120,7 +120,8 @@ Relationships are by id string only. Deletes cascade as noted in §4 (the future
 - **States:** keyboard focus shows a purple ring (`.Mui-focusVisible` and `:focus-visible` on links/buttons); never remove outlines.
   `prefers-reduced-motion` disables animations. `AppShell` starts with a "Skip to main content" link (to `main#main-content`); the feed side columns are named `aside` landmarks.
   Every route sets the tab title via `helper/pageTitle.ts` (add new routes there). On touch screens icon buttons are at least 40×40 (theme), and hover-only controls also show under `(hover: none)`.
-  Icon-only buttons need an `aria-label`; a clickable element that is not a button uses `helper/a11y.ts` `clickableProps` (role, Tab focus, Enter/Space).
+  Icon-only buttons need an `aria-label`; a clickable element that is not a button uses `helper/a11y.ts` `clickableProps` (role, Tab focus, Enter/Space); `visuallyHidden` there hides text visually but keeps it for screen readers. Each page has one `<h1>` (Home's is visually hidden). Tap targets are at least 24px tall, including text links on their own line.
+  `QA_REPORT.md` lists what the Phase 7 QA pass covered and what still needs a manual pass.
   A failed user action shows `PopupAlert("Couldn't … Please try again.", "error")` besides logging; background updates (notifications, mark read) only log. Sign-in and password reset show errors inline in an `Alert`. Content that is loading shows a skeleton from `components/ui`; the blocking
   `Loading` overlay is only for actions in progress (saving, uploading, signing in). Empty lists show `EmptyState`.
   **Never hardcode colors.** Use palette paths in `sx` (`"text.secondary"`, `"primary.main"`) or `var(--app-*)`, which also works in `style={{}}`.

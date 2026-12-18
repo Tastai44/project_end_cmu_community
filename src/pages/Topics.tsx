@@ -76,7 +76,7 @@ export default function Topics() {
 					inputProps={{ "aria-label": "Search communities" }}
 					InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment> }}
 				/>
-				<Stack direction="row" spacing={1} sx={{ mt: 1.5, flexWrap: "wrap", rowGap: 1 }} role="group" aria-label="Active">
+				<Stack direction="row" spacing={1} useFlexGap sx={{ mt: 1.5, flexWrap: "wrap" }} role="group" aria-label="Active">
 					{DATE_RANGES.map((item) => (
 						<Chip
 							key={item.key}

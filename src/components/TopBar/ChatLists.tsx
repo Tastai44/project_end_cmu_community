@@ -136,9 +136,7 @@ export default function ChatLists(props: IData) {
                                     id="outlined-size-small"
                                     size="small"
                                     sx={{
-                                        m: 1, width: "25vh", [themeApp.breakpoints.down("md")]: {
-                                            width: "90%",
-                                        },
+                                        m: 1, width: { xs: "calc(100% - 16px)", md: 240 },
                                     }}
                                     InputProps={{
                                         startAdornment: <SearchIcon />,
