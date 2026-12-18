@@ -25,10 +25,9 @@ import { IGroup } from "../../interface/Group";
 import { INoti, IMessageNoti, IGroupMessageNoti } from "../../interface/Notification";
 import { Message, GroupMessage } from "../../interface/Chat";
 
-export const newId = (): string =>
-	typeof crypto !== "undefined" && "randomUUID" in crypto
-		? crypto.randomUUID().replace(/-/g, "").slice(0, 20)
-		: Math.random().toString(36).slice(2) + Date.now().toString(36);
+import { newId } from "../ids";
+
+export { newId };
 
 const nowIso = () => new Date().toISOString();
 /** Parses the UI's M/D/YYYY dates (or ISO) to a comparable timestamp; NaN-safe. */
@@ -200,6 +199,28 @@ export function createLocalApi(store: LocalStore): DataApi {
 	return {
 		users: {
 			...users,
+			/** PUT /users/me: creates the profile on first sign-in (the frontend's defaults) and marks the user active. */
+			async ensureProfile(input) {
+				const existing = store.find<User>("users", input.uid);
+				if (existing) return (await users.update(input.uid, { isActive: true })) ?? existing;
+				return users.create({
+					uid: input.uid,
+					username: "",
+					email: input.email,
+					firstName: input.firstName,
+					lastName: input.lastName,
+					faculty: "None",
+					aboutMe: "",
+					instagram: "",
+					year: "",
+					friendList: [],
+					userRole: "user",
+					isActive: true,
+					createdAt: new Date().toLocaleString(),
+					profilePhoto: "default.png",
+					coverPhoto: "default.png",
+				});
+			},
 			async addFriend(uid, friendId) {
 				const createdAt = new Date().toLocaleString();
 				for (const [a, b] of [[uid, friendId], [friendId, uid]]) {

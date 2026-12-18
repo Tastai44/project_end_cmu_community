@@ -80,5 +80,10 @@ export function createSupabaseAuth(url: string, anonKey: string): AuthService {
 			const { error } = await supabase.auth.signOut();
 			if (error) throw error;
 		},
+		async getAccessToken() {
+			// getSession refreshes an expired access token first.
+			const { data } = await supabase.auth.getSession();
+			return data.session?.access_token ?? null;
+		},
 	};
 }
