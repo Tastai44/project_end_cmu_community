@@ -13,6 +13,7 @@ import { UserAvatar } from "../../components/ui";
 import { useUser } from "../../hooks/useUser";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
 import { timeLabel } from "../../helper/time";
+import { removeActionNotification } from "../../helper/notifications";
 
 interface Idata {
 	postId?: string;
@@ -39,14 +40,6 @@ export default function ShareContent(props: Idata) {
 	const { user: sharer } = useUser(sharerId);
 	const [pending, setPending] = useState<ShareUser | null>(null);
 
-	const handleDeleteNoti = async (pId: string) => {
-		try {
-			await api.notifications.removeByContent(pId);
-		} catch (error) {
-			console.error("Error handling delete notification: ", error);
-		}
-	};
-
 	/** Removes exactly this share entry from the post or event. */
 	const removeShare = async (share: ShareUser) => {
 		try {
@@ -59,7 +52,7 @@ export default function ShareContent(props: Idata) {
 				}
 				const shareUsers = doc.shareUsers.filter((_item, i) => i !== index);
 				await api.posts.update(props.postId, { ...doc, shareUsers });
-				handleDeleteNoti(props.postId);
+				removeActionNotification(props.postId, share.shareBy, "shared", share.createdAt);
 			} else {
 				const doc = await api.events.get(props.eventId ?? "");
 				const index = doc ? doc.shareUsers.findIndex((item) => sameShare(item, share)) : -1;
@@ -69,7 +62,7 @@ export default function ShareContent(props: Idata) {
 				}
 				const shareUsers = doc.shareUsers.filter((_item, i) => i !== index);
 				await api.events.update(props.eventId ?? "", { ...doc, shareUsers });
-				handleDeleteNoti(props.eventId ?? "");
+				removeActionNotification(props.eventId ?? "", share.shareBy, "shared", share.createdAt);
 			}
 			PopupAlert("Share removed", "success");
 		} catch (error) {

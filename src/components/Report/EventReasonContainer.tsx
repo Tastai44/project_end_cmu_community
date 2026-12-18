@@ -10,7 +10,7 @@ import CoverPhoto from "../../components/Events/CoverPhoto";
 import AddTaskIcon from "@mui/icons-material/AddTask";
 
 import { EventPost, EventReport } from "../../interface/Event";
-import ShareCard from "../../components/MContainer/ShareCard";
+import ShareCard from "../../components/MContainer/LazyShareCard";
 import { User } from "../../interface/User";
 import { styleBoxPop } from "../../utils/styleBox";
 import CancelIcon from "@mui/icons-material/Cancel";

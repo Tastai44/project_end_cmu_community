@@ -25,7 +25,6 @@ import LockIcon from "@mui/icons-material/Lock";
 import GroupIcon from "@mui/icons-material/Group";
 import PublicIcon from "@mui/icons-material/Public";
 import Emoji from "./Emoji";
-import emojiData from "emoji-datasource-facebook";
 
 import { Post } from "../../interface/PostContent";
 import PopupAlert from "../PopupAlert";
@@ -34,13 +33,14 @@ import { User } from "../../interface/User";
 import { removeSpacesBetweenWords } from "../Profile/ProfileInfo";
 import { createNoti } from "../Functions/NotificationFunction";
 import { styleCreatePost } from "../../utils/styleBox";
-import heic2any from "heic2any";
+import { heic2any } from "../../helper/heic";
 import Loading from "../Loading";
 import { validExtensions } from "../../helper/ImageLastName";
 import { resizeImage } from "../Functions/ResizeImage";
 import { api, newId } from "../../data";
 import { FormHeader } from "../ui";
 import { composerAccents } from "../../utils/accents";
+import { emojiName } from "../../helper/emoji";
 
 interface IHandle {
 	handleCloseCratePost: () => void;
@@ -252,10 +252,7 @@ export default function CreatePost({ handleCloseCratePost }: IHandle) {
 
 	};
 
-	const convertEmojiCodeToName = (emojiCode: string): string | undefined => {
-		const emoji = emojiData.find((data) => data.unified === emojiCode);
-		return emoji ? emoji.name : undefined;
-	};
+	const convertEmojiCodeToName = emojiName;
 
 	const handleChangeLocation = (
 		_event: ChangeEvent<unknown>,

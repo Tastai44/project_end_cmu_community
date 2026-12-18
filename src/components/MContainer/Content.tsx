@@ -10,7 +10,6 @@ import BorderColorOutlinedIcon from "@mui/icons-material/BorderColorOutlined";
 import ThumbUpIcon from "@mui/icons-material/ThumbUp";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
-import emojiData from "emoji-datasource-facebook";
 import LockIcon from "@mui/icons-material/Lock";
 import GroupIcon from "@mui/icons-material/Group";
 import PublicIcon from "@mui/icons-material/Public";
@@ -25,12 +24,13 @@ import ReportCard from "../Report/ReportCard";
 import { IFriendList, User } from "../../interface/User";
 import { NavLink } from "react-router-dom";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
-import ShareCard from "./ShareCard";
+import ShareCard from "./LazyShareCard";
 import Loading from "../Loading";
 import { createNoti } from "../Functions/NotificationFunction";
 import { api } from "../../data";
 import AskPopup from "../AskPopup";
 import { timeLabel } from "../../helper/time";
+import { emojiName } from "../../helper/emoji";
 
 const actionSx = {
     flex: 1,
@@ -120,10 +120,7 @@ export default function Content(props: IData & IFunction) {
 		};
     }, [userInfo.uid]);
 
-    const convertEmojiCodeToName = (emojiCode: string): string | undefined => {
-        const emoji = emojiData.find((data) => data.unified === emojiCode);
-        return emoji ? emoji.name : undefined;
-    };
+    const convertEmojiCodeToName = emojiName;
 
     const handleOpenShare = () => setOpenShare(true);
     const handleCloseShare = () => setOpenShare(false);

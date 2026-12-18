@@ -20,7 +20,6 @@ import {
 } from "@mui/material";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
-import emojiData from "emoji-datasource-facebook";
 import LockIcon from "@mui/icons-material/Lock";
 import GroupIcon from "@mui/icons-material/Group";
 import PublicIcon from "@mui/icons-material/Public";
@@ -35,6 +34,7 @@ import { styleBoxPop } from "../../utils/styleBox";
 import ReasonContent from "./ReasonContent";
 import { User } from "../../interface/User";
 import { api } from "../../data";
+import { emojiName } from "../../helper/emoji";
 
 const Item = styled(Box)(({ theme }) => ({
 	backgroundColor: theme.palette.background.paper,
@@ -92,10 +92,7 @@ export default function ReasonContainer(props: IData & IFunction) {
 		setAnchorElUser(null);
 	};
 
-	const convertEmojiCodeToName = (emojiCode: string): string | undefined => {
-		const emoji = emojiData.find((data) => data.unified === emojiCode);
-		return emoji ? emoji.name : undefined;
-	};
+	const convertEmojiCodeToName = emojiName;
 
 	const handleDeleteNoti = async (pId: string) => {
 		try {

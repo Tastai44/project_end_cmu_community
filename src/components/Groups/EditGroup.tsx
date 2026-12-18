@@ -18,7 +18,7 @@ import PublicIcon from "@mui/icons-material/Public";
 import { styleBox } from "../../utils/styleBox";
 import PopupAlert from "../PopupAlert";
 import AddAPhotoIcon from '@mui/icons-material/AddAPhoto';
-import heic2any from "heic2any";
+import { heic2any } from "../../helper/heic";
 import { removeSpacesBetweenWords } from "../Profile/ProfileInfo";
 import Loading from "../Loading";
 import { validExtensions } from "../../helper/ImageLastName";

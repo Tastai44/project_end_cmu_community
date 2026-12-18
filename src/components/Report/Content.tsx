@@ -21,7 +21,6 @@ import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import LockIcon from "@mui/icons-material/Lock";
 import GroupIcon from "@mui/icons-material/Group";
 import PublicIcon from "@mui/icons-material/Public";
-import emojiData from "emoji-datasource-facebook";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
 
@@ -34,6 +33,7 @@ import { Post, PostReport } from "../../interface/PostContent";
 import ReasonContainer from "./ReasonContainer";
 import { Item } from "./EventContent";
 import { api } from "../../data";
+import { emojiName } from "../../helper/emoji";
 
 interface Idata {
 	caption: string;
@@ -78,10 +78,7 @@ export default function ReportContent(props: Idata) {
 		setOpenReason(false);
 	};
 
-	const convertEmojiCodeToName = (emojiCode: string): string | undefined => {
-		const emoji = emojiData.find((data) => data.unified === emojiCode);
-		return emoji ? emoji.name : undefined;
-	};
+	const convertEmojiCodeToName = emojiName;
 
 	const handleOpenUserMenu = (event: MouseEvent<HTMLElement>) => {
 		setAnchorElUser(event.currentTarget);

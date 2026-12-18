@@ -299,6 +299,14 @@ export function createLocalApi(store: LocalStore): DataApi {
 		},
 		groups: {
 			...groups,
+			/** PATCH /groups/{id}: the host always stays a member, whatever member list is sent. */
+			async update(groupId, patch) {
+				if (patch.members) {
+					const hostId = patch.hostId ?? store.find<IGroup>("groups", groupId)?.hostId;
+					if (hostId && !patch.members.includes(hostId)) patch = { ...patch, members: [hostId, ...patch.members] };
+				}
+				return groups.update(groupId, patch);
+			},
 			/** DELETE /groups/{id}: the server removes the group's posts, their notifications and the group chat. */
 			async remove(groupId) {
 				for (const post of store.all<Post>("posts").filter((p) => p.groupId === groupId)) {
@@ -320,7 +328,8 @@ export function createLocalApi(store: LocalStore): DataApi {
 			},
 			async removeMember(groupId, uid) {
 				await mutate<IGroup>(store, "groups", groupId, (g) => {
-					g.members = g.members.filter((m) => m !== uid);
+					// The host can't be removed (a group always has its host as a member).
+					g.members = g.members.filter((m) => m !== uid || m === g.hostId);
 				});
 			},
 		},

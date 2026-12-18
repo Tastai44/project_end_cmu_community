@@ -11,6 +11,7 @@ import PopupAlert from "../PopupAlert";
 import AskPopup from "../AskPopup";
 import { UserAvatar } from "../ui";
 import { timeLabel } from "../../helper/time";
+import { removeActionNotification } from "../../helper/notifications";
 
 interface IData {
 	text: string;
@@ -64,26 +65,19 @@ export default function CommentContent(props: IData) {
 		setEditing(false);
 	};
 
-	const handleDeleteNoti = async (pId: string) => {
-		try {
-			await api.notifications.removeByContent(pId);
-			console.log("Delete noti successfully");
-		} catch (error) {
-			console.error("Error handling delete notification: ", error);
-		}
-	};
-
 	const handleDelete = async (id: string, comId: number) => {
 		try {
 			const doc = await api.posts.get(id);
 			if (doc) {
 				const postData = { ...doc } as Post;
 				const updatedComments = [...postData.comments];
-				if (updatedComments[comId].author === props.userId) {
+				const removed = updatedComments[comId];
+				if (removed.author === props.userId) {
 					updatedComments.splice(comId, 1);
 					await api.posts.setComments(id, updatedComments);
 					handleCloseUserMenu();
-					handleDeleteNoti(id);
+					// Only this comment's notification, not every notification on the post.
+					removeActionNotification(id, removed.author, "commented", removed.createdAt);
 				} else {
 					handleCloseUserMenu();
 					PopupAlert("You don't have permission to delete this comment", "warning");

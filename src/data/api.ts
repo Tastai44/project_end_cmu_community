@@ -143,11 +143,13 @@ export interface EventsApi extends Resource<EventPost, EventFilter> {
 }
 
 export interface GroupsApi extends Resource<IGroup, GroupFilter> {
+	/** PATCH /groups/{id}. The server keeps the host in `members` even if the sent list leaves them out. */
+	update(groupId: string, patch: Partial<IGroup>): Promise<IGroup | undefined>;
 	/** DELETE /groups/{id}. Also removes the group's posts (and their notifications) and its group chat. */
 	remove(groupId: string): Promise<void>;
 	/** POST /groups/{id}/members  { uids } */
 	addMembers(groupId: string, uids: string[]): Promise<void>;
-	/** DELETE /groups/{id}/members/{uid} */
+	/** DELETE /groups/{id}/members/{uid}. Refused (no change) for the host. */
 	removeMember(groupId: string, uid: string): Promise<void>;
 }
 

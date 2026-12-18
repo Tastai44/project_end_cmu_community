@@ -35,6 +35,8 @@ interface IData {
 	members: string[];
 	imageUrls: string[];
 	gId: string;
+	/** The host can't remove themselves, so they aren't listed. */
+	hostId: string;
 }
 interface IFunction {
 	handleCloseDelete: () => void;
@@ -43,7 +45,7 @@ interface IFunction {
 export default function DeleteMember(props: IData & IFunction) {
 	const [searchValue, setValue] = useState("");
 	const [inFoUser, setInFoUser] = useState<User[]>([]);
-	const rows = props.members.map((row, index) => {
+	const rows = props.members.filter((uid) => uid !== props.hostId).map((row, index) => {
 		const matchingUser = inFoUser.find((user) => user.uid === row);
 		const username = matchingUser ? `${matchingUser.firstName} ${matchingUser.lastName}` : '';
 		const profilePhoto = props.imageUrls.find((item) => item.includes(matchingUser?.profilePhoto ?? ''));
@@ -74,7 +76,7 @@ export default function DeleteMember(props: IData & IFunction) {
 	const DeleteMember = () => {
 		const filteredData = rows.filter((row) => !selectedRows.includes(row.id));
 		api.groups.update(props.gId, {
-			members: filteredData.map((m) => m.uid),
+			members: [props.hostId, ...filteredData.map((m) => m.uid)],
 		})
 			.then(() => {
 				PopupAlert("Deleted member(s) successfully", "success");

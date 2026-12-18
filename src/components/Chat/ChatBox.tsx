@@ -15,7 +15,6 @@ import CancelIcon from "@mui/icons-material/Cancel";
 import CameraAltOutlinedIcon from "@mui/icons-material/CameraAltOutlined";
 import EmojiEmotionsIcon from "@mui/icons-material/EmojiEmotions";
 import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
-import emojiData from "emoji-datasource-facebook";
 import { User } from "../../interface/User";
 import { Conversation, Message } from "../../interface/Chat";
 import Emoji from "../MContainer/Emoji";
@@ -24,13 +23,14 @@ import MessageBody from "./MessageBody";
 import { createMessageNoti } from "../MessageNotification";
 import ArrowCircleDownIcon from '@mui/icons-material/ArrowCircleDown';
 import ArrowCircleUpIcon from '@mui/icons-material/ArrowCircleUp';
-import heic2any from "heic2any";
+import { heic2any } from "../../helper/heic";
 import { removeSpacesBetweenWords } from "../Profile/ProfileInfo";
 import Loading from "../Loading";
 import { resizeImage } from "../Functions/ResizeImage";
 import PopupAlert from "../PopupAlert";
 import { validExtensions } from "../../helper/ImageLastName";
 import { api } from "../../data";
+import { emojiName } from "../../helper/emoji";
 
 interface IFunction {
 	handleClose: () => void;
@@ -114,10 +114,7 @@ export default function ChatBox(props: IFunction & IData) {
 	const handleChangeEmoji = (e: string) => {
 		setEmoji(e);
 	};
-	const convertEmojiCodeToName = (emojiCode: string): string | undefined => {
-		const emoji = emojiData.find((data) => data.unified === emojiCode);
-		return emoji ? emoji.name : undefined;
-	};
+	const convertEmojiCodeToName = emojiName;
 	const handleUploadClick = () => {
 		if (fileInputRef.current) {
 			fileInputRef.current.click();

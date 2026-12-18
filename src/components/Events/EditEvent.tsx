@@ -20,7 +20,7 @@ import PopupAlert from "../PopupAlert";
 import { locations } from "../../helper/CMULocations";
 import { styleBox } from "../../utils/styleBox";
 import AddAPhotoIcon from '@mui/icons-material/AddAPhoto';
-import heic2any from "heic2any";
+import { heic2any } from "../../helper/heic";
 import Loading from "../Loading";
 import { removeSpacesBetweenWords } from "../Profile/ProfileInfo";
 import { resizeImage } from "../Functions/ResizeImage";

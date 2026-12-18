@@ -31,7 +31,7 @@ If either is missing, **demo auth** is used.
 | Path | Contents |
 |---|---|
 | `src/main.tsx` | Runs `initData()` (loads or seeds the store), then renders `ColorModeProvider` (MUI theme + CssBaseline) → BrowserRouter → SnackbarProvider → `AuthProvider` → `App` |
-| `src/App.tsx` | All routes. `/login` and `/reset-password` are public; every other route uses a layout from `components/Layout` (`AppShell` includes `ProtectedRoute`). |
+| `src/App.tsx` | All routes. Pages other than Home load with `React.lazy` (a `PageLoader` shows in the content area meanwhile). `/login` and `/reset-password` are public; every other route uses a layout from `components/Layout` (`AppShell` includes `ProtectedRoute`). |
 | `src/components/Layout/` | `navItems.ts` (`mainNavItems(uid, isAdmin)`: the single list of main destinations used by the top tabs, left sidebar, bottom bar and mobile menu), `BottomNav` (mobile bar below md: Home, Friends, Events, Groups, Menu), `AppShell` (top bar + content padded for the top and bottom bars), `FeedLayout` (3 columns: sidebar lg+, feed, widgets md+), `PageContainer`, `ProfileLayout` (cover header + tabs), `AdminOnly` (route guard for `/report`) |
 | `src/components/NotAvailable.tsx` | "This group/event/page isn't available" card for missing items and non-admins |
 | `src/auth/` | `types.ts` (`AuthService` contract), `supabaseAuth.ts`, `demoAuth.ts`, `index.ts` (chooses an implementation from env), `AuthContext.ts` (`useAuth`), `AuthProvider.tsx` |
@@ -43,7 +43,7 @@ If either is missing, **demo auth** is used.
 | `src/components/Functions/` | `AddUnFriend.tsx` (`api.users.addFriend`/`removeFriend`), `NotificationFunction.tsx` (`createNoti`), `ResizeImage.tsx` |
 | `src/components/MessageNotification.tsx` | `createMessageNoti` / `createGroupMessageNoti` → `api.*MessageNotifications.upsert` |
 | `src/interface/` | DTO types shared by the UI and the data layer (`User`, `PostContent`, `Event`, `Group`, `Chat`, `Notification`) |
-| `src/helper/`, `src/utils/` | Static lists (CMU locations, faculties), `SearchBar`, `textMatch.ts` (`containsText` case-insensitive search, `hashtagPath` encodes `#` in links; hashtags are stored with their `#`, so link with the stored value), `time.ts` (`timeLabel`, `parseDate`), `eventDate.ts` (`eventDate`, `eventOverlaps`, `localDateInput` for date-input defaults in local time), `dateRange.ts` (All/Today/This week/This month chips: `rangeBounds`, `inRange`), `notifications.ts` (visible list, mark read), `visibility.ts` (`canSeePost`), `Theme.tsx` (design tokens), `ColorModeProvider`/`ColorModeContext`, `styleBox` (popup styles, all built on one responsive `modalCard` base: never wider or taller than the screen), `ProtectedRoute` |
+| `src/helper/`, `src/utils/` | Static lists (CMU locations, faculties), `SearchBar`, `textMatch.ts` (`containsText` case-insensitive search, `hashtagPath` encodes `#` in links; hashtags are stored with their `#`, so link with the stored value), `time.ts` (`timeLabel`, `parseDate`), `eventDate.ts` (`eventDate`, `eventOverlaps`, `localDateInput` for date-input defaults in local time), `dateRange.ts` (All/Today/This week/This month chips: `rangeBounds`, `inRange`), `notifications.ts` (visible list, mark read, `removeActionNotification`), `emoji.ts` (`emojiName`, `EMOTION_EMOJIS` from the generated `emojiList.ts`), `heic.ts` (loads `heic2any` on demand), `visibility.ts` (`canSeePost`), `Theme.tsx` (design tokens), `ColorModeProvider`/`ColorModeContext`, `styleBox` (popup styles, all built on one responsive `modalCard` base: never wider or taller than the screen), `ProtectedRoute` |
 
 ## 3. Auth flow
 
@@ -72,7 +72,7 @@ If either is missing, **demo auth** is used.
 | `users` | `uid` | `uids`, `excludeUid`, `sortByFirstNameDesc` | `addFriend`/`removeFriend` (`/users/{id}/friends`, both sides), `savePost`/`unsavePost` (`/users/{id}/saved-posts/{postId}`) |
 | `posts` | `id` | `owner`, `participant`, `groupId`, `hashTagTopic`, `date`, `dateFrom`/`dateTo` (calendar-date range; newest first) | `addLike`, `removeLike`, `addComment`, `setComments`, `addShare`, `addReport`; `remove` also deletes its notifications and removes it from users' `savedPosts` |
 | `events` | `eventId` | `owner`, `topic`, `sort: "startDate"` | `addInterest`, `addShare`, `addReport`; `remove` also deletes its notifications |
-| `groups` | `gId` | `member`, `hostId` | `addMembers`, `removeMember`; `remove` also deletes the group's posts (+ notifications), group chat and chat notifications |
+| `groups` | `gId` | `member`, `hostId` | `addMembers`, `removeMember`; the host always stays a member (`update` re-adds them, `removeMember` ignores them); `remove` also deletes the group's posts (+ notifications), group chat and chat notifications |
 | `messages` (1:1) | `conversationId` | `participant` | `send(sender, receiver, content)` finds or creates the conversation |
 | `groupMessages` | `conversationId` | `participant`, `groupId` | `send(groupId, members, content)`, `addParticipants` |
 | `notifications` | `notiId` | `receiverId`, `contentId` | `removeByContent` |
@@ -154,8 +154,11 @@ Relationships are by id string only. Deletes cascade as noted in §4 (the future
   PKCE reset links must be opened in the same browser that requested them.
 - `localStorage["user"]` is a cache, not a credential. Real authorization must happen in the future API (verify the Supabase JWT).
 - Remaining quirks from the original code: comment edit/delete and report approval remove items by array index (safe
-  because the index comes from the same live list); mixed date formats (locale strings plus ISO). Deleting a *comment*
-  removes all notifications for that post (keyed by content id, not by action). A group host can remove themselves
-  from the member list. The Messages menu owns the chat windows it opens (`TopBar/MessageNoti`), so closing the menu
-  doesn't close the chat.
-- The bundle is ~3.8 MB (emoji data). Vite warns about chunk size; this predates the migration.
+  because the index comes from the same live list); mixed date formats (locale strings plus ISO). Notifications don't
+  record which comment or share they belong to, so undoing one (`helper/notifications.ts` `removeActionNotification`)
+  removes that person's matching notification created closest in time; the real API should store the comment/share id.
+- Bundle: Home is in the main chunk (~717 kB, ~219 kB gzipped); every other page is `React.lazy` in `App.tsx`, and
+  the share/member popups (data grid) and the HEIC converter (`helper/heic.ts`, ~1.35 MB) download only when used.
+  Vite still warns because those two lazy chunks and the main chunk are over 500 kB; nothing large loads up front.
+  Emoji come from `helper/emojiList.ts`, generated by `node scripts/generate-emoji-list.mjs` (only the
+  "Smileys & Emotion" group the picker offers); never import `emoji-datasource-facebook` in app code (1.3 MB).

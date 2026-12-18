@@ -23,7 +23,7 @@ import { createNoti } from "../Functions/NotificationFunction";
 import { User } from "../../interface/User";
 import { styleBox } from "../../utils/styleBox";
 import AddAPhotoIcon from '@mui/icons-material/AddAPhoto';
-import heic2any from "heic2any";
+import { heic2any } from "../../helper/heic";
 import Loading from "../Loading";
 import { removeSpacesBetweenWords } from "../Profile/ProfileInfo";
 import { validExtensions } from "../../helper/ImageLastName";

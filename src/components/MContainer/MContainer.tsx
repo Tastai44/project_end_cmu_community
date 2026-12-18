@@ -13,7 +13,6 @@ import BookmarkIcon from "@mui/icons-material/Bookmark";
 import LockIcon from "@mui/icons-material/Lock";
 import GroupIcon from "@mui/icons-material/Group";
 import PublicIcon from "@mui/icons-material/Public";
-import emojiData from "emoji-datasource-facebook";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
 import Content from "./Content";
@@ -27,7 +26,7 @@ import { User } from "../../interface/User";
 import { NavLink } from "react-router-dom";
 import PopupAlert from "../PopupAlert";
 import ReportCard from "../Report/ReportCard";
-import ShareCard from "./ShareCard";
+import ShareCard from "./LazyShareCard";
 import { createNoti } from "../Functions/NotificationFunction";
 import { api } from "../../data";
 import AskPopup from "../AskPopup";
@@ -35,6 +34,7 @@ import { hashtagPath } from "../../helper/textMatch";
 import { timeLabel } from "../../helper/time";
 import { useImageUrls } from "../../hooks/useImageUrls";
 import { UserAvatar } from "../ui";
+import { emojiName } from "../../helper/emoji";
 
 const actionSx = {
     flex: 1,
@@ -106,10 +106,7 @@ export default function MContainer(props: Idata) {
 		};
     }, [props.owner]);
 
-    const convertEmojiCodeToName = (emojiCode: string): string | undefined => {
-        const emoji = emojiData.find((data) => data.unified === emojiCode);
-        return emoji ? emoji.name : undefined;
-    };
+    const convertEmojiCodeToName = emojiName;
 
     const handleOpenUserMenu = (event: MouseEvent<HTMLElement>) => {
         setAnchorElUser(event.currentTarget);

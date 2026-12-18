@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
-import emojiData from "emoji-datasource-facebook";
 import { Box, Paper, Grid, IconButton, Divider } from "@mui/material";
 import CancelIcon from "@mui/icons-material/Cancel";
 import { styleBoxEmoji } from "../../utils/styleBox";
+import { EMOTION_EMOJIS } from "../../helper/emoji";
 
 interface IHandle {
     handleClose: () => void;
@@ -10,9 +10,7 @@ interface IHandle {
 }
 
 export default function Emoji({ handleClose, handleChangeEmoji }: IHandle) {
-    const emotionEmojis = emojiData.filter(
-        (emoji) => emoji.category === "Smileys & Emotion"
-    );
+    const emotionEmojis = EMOTION_EMOJIS;
     const [emojiKey, setEmojiKey] = useState("");
 
     useEffect(() => {
@@ -50,8 +48,8 @@ export default function Emoji({ handleClose, handleChangeEmoji }: IHandle) {
                         <Paper
                             component="button"
                             type="button"
-                            aria-label={emoji.short_name.replace(/_/g, " ")}
-                            title={emoji.short_name.replace(/_/g, " ")}
+                            aria-label={emoji.shortName.replace(/_/g, " ")}
+                            title={emoji.shortName.replace(/_/g, " ")}
                             sx={{
                                 width: "100%",
                                 py: 0.5,

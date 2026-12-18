@@ -1,4 +1,4 @@
-import heic2any from "heic2any";
+import { heic2any } from "../../helper/heic";
 import { validExtensions } from "../../helper/ImageLastName";
 
 /** Removes all whitespace (stored file names must not contain spaces). */

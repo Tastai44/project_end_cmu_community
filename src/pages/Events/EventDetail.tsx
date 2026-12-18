@@ -5,7 +5,7 @@ import DetailCard from "../../components/Events/DetailCard";
 import Host from "../../components/Events/Host";
 import CoverPhoto from "../../components/Events/CoverPhoto";
 import { EventPost } from "../../interface/Event";
-import ShareCard from "../../components/MContainer/ShareCard";
+import ShareCard from "../../components/MContainer/LazyShareCard";
 import { User } from "../../interface/User";
 import InterestedContainer from "../../components/Events/InterestedContainer";
 import { api } from "../../data";

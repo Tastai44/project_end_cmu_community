@@ -25,14 +25,13 @@ import LockIcon from "@mui/icons-material/Lock";
 import GroupIcon from "@mui/icons-material/Group";
 import PublicIcon from "@mui/icons-material/Public";
 import Emoji from "./Emoji";
-import emojiData from "emoji-datasource-facebook";
 
 import { Post } from "../../interface/PostContent";
 import PopupAlert from "../PopupAlert";
 import LocationCard from "./LocationCard";
 import { User } from "../../interface/User";
 import { styleCreatePost } from "../../utils/styleBox";
-import heic2any from "heic2any";
+import { heic2any } from "../../helper/heic";
 import { removeSpacesBetweenWords } from "../Profile/ProfileInfo";
 import Loading from "../Loading";
 import { resizeImage } from "../Functions/ResizeImage";
@@ -40,6 +39,7 @@ import { validExtensions } from "../../helper/ImageLastName";
 import { api } from "../../data";
 import { FormHeader } from "../ui";
 import { composerAccents } from "../../utils/accents";
+import { emojiName } from "../../helper/emoji";
 
 interface IHandle {
 	handleCloseEditPost: () => void;
@@ -236,10 +236,7 @@ export default function EditPost(props: IHandle & Idata) {
 		}
 	};
 
-	const convertEmojiCodeToName = (emojiCode: string): string | undefined => {
-		const emoji = emojiData.find((data) => data.unified === emojiCode);
-		return emoji ? emoji.name : undefined;
-	};
+	const convertEmojiCodeToName = emojiName;
 
 	return (
 		<div>
