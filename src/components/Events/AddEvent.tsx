@@ -1,8 +1,6 @@
 import { useState, useEffect, useRef, ChangeEvent } from "react";
 import {
     Autocomplete,
-    Button,
-    Divider,
     FormControl,
     IconButton,
     ImageList,
@@ -11,7 +9,6 @@ import {
     MenuItem,
 } from "@mui/material";
 import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
 import { EventPost } from "../../interface/Event";
 import Select, { SelectChangeEvent } from "@mui/material/Select";
@@ -32,6 +29,8 @@ import { removeSpacesBetweenWords } from "../Profile/ProfileInfo";
 import { validExtensions } from "../../helper/ImageLastName";
 import { resizeImage } from "../Functions/ResizeImage";
 import { api, newId } from "../../data";
+import { FormActions, FormHeader } from "../ui";
+import { localDateInput } from "../../helper/eventDate";
 
 interface Ihandle {
     closeAdd: () => void;
@@ -81,8 +80,8 @@ export default function AddEvent({ closeAdd }: Ihandle) {
     };
 
     const handleUpload = async () => {
-        setLopenLoading(true);
         if (imageUpload == null) return;
+        setLopenLoading(true);
         const resizedImage = await resizeImage(imageUpload, 800, 600);
         const fileName = removeSpacesBetweenWords(imageUpload.name);
         api.files.upload(`event_${userInfo.uid}${fileName}`, resizedImage).then(() => {
@@ -166,7 +165,7 @@ export default function AddEvent({ closeAdd }: Ihandle) {
             title: event.title,
             startDate: event.startDate
                 ? event.startDate
-                : new Date().toISOString().slice(0, 10),
+                : localDateInput(),
             startTime: event.startTime
                 ? event.startTime
                 : new Date().toLocaleTimeString("en-US", {
@@ -176,7 +175,7 @@ export default function AddEvent({ closeAdd }: Ihandle) {
                 }),
             endDate: event.endDate
                 ? event.endDate
-                : new Date().toISOString().slice(0, 10),
+                : localDateInput(),
             endTime: event.endTime
                 ? event.endTime
                 : new Date().toLocaleTimeString("en-US", {
@@ -222,24 +221,29 @@ export default function AddEvent({ closeAdd }: Ihandle) {
             setLopenLoading(false);
         } catch (error) {
             console.error("Error adding post: ", error);
+            PopupAlert("Couldn't create the event. Please try again.", "error");
+            setLopenLoading(false);
         }
     };
+
+    const nowTime = new Date().toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit" });
+    const today = localDateInput();
+    // Dates are YYYY-MM-DD and times HH:MM, so plain string comparison orders them correctly.
+    const endsAfterStart = `${event.endDate || today}T${event.endTime || nowTime}` >= `${event.startDate || today}T${event.startTime || nowTime}`;
 
     return (
         <div style={{ color: "var(--app-text)" }}>
             <Loading
                 openLoading={openLoading}
             />
-            <Box sx={styleBox}>
-                <Typography id="modal-modal-title" variant="h5">
-                    Create an event
-                </Typography>
-                <Divider sx={{ background: "var(--app-divider)" }} />
+            <Box sx={styleBox} role="dialog" aria-labelledby="create-event-title">
+                <FormHeader id="create-event-title" title="Create event" onClose={closeAdd} />
                 <Box sx={{ mt: 1 }}>
                     <TextField
                         name="title"
                         sx={{ width: "100%" }}
                         label="Title"
+                        required
                         variant="outlined"
                         onChange={handleChangeEvent}
                         value={event.title}
@@ -247,16 +251,18 @@ export default function AddEvent({ closeAdd }: Ihandle) {
 
                     <Box sx={{ display: "flex", gap: 1, mt: 1, mb: 1 }}>
                         <TextField
-                            label="Start Date"
+                            label="Start date"
+                            InputLabelProps={{ shrink: true }}
                             name="startDate"
                             sx={{ width: "100%" }}
                             variant="outlined"
                             type="date"
                             onChange={handleChangeEvent}
-                            value={event.startDate || new Date().toISOString().slice(0, 10)}
+                            value={event.startDate || localDateInput()}
                         />
                         <TextField
-                            label="Start Time"
+                            label="Start time"
+                            InputLabelProps={{ shrink: true }}
                             name="startTime"
                             sx={{ width: "100%" }}
                             variant="outlined"
@@ -275,16 +281,20 @@ export default function AddEvent({ closeAdd }: Ihandle) {
 
                     <Box sx={{ display: "flex", gap: 1, mb: 1 }}>
                         <TextField
-                            label="End Date"
+                            label="End date"
+                            InputLabelProps={{ shrink: true }}
+                            error={!endsAfterStart}
                             name="endDate"
                             sx={{ width: "100%" }}
                             variant="outlined"
                             type="date"
                             onChange={handleChangeEvent}
-                            value={event.endDate || new Date().toISOString().slice(0, 10)}
+                            value={event.endDate || localDateInput()}
                         />
                         <TextField
-                            label="End Time"
+                            label="End time"
+                            InputLabelProps={{ shrink: true }}
+                            error={!endsAfterStart}
                             name="endTime"
                             sx={{ width: "100%" }}
                             variant="outlined"
@@ -308,13 +318,13 @@ export default function AddEvent({ closeAdd }: Ihandle) {
                         isOptionEqualToValue={(option, value) => option === value}
                         sx={{ width: "100%", mb: 1 }}
                         renderInput={(params) => (
-                            <TextField {...params} label="Locations" />
+                            <TextField {...params} label="Location" />
                         )}
                     />
                     <TextField
                         name="topic"
                         sx={{ width: "100%", mb: 1 }}
-                        label="#Topic"
+                        label="Topic (hashtag)"
                         variant="outlined"
                         multiline
                         onChange={handleChangeEvent}
@@ -417,32 +427,6 @@ export default function AddEvent({ closeAdd }: Ihandle) {
                         </Box>
                     </FormControl>
                 </Box>
-                <Typography
-                    sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}
-                >
-                    <Button
-                        sx={{
-                            backgroundColor: "var(--app-surface-strong)",
-                            color: "var(--app-text)",
-                            "&:hover": { backgroundColor: "var(--app-divider)" },
-                        }}
-                        onClick={closeAdd}
-                    >
-                        Cancel
-                    </Button>
-                    <Button
-                        onClick={handleUpload}
-                        sx={{
-                            backgroundColor: "primary.main",
-                            color: "#fff",
-                            "&:hover": { backgroundColor: "primary.dark" },
-                        }}
-                        type="submit"
-                        disabled={!previewImages || !event.title || !event.details || !event.topic || !location || !event.ageRage || !status}
-                    >
-                        Create
-                    </Button>
-                </Typography>
                 {previewImages !== '' && (
                     <Box>
                         <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
@@ -461,6 +445,22 @@ export default function AddEvent({ closeAdd }: Ihandle) {
                         </ImageList>
                     </Box>
                 )}
+                <FormActions
+                    onCancel={closeAdd}
+                    onSubmit={handleUpload}
+                    submitLabel="Create event"
+                    busy={openLoading}
+                    missing={[
+                        ...(event.title.trim() ? [] : ["a title"]),
+                        ...(endsAfterStart ? [] : ["an end time after the start"]),
+                        ...(location ? [] : ["a location"]),
+                        ...(event.topic.trim() ? [] : ["a topic"]),
+                        ...(status ? [] : ["who can see it"]),
+                        ...(event.ageRage ? [] : ["a minimum age"]),
+                        ...(event.details.trim() ? [] : ["details"]),
+                        ...(previewImages ? [] : ["a cover photo"]),
+                    ]}
+                />
             </Box>
         </div>
     );

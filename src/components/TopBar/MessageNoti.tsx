@@ -11,6 +11,8 @@ import { IGroupMessageNoti, IMessageNoti } from "../../interface/Notification";
 import NotiCard from "./NotiCard";
 import GroupNotiCard from "./GroupNotiCard";
 import TitleMessage from "./TitleMessage";
+import { Button } from "@mui/material";
+import { NavLink } from "react-router-dom";
 
 interface IData {
     openMessageNoti: null | HTMLElement;
@@ -131,6 +133,12 @@ export default function MessageNoti(props: IData) {
                         );
                     }
                 })}
+                <Divider style={{ background: "var(--app-divider)" }} />
+                <Box sx={{ p: 1 }}>
+                    <Button fullWidth component={NavLink} to="/messages" onClick={props.handleCloseMessageNoti}>
+                        See all in Messages
+                    </Button>
+                </Box>
             </Menu>
         </Box>
     );

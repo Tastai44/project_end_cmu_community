@@ -1,4 +1,5 @@
-import { Avatar, Box, Button, Divider } from "@mui/material";
+import { Box, Button, Divider } from "@mui/material";
+import UserAvatar from "../ui/UserAvatar";
 import InsertPhotoIcon from "@mui/icons-material/InsertPhoto";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
 import EmojiEmotionsIcon from "@mui/icons-material/EmojiEmotions";
@@ -24,7 +25,7 @@ export default function ComposerBar({ firstName, lastName, avatarUrl, onOpen }: 
     return (
         <>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                <Avatar alt={`${firstName ?? ""} ${lastName ?? ""}`.trim()} src={avatarUrl} sx={{ width: 40, height: 40 }} />
+                <UserAvatar name={`${firstName ?? ""} ${lastName ?? ""}`.trim()} src={avatarUrl} size={40} />
                 <Box
                     component="button"
                     type="button"
@@ -37,7 +38,10 @@ export default function ComposerBar({ firstName, lastName, avatarUrl, onOpen }: 
                         borderRadius: "999px",
                         textAlign: "left",
                         font: "inherit",
-                        fontSize: 17,
+                        fontSize: { xs: 15, sm: 17 },
+                        overflow: "hidden",
+                        whiteSpace: "nowrap",
+                        textOverflow: "ellipsis",
                         cursor: "pointer",
                         color: "text.secondary",
                         bgcolor: "var(--app-surface)",

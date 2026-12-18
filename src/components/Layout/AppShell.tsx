@@ -2,16 +2,21 @@ import { ReactNode } from "react";
 import { Box } from "@mui/material";
 import Navigation from "../Navigation";
 import ProtectedRoute from "../../utils/ProtectedRoute";
+import { BOTTOM_NAV_HEIGHT, TOP_BAR_HEIGHT } from "../../utils/Theme";
 
-/** Height of the fixed top bar (Navigation). */
-const TOP_BAR_HEIGHT = 56;
-
-/** Protected page with the top bar; content starts below it. */
+/** Protected page with the top bar (and the bottom bar below md); content sits between them. */
 export function AppShell({ children }: { children: ReactNode }) {
 	return (
 		<ProtectedRoute>
 			<Navigation />
-			<Box component="main" sx={{ pt: `${TOP_BAR_HEIGHT}px`, minHeight: "100vh" }}>
+			<Box
+				component="main"
+				sx={{
+					pt: `${TOP_BAR_HEIGHT}px`,
+					pb: { xs: `calc(${BOTTOM_NAV_HEIGHT}px + env(safe-area-inset-bottom))`, md: 0 },
+					minHeight: "100vh",
+				}}
+			>
 				{children}
 			</Box>
 		</ProtectedRoute>

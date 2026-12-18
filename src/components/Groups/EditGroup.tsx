@@ -1,7 +1,5 @@
 import { useState, useRef, ChangeEvent } from "react";
 import {
-	Button,
-	Divider,
 	FormControl,
 	IconButton,
 	ImageList,
@@ -13,7 +11,6 @@ import {
 } from "@mui/material";
 import CancelIcon from "@mui/icons-material/Cancel";
 import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
 import LockIcon from "@mui/icons-material/Lock";
 import PublicIcon from "@mui/icons-material/Public";
@@ -27,6 +24,7 @@ import Loading from "../Loading";
 import { validExtensions } from "../../helper/ImageLastName";
 import { resizeImage } from "../Functions/ResizeImage";
 import { api } from "../../data";
+import { FormActions, FormHeader } from "../ui";
 
 interface Ihandle {
 	closeEdit: () => void;
@@ -59,7 +57,6 @@ export default function EditGroup(props: IData & Ihandle) {
 	const [imageUpload, setImageUpload] = useState<File | null>(null);
 
 	const handleUpload = async () => {
-		setLopenLoading(true);
 		if (imageUpload == null) return;
 		const resizedImage = await resizeImage(imageUpload, 800, 600);
 		const fileName = removeSpacesBetweenWords(imageUpload.name);
@@ -147,7 +144,8 @@ export default function EditGroup(props: IData & Ihandle) {
 			groupName: group.groupName,
 			status: status,
 			details: group.details,
-			coverPhoto: imageUpload !== null ? removeSpacesBetweenWords(imageUpload.name) : props.coverPhoto,
+			// Same name handleUpload stores the file under.
+			coverPhoto: imageUpload !== null ? `group_${userInfo.uid}${removeSpacesBetweenWords(imageUpload.name)}` : props.coverPhoto,
 			updateAt: new Date().toLocaleString(),
 		};
 
@@ -171,10 +169,13 @@ export default function EditGroup(props: IData & Ihandle) {
 						setLopenLoading(false);
 					} else {
 						PopupAlert("Only the group host can edit this group", "warning");
+						setLopenLoading(false);
 					}
 				})
 				.catch((error) => {
 					console.error("Error fetching post: ", error);
+					PopupAlert("Couldn't save the group. Please try again.", "error");
+					setLopenLoading(false);
 				});
 		} catch (error) {
 			console.error("Error updating post: ", error);
@@ -186,15 +187,13 @@ export default function EditGroup(props: IData & Ihandle) {
 			<Loading
 				openLoading={openLoading}
 			/>
-			<Box sx={styleBox}>
-				<Typography id="modal-modal-title" variant="h5">
-					Edit the group
-				</Typography>
-				<Divider sx={{ background: "var(--app-divider)" }} />
+			<Box sx={styleBox} role="dialog" aria-labelledby="edit-group-title">
+				<FormHeader id="edit-group-title" title="Edit group" onClose={props.closeEdit} />
 				<Box sx={{ mt: 1 }}>
 					<TextField
 						sx={{ width: "100%" }}
-						label="Group Name"
+						label="Group name"
+						required
 						variant="outlined"
 						name="groupName"
 						onChange={handleChangeGroup}
@@ -239,7 +238,8 @@ export default function EditGroup(props: IData & Ihandle) {
 
 					<TextField
 						sx={{ width: "100%", mb: 1 }}
-						label="Details"
+						label="Description"
+						minRows={3}
 						variant="outlined"
 						multiline
 						name="details"
@@ -277,31 +277,6 @@ export default function EditGroup(props: IData & Ihandle) {
 						</Box>
 					</FormControl>
 				</Box>
-				<Box
-					sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}
-				>
-					<Button
-						sx={{
-							backgroundColor: "var(--app-surface-strong)",
-							color: "var(--app-text)",
-							"&:hover": { backgroundColor: "var(--app-divider)" },
-						}}
-						onClick={props.closeEdit}
-					>
-						Cancel
-					</Button>
-					<Button
-						sx={{
-							backgroundColor: "primary.main",
-							color: "#fff",
-							"&:hover": { backgroundColor: "primary.dark" },
-						}}
-						onClick={handleEditGroup}
-						type="submit"
-					>
-						Save
-					</Button>
-				</Box>
 				{previewImages == "" ? (
 					<Box>
 						<Box sx={{ display: "flex", justifyContent: "flex-end" }}>
@@ -337,6 +312,16 @@ export default function EditGroup(props: IData & Ihandle) {
 						</ImageList>
 					</Box>
 				)}
+				<FormActions
+					onCancel={props.closeEdit}
+					onSubmit={handleEditGroup}
+					submitLabel="Save"
+					busy={openLoading}
+					missing={[
+						...(group.groupName.trim() ? [] : ["a group name"]),
+						...(status ? [] : ["who can see the group"]),
+					]}
+				/>
 			</Box>
 		</div>
 	);

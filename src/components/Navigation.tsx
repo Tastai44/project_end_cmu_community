@@ -1,10 +1,9 @@
 import { useEffect, useState, MouseEvent, forwardRef } from "react";
-import { Box, AppBar, Toolbar, IconButton, IconButtonProps, Badge, Avatar, Tooltip } from "@mui/material";
+import { Box, AppBar, Toolbar, IconButton, IconButtonProps, Badge, Avatar, Tooltip, Typography } from "@mui/material";
 import ForumRoundedIcon from "@mui/icons-material/ForumRounded";
 import NotificationsRoundedIcon from "@mui/icons-material/NotificationsRounded";
 import SearchIcon from "@mui/icons-material/Search";
 import Logo from "/images/logoCmu.png";
-import MenuIcon from '@mui/icons-material/Menu';
 import { NavLink, useNavigate } from "react-router-dom";
 import ChatOutlinedIcon from '@mui/icons-material/ChatOutlined';
 import { User } from "../interface/User";
@@ -17,6 +16,7 @@ import MessageNoti from "./TopBar/MessageNoti";
 import { IGroup } from "../interface/Group";
 import SmallMenu from "./TopBar/SmallMenu";
 import ChatLists from "./TopBar/ChatLists";
+import BottomNav from "./Layout/BottomNav";
 import { api } from "../data";
 import { useAuth } from "../auth/AuthContext";
 
@@ -205,7 +205,6 @@ export default function Navigation() {
 			inFoUser={inFoUser}
 			userId={userInfo.uid ?? ""}
 			IsAdmin={IsAdmin}
-			imageUrls={imageUrls}
 			handleOpenMenu={handleOpenMenu}
 			handleLogout={handleLogout}
 
@@ -236,8 +235,14 @@ export default function Navigation() {
 				<Toolbar disableGutters sx={{ minHeight: { xs: 56 }, px: { xs: 1, sm: 2 }, gap: 1 }}>
 					{/* Left: logo + search */}
 					<Box sx={{ display: "flex", alignItems: "center", gap: 1, flex: { md: "1 1 0" }, minWidth: 0 }}>
-						<NavLink to="/" aria-label="Home">
-							<Avatar alt="CMU Explore" src={Logo} sx={{ width: 40, height: 40 }} />
+						<NavLink to="/" aria-label="CMU Explore home" style={{ display: "flex", alignItems: "center", gap: 8, borderRadius: 999 }}>
+							<Avatar alt="" src={Logo} sx={{ width: 40, height: 40 }} />
+							<Typography
+								component="span"
+								sx={{ display: { xs: "block", md: "none" }, "@media (max-width: 400px)": { display: "none" }, fontSize: 22, fontWeight: 800, letterSpacing: "-0.5px", color: "primary.main", whiteSpace: "nowrap" }}
+							>
+								CMU Explore
+							</Typography>
 						</NavLink>
 						<Box
 							component="button"
@@ -318,11 +323,6 @@ export default function Navigation() {
 								<Avatar alt="Profile" src={profilePhoto} sx={{ width: 40, height: 40 }} />
 							</IconButton>
 						</Tooltip>
-						<Tooltip title="Menu">
-							<TopBarButton sx={{ display: { xs: "inline-flex", md: "none" } }} onClick={handleOpenMenu} aria-label="Menu">
-								<MenuIcon />
-							</TopBarButton>
-						</Tooltip>
 					</Box>
 				</Toolbar>
 			</AppBar>
@@ -331,6 +331,7 @@ export default function Navigation() {
 			{renderMessageNoti}
 			{renderSmallScreenMenu}
 			{rederChatLists}
+			<BottomNav uid={userInfo.uid} menuOpen={openMenu} onOpenMenu={handleOpenMenu} />
 		</>
 	);
 }

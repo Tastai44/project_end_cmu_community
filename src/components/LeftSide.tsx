@@ -1,125 +1,77 @@
-import { useState, useEffect, ComponentType } from "react";
-import {
-	Box,
-	Avatar,
-	Divider,
-	List,
-	ListItem,
-	ListItemButton,
-	ListItemText,
-	SvgIconProps,
-} from "@mui/material";
-import FlagIcon from "@mui/icons-material/Flag";
-import HomeIcon from "@mui/icons-material/Home";
-import PeopleAltIcon from "@mui/icons-material/PeopleAlt";
-import GroupsIcon from "@mui/icons-material/Groups";
-import DateRangeIcon from "@mui/icons-material/DateRange";
-import TagIcon from "@mui/icons-material/Tag";
-import Diversity3Icon from "@mui/icons-material/Diversity3";
-import { NavLink } from "react-router-dom";
-import { User } from "../interface/User";
+import { useEffect, useState } from "react";
+import { Box, Divider, List, Typography } from "@mui/material";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import ExpandLessIcon from "@mui/icons-material/ExpandLess";
+import { IGroup } from "../interface/Group";
 import { api } from "../data";
+import { useCurrentUser } from "../hooks/useCurrentUser";
+import { mainNavItems } from "./Layout/navItems";
+import { NavRow, UserAvatar } from "./ui";
 
-interface Shortcut {
-	to: string;
-	label: string;
-	icon: ComponentType<SvgIconProps>;
-	color: string;
-}
+/** How many of your groups are listed before "See more". */
+const GROUPS_PREVIEW = 5;
 
-function ShortcutRow({ to, label, icon: Icon, color }: Shortcut) {
-	return (
-		<ListItem disablePadding>
-			<ListItemButton component={NavLink} to={to} end={to === "/"} sx={rowSx}>
-				<Box
-					sx={{
-						width: 36,
-						height: 36,
-						borderRadius: "50%",
-						display: "flex",
-						alignItems: "center",
-						justifyContent: "center",
-						bgcolor: "var(--app-surface-strong)",
-						color,
-						mr: 1.5,
-						flexShrink: 0,
-					}}
-				>
-					<Icon fontSize="small" />
-				</Box>
-				<ListItemText primary={label} primaryTypographyProps={{ fontWeight: 500, fontSize: 15 }} />
-			</ListItemButton>
-		</ListItem>
-	);
-}
-
-const rowSx = {
-	py: 1,
-	px: 1,
-	color: "text.primary",
-	"&:hover": { bgcolor: "var(--app-surface-hover)" },
-	"&.active": { bgcolor: "var(--app-primary-soft)", color: "primary.main" },
-};
-
+/** Left column of the feed layout (lg and up): your profile, main destinations and your groups. */
 export default function LeftSide() {
-	const userInfo = JSON.parse(localStorage.getItem("user") || "null");
-	const [inFoUser, setInFoUser] = useState<User[]>([]);
-	const IsAdmin = inFoUser.some((user) => user.userRole === "admin");
-	const [imageUrls, setImageUrls] = useState<string[]>([]);
+	const { user, uid, isAdmin } = useCurrentUser();
+	const [groups, setGroups] = useState<IGroup[]>([]);
+	const [showAllGroups, setShowAllGroups] = useState(false);
 
 	useEffect(() => {
-		const unsubscribe = api.users.watchOne(userInfo.uid, (user) => setInFoUser(user ? [user] : []));
-		return () => {
-			unsubscribe();
-		};
-	}, [userInfo.uid]);
+		if (!uid) return;
+		return api.groups.watch({ member: uid }, setGroups);
+	}, [uid]);
 
-	useEffect(() => {
-		const fetchImages = async () => {
-			try {
-				const urls = await api.files.listUrls();
-				setImageUrls(urls);
-			} catch (error) {
-				console.error('Error fetching images:', error);
-			}
-		};
-		fetchImages();
-	}, []);
-
-	const shortcuts: Shortcut[] = [
-		{ to: "/", label: "Home", icon: HomeIcon, color: "#1B74E4" },
-		{ to: `/friends/${userInfo.uid}`, label: "Friends", icon: PeopleAltIcon, color: "#1B9AE4" },
-		{ to: "/members", label: "Members", icon: GroupsIcon, color: "#8E51E2" },
-		{ to: "/events", label: "Events", icon: DateRangeIcon, color: "#E4405F" },
-		{ to: "/topics", label: "Topics", icon: TagIcon, color: "#F7A21B" },
-		{ to: "/groups", label: "Groups", icon: Diversity3Icon, color: "#2ABBA7" },
-		...(IsAdmin ? [{ to: "/report", label: "Reports", icon: FlagIcon, color: "#F02849" }] : []),
-	];
+	const fullName = user ? `${user.firstName} ${user.lastName}` : "";
+	const shownGroups = showAllGroups ? groups : groups.slice(0, GROUPS_PREVIEW);
 
 	return (
-		<Box component="nav" aria-label="Shortcuts">
+		<Box component="nav" aria-label="Shortcuts" sx={{ pr: 1 }}>
 			<List disablePadding>
-				{inFoUser.map((user) => (
-					<ListItem key={user.uid} disablePadding>
-						<ListItemButton component={NavLink} to={`/profileBlog/${userInfo.uid}`} sx={rowSx}>
-							<Avatar
-								alt={`${user.firstName} ${user.lastName}`}
-								src={imageUrls.find((item) => item.includes(user.profilePhoto ?? ""))}
-								sx={{ width: 36, height: 36, mr: 1.5 }}
-							/>
-							<ListItemText
-								primary={`${user.firstName} ${user.lastName}`}
-								primaryTypographyProps={{ fontWeight: 500, fontSize: 15 }}
-							/>
-						</ListItemButton>
-					</ListItem>
-				))}
-				{shortcuts.map((shortcut) => (
-					<ShortcutRow key={shortcut.label} {...shortcut} />
+				{user && (
+					<NavRow
+						to={`/profileBlog/${uid}`}
+						label={fullName}
+						rawIcon
+						icon={<UserAvatar name={fullName} photo={user.profilePhoto} size={36} />}
+					/>
+				)}
+				{mainNavItems(uid, isAdmin).map((item) => (
+					<NavRow key={item.key} to={item.to} end={item.end} label={item.label} icon={<item.activeIcon fontSize="small" />} iconColor={item.color} />
 				))}
 			</List>
+
+			{groups.length > 0 && (
+				<>
+					<Divider sx={{ my: 1, mx: 1 }} />
+					<Typography variant="subtitle1" component="h2" color="text.secondary" sx={{ px: 1, py: 0.5 }}>
+						Your groups
+					</Typography>
+					<List disablePadding>
+						{shownGroups.map((group) => (
+							<NavRow
+								key={group.gId}
+								to={`/groupDetail/${group.gId}`}
+								label={group.groupName}
+								rawIcon
+								icon={<UserAvatar name={group.groupName} photo={group.coverPhoto} size={36} variant="rounded" />}
+							/>
+						))}
+						{groups.length > GROUPS_PREVIEW && (
+							<NavRow
+								onClick={() => setShowAllGroups((value) => !value)}
+								label={showAllGroups ? "See less" : `See more (${groups.length - GROUPS_PREVIEW})`}
+								icon={showAllGroups ? <ExpandLessIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />}
+							/>
+						)}
+					</List>
+				</>
+			)}
+
 			<Divider sx={{ my: 1, mx: 1 }} />
-			<Box sx={{ px: 1, fontSize: 13, color: "text.secondary" }}>CMU Explore</Box>
+			<Typography variant="caption" color="text.secondary" sx={{ px: 1 }}>
+				CMU Explore
+			</Typography>
 		</Box>
 	);
 }

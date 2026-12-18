@@ -18,6 +18,12 @@ import Login from "./pages/Login";
 import ResetPassword from "./pages/ResetPassword";
 import ReportContent from "./pages/ReportContent";
 import Hashtag from "./pages/Hashtag/Hashtag";
+import Saved from "./pages/Saved";
+import Memories from "./pages/Memories";
+import Notifications from "./pages/Notifications";
+import Messages from "./pages/Messages";
+import Search from "./pages/Search";
+import Settings from "./pages/Settings";
 import LeftSide from "./components/LeftSide";
 import RightContainer from "./components/RightSide/RightContainer";
 import { AppShell, FeedLayout, PageContainer } from "./components/Layout/AppShell";
@@ -74,7 +80,7 @@ function App() {
 					color="primary"
 					aria-label="Back to top"
 					onClick={scrollUp}
-					sx={{ position: "fixed", right: 16, bottom: 16, zIndex: 100 }}
+					sx={{ position: "fixed", right: 16, bottom: { xs: 72, md: 16 }, zIndex: 100 }}
 				>
 					<KeyboardArrowUpIcon />
 				</Fab>
@@ -88,6 +94,12 @@ function App() {
 				<Route path={"/hashtag/:hashtag"} element={feed(<Hashtag />)} />
 				<Route path={"/topics"} element={feed(<Topics />, 760)} />
 				<Route path={"/groups"} element={feed(<Groups />, 760)} />
+				<Route path={"/saved"} element={feed(<Saved />)} />
+				<Route path={"/memories"} element={feed(<Memories />)} />
+				<Route path={"/notifications"} element={feed(<Notifications />, 680)} />
+				<Route path={"/messages"} element={feed(<Messages />, 680)} />
+				<Route path={"/search"} element={feed(<Search />)} />
+				<Route path={"/settings"} element={feed(<Settings />, 680)} />
 
 				<Route path={"/members"} element={page(<Members />)} />
 				<Route path={"/events"} element={page(<Events />)} />

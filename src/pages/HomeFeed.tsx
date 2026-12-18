@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import MContainer from "../components/MContainer/MContainer";
 import PostForm from "../components/MContainer/PostForm";
-import { Box, Paper } from "@mui/material";
+import { Box, Button, Paper, Typography } from "@mui/material";
 import DynamicFeedOutlinedIcon from "@mui/icons-material/DynamicFeedOutlined";
 
 import { Post } from "../interface/PostContent";
@@ -9,11 +9,16 @@ import { User } from "../interface/User";
 import { EmptyState, PostListSkeleton } from "../components/ui";
 import { api } from "../data";
 
+/** Posts rendered per page; more load as the user nears the end of the feed. */
+const PAGE_SIZE = 10;
+
 export default function HomeFeed() {
 	const userInfo = JSON.parse(localStorage.getItem("user") || "null");
 	const [inFoUser, setInFoUser] = useState<User[]>([]);
 	const [postData, setPostData] = useState<Post[]>([]);
 	const [loading, setLoading] = useState(true);
+	const [limit, setLimit] = useState(PAGE_SIZE);
+	const sentinelRef = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
 		setLoading(true);
@@ -48,6 +53,23 @@ export default function HomeFeed() {
 			(post.status === "Public" || post.status === "Friend")
 	);
 
+	const shownPosts = visiblePosts.slice(0, limit);
+	const hasMore = visiblePosts.length > limit;
+
+	// Infinite scroll: load the next page when the sentinel below the last post comes into view.
+	useEffect(() => {
+		const sentinel = sentinelRef.current;
+		if (!hasMore || !sentinel || typeof IntersectionObserver === "undefined") return;
+		const observer = new IntersectionObserver(
+			(entries) => {
+				if (entries.some((entry) => entry.isIntersecting)) setLimit((value) => value + PAGE_SIZE);
+			},
+			{ rootMargin: "600px 0px" }
+		);
+		observer.observe(sentinel);
+		return () => observer.disconnect();
+	}, [hasMore, limit]);
+
 	return (
 		<>
 			<Paper sx={{ px: 2, pt: 1.5, pb: 1, mb: 2 }}>
@@ -65,7 +87,7 @@ export default function HomeFeed() {
 				</Paper>
 			) : (
 				<Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-					{visiblePosts.map((m) => (
+					{shownPosts.map((m) => (
 						<Box key={m.id}>
 							<MContainer
 								owner={m.owner}
@@ -74,6 +96,7 @@ export default function HomeFeed() {
 								hashTagTopic={m.hashTagTopic}
 								status={m.status}
 								createAt={m.createAt}
+								dateCreated={m.dateCreated}
 								emoji={m.emoji}
 								photoPost={m.photoPost}
 								likeNumber={m.likes.length}
@@ -87,6 +110,19 @@ export default function HomeFeed() {
 							/>
 						</Box>
 					))}
+					{hasMore ? (
+						<Box ref={sentinelRef} sx={{ display: "flex", justifyContent: "center" }}>
+							<Button variant="outlined" onClick={() => setLimit((value) => value + PAGE_SIZE)}>
+								Load more posts
+							</Button>
+						</Box>
+					) : (
+						visiblePosts.length > PAGE_SIZE && (
+							<Typography variant="body2" color="text.secondary" sx={{ textAlign: "center", py: 2 }}>
+								You&apos;re all caught up.
+							</Typography>
+						)
+					)}
 				</Box>
 			)}
 		</>

@@ -1,5 +1,5 @@
-import { useState, ChangeEvent, useEffect, useRef } from "react";
-import { Box, Divider, IconButton, Modal, Typography } from "@mui/material";
+import { useState, ChangeEvent, useEffect, useRef, FormEvent } from "react";
+import { Box, Button, Divider, IconButton, Modal, Typography } from "@mui/material";
 import SearchBar from "../../helper/SearchBar";
 import { styleSearchBox } from "../../utils/styleBox";
 import CancelIcon from "@mui/icons-material/Cancel";
@@ -7,7 +7,7 @@ import { Post } from "../../interface/PostContent";
 import EachTopic from "../Topics/EachTopic";
 import { User } from "../../interface/User";
 import { IGroup } from "../../interface/Group";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import EachGroup from "../Groups/EachGroup";
 import { themeApp } from "../../utils/Theme";
 import { api } from "../../data";
@@ -20,6 +20,7 @@ interface IData {
 }
 export default function SearchContent(props: IData) {
     const [searchValue, setValue] = useState("");
+    const navigate = useNavigate();
     const inputRef = useRef<HTMLInputElement | null>(null);
 
     // Put the cursor in the search box as soon as the dialog opens.
@@ -53,6 +54,13 @@ export default function SearchContent(props: IData) {
     const query = searchValue.trim().toLowerCase();
     const matches = (text: string | undefined) => (text ?? "").toLowerCase().includes(query);
 
+    const openFullSearch = (event?: FormEvent) => {
+        event?.preventDefault();
+        if (query === "") return;
+        props.handleCloseSearchBar();
+        navigate(`/search?q=${encodeURIComponent(searchValue.trim())}`);
+    };
+
     const handleSearch = (event: ChangeEvent<HTMLInputElement>) => {
         const value = event.target.value;
         setValue(value);
@@ -69,18 +77,20 @@ export default function SearchContent(props: IData) {
                             fontSize: "25px", fontWeight: "bold", [themeApp.breakpoints.down("lg")]: {
                                 fontSize: "18px"
                             }
-                        }}>Search for the content only</Typography>
-                        <IconButton onClick={props.handleCloseSearchBar}>
+                        }}>Search</Typography>
+                        <IconButton onClick={props.handleCloseSearchBar} aria-label="Close search">
                             <CancelIcon />
                         </IconButton>
                     </Box>
 
-                    <SearchBar
-                        searchValue={searchValue}
-                        handleSearch={handleSearch}
-                        backgroupColor={'var(--app-surface)'}
-                        inputRef={inputRef}
-                    />
+                    <Box component="form" role="search" onSubmit={openFullSearch}>
+                        <SearchBar
+                            searchValue={searchValue}
+                            handleSearch={handleSearch}
+                            backgroupColor={'var(--app-surface)'}
+                            inputRef={inputRef}
+                        />
+                    </Box>
 
                     <Divider style={{ background: "var(--app-divider)", marginBottom: 10 }} />
                     {query !== "" && (
@@ -134,9 +144,11 @@ export default function SearchContent(props: IData) {
                                 ))}
                         </Box>
                     )}
-
-
-
+                    {query !== "" && (
+                        <Button fullWidth variant="contained" onClick={() => openFullSearch()} sx={{ mt: 1 }}>
+                            See all results for "{searchValue.trim()}"
+                        </Button>
+                    )}
                 </Box>
             </Modal>
         </Box>

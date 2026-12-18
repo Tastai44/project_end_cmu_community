@@ -1,150 +1,75 @@
-import { useState, useRef, ChangeEvent, useEffect } from "react";
-import { Box, Button, CardMedia } from "@mui/material";
+import { useState, useRef, ChangeEvent } from "react";
+import { Box, Button } from "@mui/material";
 import AddAPhotoIcon from "@mui/icons-material/AddAPhoto";
-import { useParams } from "react-router-dom";
 import { User } from "../../interface/User";
-import ProfileInfo, { removeSpacesBetweenWords } from "./ProfileInfo";
-import heic2any from 'heic2any';
+import ProfileInfo from "./ProfileInfo";
 import Loading from "../Loading";
 import UploadProfile from "./UploadProfile";
 import { resizeImage } from "../Functions/ResizeImage";
 import PopupAlert from "../PopupAlert";
-import { validExtensions } from "../../helper/ImageLastName";
 import { api } from "../../data";
+import { readImageFile, removeSpacesBetweenWords } from "./imageFile";
+import { useImageUrls } from "../../hooks/useImageUrls";
 
-export default function ProCoverImage() {
-    const { userId } = useParams();
+/** Profile header: cover photo (the owner can change it) above the avatar, name and actions. */
+export default function ProCoverImage({ user }: { user: User }) {
     const [openPre, setOpenPre] = useState(false);
-    const [inFoUser, setInFoUser] = useState<User[]>([]);
     const userInfo = JSON.parse(localStorage.getItem("user") || "null");
-    const [reFresh, setReFresh] = useState(0);
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const [previewImages, setPreviewImages] = useState<string>('');
     const [openLoading, setLopenLoading] = useState(false);
     const [imageUpload, setImageUpload] = useState<File | null>(null);
-    const [imageUrls, setImageUrls] = useState<string[]>([]);
-
-    useEffect(() => {
-        const fetchData = async () => {
-            try {
-                const queriedData = await api.users.get(userId ?? "");
-				setInFoUser(queriedData ? [queriedData] : []);
-            } catch (error) {
-                console.error("Error fetching data:", error);
-            }
-        };
-        fetchData();
-    }, [userId, reFresh]);
-
-    useEffect(() => {
-        const fetchImages = async () => {
-            try {
-                const urls = await api.files.listUrls();
-                setImageUrls(urls);
-            } catch (error) {
-                console.error('Error fetching images:', error);
-            }
-        };
-        fetchImages();
-    }, [reFresh]);
+    const { urlFor } = useImageUrls();
+    const isOwner = userInfo?.uid === user.uid;
+    const coverUrl = urlFor(user.coverPhoto);
 
     const handleUpload = async (): Promise<void> => {
-        setLopenLoading(true);
         if (imageUpload == null) return;
-        const resizedImage = await resizeImage(imageUpload, 800, 600);
-        const fileName = removeSpacesBetweenWords(imageUpload.name);
-        api.files.upload(`${userId}${fileName}`, resizedImage).then(() => {
-            handleEditPhotoProfile(`${userId}${imageUpload.name}`);
-        });
+        setLopenLoading(true);
+        try {
+            const resizedImage = await resizeImage(imageUpload, 800, 600);
+            const fileName = `${user.uid}${removeSpacesBetweenWords(imageUpload.name)}`;
+            await api.files.upload(fileName, resizedImage);
+            await api.users.update(user.uid, { coverPhoto: fileName });
+            handleClearImage();
+            PopupAlert("Cover photo updated", "success");
+        } catch (error) {
+            console.error("Error updating cover photo: ", error);
+            PopupAlert("Couldn't update your cover photo. Please try again.", "error");
+        } finally {
+            setLopenLoading(false);
+        }
     };
 
     const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
         setLopenLoading(true);
-        const fileInput = event.target;
-        const fileName = fileInput.value;
-        const fileNameExt = fileName.substr(fileName.lastIndexOf('.') + 1);
-        const reader = new FileReader();
-        const isExtensionValid = validExtensions.includes(fileNameExt.toLowerCase());
-
-        if (fileNameExt === 'heic' || fileNameExt === 'HEIC') {
-            const blob = fileInput.files?.[0];
-            try {
-                if (blob) {
-                    const resultBlob = await heic2any({ blob, toType: 'image/jpg' }) as BlobPart;
-                    const file = new File([resultBlob], `${event.target.files?.[0].name.split('.')[0]}.jpg`, {
-                        type: 'image/jpeg',
-                        lastModified: new Date().getTime(),
-                    });
-                    setImageUpload(file);
-                    reader.onloadend = () => {
-                        setPreviewImages(reader.result as string);
-                    };
-                    reader.readAsDataURL(file);
-                    setLopenLoading(false);
-                    handleOpenPre();
-                }
-            } catch (error) {
-                console.error(error);
+        try {
+            const picked = await readImageFile(event.target);
+            if (!picked) {
+                PopupAlert("Please choose an image file (JPG, PNG, GIF, WebP or HEIC).", "warning");
+                return;
             }
-        } else if (isExtensionValid) {
-            const selectedFile = event.target.files?.[0];
-            if (selectedFile) {
-                reader.onloadend = () => {
-                    setPreviewImages(reader.result as string);
-                };
-                reader.readAsDataURL(selectedFile);
-                setLopenLoading(false);
-                handleOpenPre();
-                setImageUpload(selectedFile);
-            }
-        } else {
-            PopupAlert("Sorry, this website can only upload picture", "warning");
+            setImageUpload(picked.file);
+            setPreviewImages(picked.preview);
+            setOpenPre(true);
+        } catch (error) {
+            console.error(error);
+            PopupAlert("Couldn't read that image. Please try another one.", "error");
+        } finally {
+            setLopenLoading(false);
+            event.target.value = "";
         }
     };
 
-    const handleOpenPre = () => setOpenPre(true);
     const handleClosePre = () => setOpenPre(false);
     const handleClearImage = () => {
         setPreviewImages('');
         handleClosePre();
     };
 
-    const handleRefresh = () => {
-        setReFresh((pre) => pre + 1);
-    };
-
-    const handleUploadClick = () => {
-        if (fileInputRef.current) {
-            fileInputRef.current.click();
-        }
-    };
-
-    const handleEditPhotoProfile = async (picPatch: string) => {
-        try {
-            const doc = await api.users.get(userId ?? "");
-
-            if (doc) {
-                await api.users.update(userId ?? "", {
-                    coverPhoto: removeSpacesBetweenWords(picPatch),
-                });
-                handleClearImage();
-                handleRefresh();
-                handleClosePre();
-                PopupAlert("Upload picture successfully", "success");
-                setLopenLoading(false);
-            } else {
-                console.log("Profile does not exist");
-            }
-        } catch (error) {
-            console.error("Error updating profile: ", error);
-        }
-    };
-
     return (
         <>
-            <Loading
-                openLoading={openLoading}
-            />
+            <Loading openLoading={openLoading} />
             <UploadProfile
                 openPre={openPre}
                 previewImages={previewImages}
@@ -152,48 +77,52 @@ export default function ProCoverImage() {
                 handleClosePre={handleClosePre}
                 handleUpload={handleUpload}
             />
-            {inFoUser.map((info) => (
-                <Box key={info.uid}>
-                    <Box sx={{ position: "relative" }}>
-                        <CardMedia
-                            image={imageUrls.find((item) => item.includes(info.coverPhoto ?? ""))}
-                            title="Cover photo"
-                            sx={{
-                                height: { xs: 200, sm: 280, md: 350 },
-                                bgcolor: "var(--app-surface-strong)",
-                                borderRadius: { xs: 0, md: "0 0 8px 8px" },
-                            }}
+            <Box sx={{ position: "relative" }}>
+                <Box
+                    role={coverUrl ? "img" : undefined}
+                    aria-label={coverUrl ? `${user.firstName} ${user.lastName}'s cover photo` : undefined}
+                    sx={{
+                        height: { xs: 180, sm: 260, md: 340 },
+                        bgcolor: "var(--app-surface-strong)",
+                        backgroundImage: coverUrl ? `url("${coverUrl}")` : "none",
+                        backgroundSize: "cover",
+                        backgroundPosition: "center",
+                        borderRadius: { xs: 0, md: "0 0 12px 12px" },
+                    }}
+                />
+                {isOwner && (
+                    <>
+                        <input
+                            type="file"
+                            ref={fileInputRef}
+                            onChange={handleFileChange}
+                            hidden
+                            accept="image/*,.heic"
                         />
-                        {userInfo.uid == info.uid && (
-                            <Button
-                                onClick={handleUploadClick}
-                                startIcon={<AddAPhotoIcon />}
-                                sx={{
-                                    position: "absolute",
-                                    right: 16,
-                                    bottom: 16,
-                                    bgcolor: "var(--app-paper)",
-                                    color: "var(--app-text)",
-                                    "&:hover": { bgcolor: "var(--app-surface-hover)" },
-                                }}
-                            >
-                                <input
-                                    type="file"
-                                    ref={fileInputRef}
-                                    onChange={handleFileChange}
-                                    multiple
-                                    hidden
-                                    accept="*"
-                                />
-                                <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>Add cover photo</Box>
-                            </Button>
-                        )}
-                    </Box>
-                    <ProfileInfo
-                        userId={userId ?? ''}
-                    />
-                </Box>
-            ))}
+                        <Button
+                            onClick={() => fileInputRef.current?.click()}
+                            startIcon={<AddAPhotoIcon />}
+                            aria-label={user.coverPhoto ? "Edit cover photo" : "Add cover photo"}
+                            sx={{
+                                position: "absolute",
+                                right: { xs: 12, md: 16 },
+                                top: { xs: 12, md: "auto" },
+                                bottom: { xs: "auto", md: 16 },
+                                bgcolor: "var(--app-paper)",
+                                color: "var(--app-text)",
+                                boxShadow: "var(--app-shadow)",
+                                "&:hover": { bgcolor: "var(--app-surface-hover)" },
+                                "& .MuiButton-startIcon": { mr: { xs: 0, sm: 1 } },
+                            }}
+                        >
+                            <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+                                {user.coverPhoto ? "Edit cover photo" : "Add cover photo"}
+                            </Box>
+                        </Button>
+                    </>
+                )}
+            </Box>
+            <ProfileInfo user={user} />
         </>
     );
 }

@@ -17,7 +17,15 @@ export interface User {
 	isActive?: boolean;
 	posts?: Post[];
 	friendList?: IFriendList[];
+	/** Posts this user saved, newest last. */
+	savedPosts?: ISavedPost[];
 	createdAt?: string;
+}
+
+export interface ISavedPost {
+	postId: string;
+	/** ISO-8601 */
+	savedAt: string;
 }
 
 export interface IFriendList {

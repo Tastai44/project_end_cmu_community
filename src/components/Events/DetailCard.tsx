@@ -1,4 +1,5 @@
-import { Box, Button, Divider, Modal, Paper } from "@mui/material";
+import { Box, Button, Modal, Typography } from "@mui/material";
+import { SectionCard } from "../ui";
 import FlagCircleIcon from "@mui/icons-material/FlagCircle";
 
 import Tooltip from "@mui/material/Tooltip";
@@ -33,26 +34,18 @@ export default function DetailCard(props: IData) {
                     />
                 </Box>
             </Modal>
-            <Paper sx={{ p: 1, borderRadius: "10px" }}>
-                <Box
-                    sx={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "flex-end",
-                    }}
-                >
-                    <div style={{ fontWeight: "bold", fontSize: "20px", color: "var(--app-text)" }}>
-                        Details
-                    </div>
-                    <Tooltip title="Report" sx={{ color: "var(--app-text)" }}>
-                        <Button onClick={handletOpenReport} startIcon={<FlagCircleIcon />}>Report</Button>
+            <SectionCard
+                title="Details"
+                action={
+                    <Tooltip title="Report this event">
+                        <Button size="small" color="inherit" onClick={handletOpenReport} startIcon={<FlagCircleIcon />} sx={{ color: "text.secondary" }}>
+                            Report
+                        </Button>
                     </Tooltip>
-                </Box>
-                <Divider />
-                <Box sx={{ textAlign: "left" }}>
-                    <Box sx={{ m: 2, textAlign: "justify" }}>{props.details}</Box>
-                </Box>
-            </Paper>
+                }
+            >
+                <Typography sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{props.details || "No details yet."}</Typography>
+            </SectionCard>
         </Box>
     );
 }

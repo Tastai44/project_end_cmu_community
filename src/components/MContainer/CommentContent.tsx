@@ -1,35 +1,39 @@
-import { useState, ChangeEvent, useEffect } from "react";
-import { Avatar, Box, Typography, IconButton, Menu, MenuItem, Paper, Modal, Button, TextField } from "@mui/material";
+import { useState, ChangeEvent, KeyboardEvent, useEffect, MouseEvent } from "react";
+import { Box, Typography, IconButton, Menu, MenuItem, Modal, Button, TextField, ListItemIcon, ListItemText, Tooltip } from "@mui/material";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import BorderColorOutlinedIcon from "@mui/icons-material/BorderColorOutlined";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
-
+import { NavLink } from "react-router-dom";
 import { Post } from "../../interface/PostContent";
 import { User } from "../../interface/User";
-import { styleCommentBox } from "../../utils/styleBox";
 import { api } from "../../data";
 import PopupAlert from "../PopupAlert";
+import AskPopup from "../AskPopup";
+import { UserAvatar } from "../ui";
+import { timeLabel } from "../../helper/time";
 
 interface IData {
 	text: string;
 	createAt: string;
+	/** Set when the comment was edited. */
+	updatedAt?: string;
 	commentIndex: number;
 	postId: string;
 	userId: string;
 	author: string;
-	imageUrls: string[];
+	/** Kept for compatibility; avatars resolve their own image URLs. */
+	imageUrls?: string[];
 }
 
+/** One comment: avatar, bubble with name and text, time. The author can edit it inline or delete it. */
 export default function CommentContent(props: IData) {
 	const userInfo = JSON.parse(localStorage.getItem("user") || "null");
-	const [anchorElUser, setAnchorElUser] = useState<null | HTMLElement>(
-		null
-	);
-	const [openEditCom, setOpenEditCom] = useState(false);
-	const [comment, setComment] = useState({
-		text: props.text
-	});
+	const [anchorElUser, setAnchorElUser] = useState<null | HTMLElement>(null);
+	const [editing, setEditing] = useState(false);
+	const [openAskDelete, setOpenAskDelete] = useState(false);
+	const [comment, setComment] = useState({ text: props.text });
 	const [inFoUser, setInFoUser] = useState<User[]>([]);
+	const isAuthor = props.author === userInfo.uid;
 
 	useEffect(() => {
 		const fetchData = async () => {
@@ -43,18 +47,22 @@ export default function CommentContent(props: IData) {
 		fetchData();
 	}, [props.author]);
 
-	const handleOpenUserMenu = (event: React.MouseEvent<HTMLElement>) => {
+	const handleOpenUserMenu = (event: MouseEvent<HTMLElement>) => {
 		setAnchorElUser(event.currentTarget);
 	};
 	const handleCloseUserMenu = () => {
 		setAnchorElUser(null);
 	};
 
-	const handletOpenEditCom = () => {
+	const startEditing = () => {
 		handleCloseUserMenu();
-		setOpenEditCom(true);
+		setComment({ text: props.text });
+		setEditing(true);
 	};
-	const handleCloseEditCom = () => setOpenEditCom(false);
+	const cancelEditing = () => {
+		setComment({ text: props.text });
+		setEditing(false);
+	};
 
 	const handleDeleteNoti = async (pId: string) => {
 		try {
@@ -86,12 +94,11 @@ export default function CommentContent(props: IData) {
 			}
 		} catch (error) {
 			console.error("Error deleting comment:", error);
+			PopupAlert("Couldn't delete the comment. Please try again.", "error");
 		}
 	};
 
-	const handleChangeComment = (
-		event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-	) => {
+	const handleChangeComment = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
 		const { name, value } = event.target;
 		setComment((prevComment) => ({
 			...prevComment,
@@ -100,6 +107,10 @@ export default function CommentContent(props: IData) {
 	};
 
 	const editComment = () => {
+		if (!comment.text.trim()) {
+			PopupAlert("A comment can't be empty. Delete it instead.", "warning");
+			return;
+		}
 		const getDocPromise = api.posts.get(props.postId);
 		const updateCommentPromise = getDocPromise.then((doc) => {
 			if (doc) {
@@ -113,11 +124,9 @@ export default function CommentContent(props: IData) {
 						PopupAlert("You don't have permission to edit this comment", "warning");
 						return;
 					}
-
 				} else {
 					throw new Error("Invalid comment index.");
 				}
-
 				return api.posts.setComments(props.postId, comments);
 			} else {
 				throw new Error("Post document does not exist.");
@@ -125,167 +134,124 @@ export default function CommentContent(props: IData) {
 		});
 		updateCommentPromise
 			.then(() => {
-				handleCloseEditCom();
+				setEditing(false);
 			})
 			.catch((error) => {
 				console.error("Error updating comment: ", error);
+				PopupAlert("Couldn't save the comment. Please try again.", "error");
 			});
 	};
 
+	const handleEditKeyDown = (event: KeyboardEvent) => {
+		if (event.key === "Escape") {
+			event.stopPropagation();
+			cancelEditing();
+		} else if (event.key === "Enter" && !event.shiftKey) {
+			event.preventDefault();
+			editComment();
+		}
+	};
+
+	const time = timeLabel(undefined, props.createAt);
+
 	return (
 		<Box>
-			<Modal
-				open={openEditCom}
-				onClose={handleCloseEditCom}
-				aria-labelledby="modal-modal-title"
-				aria-describedby="modal-modal-description"
-			>
+			<Modal open={openAskDelete} onClose={() => setOpenAskDelete(false)} aria-label="Delete comment?">
 				<Box>
-					<Paper sx={styleCommentBox}>
-						<Typography sx={{ fontSize: "30px" }}>Edit Comment</Typography>
-						<Box
-							sx={{
-								width: "98%",
-								display: "flex",
-								flexDirection: "column",
-								gap: 1,
-							}}
-						>
-							<TextField
-								name="text"
-								size="small"
-								label="Comment something..."
-								variant="outlined"
-								multiline
-								maxRows={4}
-								sx={{ width: "100%" }}
-								value={comment.text}
-								onChange={handleChangeComment}
-							/>
-							<Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}>
-								<Button
-									size="small"
-									variant="contained"
-									sx={{
-										backgroundColor: "var(--app-surface)",
-										color: "var(--app-text)",
-										"&:hover": {
-											color: "var(--app-text)",
-											backgroundColor: "var(--app-surface)",
-										},
-										maxHeight: "40px",
-									}}
-									onClick={handleCloseEditCom}
-								>
-									Cancel
-								</Button>
-								<Button
-									size="small"
-									variant="contained"
-									onClick={editComment}
-									sx={{
-										backgroundColor: "primary.main",
-										color: "#fff",
-										"&:hover": { backgroundColor: "primary.dark" },
-										maxHeight: "40px",
-									}}
-									type="submit"
-								>
-									Save
-								</Button>
-							</Box>
-						</Box>
-					</Paper>
+					<AskPopup
+						handleCloseAsk={() => setOpenAskDelete(false)}
+						handleDelete={() => {
+							setOpenAskDelete(false);
+							handleDelete(props.postId, props.commentIndex);
+						}}
+					/>
 				</Box>
 			</Modal>
-			{inFoUser.map((user) => (
-				<Box key={user.uid} sx={{ display: "flex", alignItems: "flex-start", gap: 1, mb: 1.5, "&:hover .comment-options": { opacity: 1 } }}>
-					<Avatar
-						src={props.imageUrls.find((item) => item.includes(user.profilePhoto ?? ""))}
-						sx={{ width: 32, height: 32 }}
-					/>
-					<Box sx={{ minWidth: 0 }}>
-						<Box sx={{ bgcolor: "var(--app-surface)", borderRadius: "18px", px: 1.5, py: 1, display: "inline-block", maxWidth: "100%" }}>
-							<Box sx={{ fontSize: 13, fontWeight: 600, color: "text.primary" }}>
-								{user.firstName} {user.lastName}
-							</Box>
-							<Box sx={{ fontSize: 15, color: "text.primary", whiteSpace: "pre-wrap", wordWrap: "break-word" }}>
-								{props.text}
-							</Box>
+			{inFoUser.map((user) => {
+				const name = `${user.firstName} ${user.lastName}`;
+				return (
+					<Box key={user.uid} sx={{ display: "flex", alignItems: "flex-start", gap: 1, mb: 1.5, "&:hover .comment-options": { opacity: 1 } }}>
+						<NavLink to={`/profileBlog/${user.uid}`} aria-label={name} style={{ borderRadius: "50%" }}>
+							<UserAvatar name={name} photo={user.profilePhoto} size={32} />
+						</NavLink>
+						<Box sx={{ minWidth: 0, flex: editing ? 1 : "0 1 auto" }}>
+							{editing ? (
+								<Box>
+									<TextField
+										name="text"
+										size="small"
+										fullWidth
+										multiline
+										maxRows={6}
+										autoFocus
+										value={comment.text}
+										onChange={handleChangeComment}
+										onKeyDown={handleEditKeyDown}
+										inputProps={{ "aria-label": "Edit comment" }}
+										sx={{ "& .MuiOutlinedInput-root": { borderRadius: "18px", bgcolor: "var(--app-surface)" } }}
+									/>
+									<Typography variant="caption" color="text.secondary" sx={{ display: "flex", gap: 0.5, alignItems: "center", pl: 1.5, pt: 0.25 }}>
+										Press Enter to save ·
+										<Box component="button" type="button" onClick={cancelEditing} sx={{ border: 0, p: 0, bgcolor: "transparent", color: "primary.main", font: "inherit", cursor: "pointer" }}>
+											Cancel
+										</Box>
+										<Button size="small" variant="contained" onClick={editComment} sx={{ ml: "auto", minWidth: 0, py: 0 }}>
+											Save
+										</Button>
+									</Typography>
+								</Box>
+							) : (
+								<>
+									<Box sx={{ bgcolor: "var(--app-surface)", borderRadius: "18px", px: 1.5, py: 1, display: "inline-block", maxWidth: "100%" }}>
+										<Box component={NavLink} to={`/profileBlog/${user.uid}`} sx={{ display: "block", fontSize: 13, fontWeight: 600, color: "text.primary", "&:hover": { textDecoration: "underline" } }}>
+											{name}
+										</Box>
+										<Box sx={{ fontSize: 15, color: "text.primary", whiteSpace: "pre-wrap", wordWrap: "break-word" }}>
+											{props.text}
+										</Box>
+									</Box>
+									<Typography variant="caption" color="text.secondary" component="div" sx={{ pl: 1.5, pt: 0.25 }}>
+										<Tooltip title={time.full}>
+											<span>{time.short}</span>
+										</Tooltip>
+										{props.updatedAt && " · Edited"}
+									</Typography>
+								</>
+							)}
 						</Box>
-						<Typography sx={{ fontSize: 12, color: "text.secondary", pl: 1.5, pt: 0.25 }}>
-							{props.createAt}
-						</Typography>
+						{isAuthor && !editing && (
+							<Box>
+								<IconButton
+									className="comment-options"
+									size="small"
+									onClick={handleOpenUserMenu}
+									aria-label="Comment options"
+									aria-haspopup="menu"
+									sx={{ mt: 0.5, opacity: { xs: 1, md: 0 }, color: "text.secondary", "&.Mui-focusVisible": { opacity: 1 } }}
+								>
+									<MoreHorizIcon fontSize="small" />
+								</IconButton>
+								<Menu
+									anchorEl={anchorElUser}
+									anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+									transformOrigin={{ vertical: "top", horizontal: "right" }}
+									open={Boolean(anchorElUser)}
+									onClose={handleCloseUserMenu}
+								>
+									<MenuItem onClick={startEditing}>
+										<ListItemIcon><BorderColorOutlinedIcon fontSize="small" /></ListItemIcon>
+										<ListItemText primary="Edit" />
+									</MenuItem>
+									<MenuItem onClick={() => { handleCloseUserMenu(); setOpenAskDelete(true); }}>
+										<ListItemIcon><DeleteOutlineOutlinedIcon fontSize="small" /></ListItemIcon>
+										<ListItemText primary="Delete" />
+									</MenuItem>
+								</Menu>
+							</Box>
+						)}
 					</Box>
-					<Box>
-						<IconButton
-							className="comment-options"
-							size="small"
-							onClick={handleOpenUserMenu}
-							aria-label="Comment options"
-							sx={{ mt: 0.5, opacity: { xs: 1, md: 0 }, color: "text.secondary", "&:focus-visible": { opacity: 1 } }}
-						>
-							<MoreHorizIcon fontSize="small" />
-						</IconButton>
-					<Menu
-						sx={{ mt: "30px" }}
-						id="menu-appbar"
-						anchorEl={anchorElUser}
-						anchorOrigin={{
-							vertical: "top",
-							horizontal: "right",
-						}}
-						keepMounted
-						transformOrigin={{
-							vertical: "top",
-							horizontal: "right",
-						}}
-						open={Boolean(anchorElUser)}
-						onClose={handleCloseUserMenu}
-					>
-						<MenuItem onClick={handletOpenEditCom} disabled={props.author !== userInfo.uid}>
-							<Typography
-								textAlign="center"
-								sx={{
-									display: "flex",
-									gap: 1,
-									alignItems: "start",
-									fontSize: "15px",
-								}}
-							>
-								<BorderColorOutlinedIcon /> Edit
-							</Typography>
-						</MenuItem>
-						<MenuItem onClick={() => handleDelete(props.postId, props.commentIndex)} disabled={props.author !== userInfo.uid}>
-							<Typography
-								textAlign="center"
-								sx={{
-									display: "flex",
-									gap: 1,
-									alignItems: "start",
-									fontSize: "15px",
-								}}
-							>
-								<DeleteOutlineOutlinedIcon /> Delete
-							</Typography>
-						</MenuItem>
-						{/* <MenuItem onClick={handleCloseUserMenu}>
-							<Typography
-								textAlign="center"
-								sx={{
-									display: "flex",
-									gap: 1,
-									alignItems: "start",
-									fontSize: "15px",
-								}}
-							>
-								<FlagOutlinedIcon /> Report
-							</Typography>
-						</MenuItem> */}
-					</Menu>
-					</Box>
-				</Box>
-			))}
+				);
+			})}
 		</Box>
 	);
 }

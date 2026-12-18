@@ -38,6 +38,7 @@ import Loading from "../Loading";
 import { resizeImage } from "../Functions/ResizeImage";
 import { validExtensions } from "../../helper/ImageLastName";
 import { api } from "../../data";
+import { FormHeader } from "../ui";
 
 interface IHandle {
 	handleCloseEditPost: () => void;
@@ -261,20 +262,8 @@ export default function EditPost(props: IHandle & Idata) {
 			<Loading
 				openLoading={openLoading}
 			/>
-			<Box sx={styleCreatePost}>
-				<Box sx={{ display: "flex", justifyContent: "space-between" }}>
-					<Box
-						id="modal-modal-title"
-						sx={{ fontSize: "25px", fontWeight: "500" }}
-					>
-						Edit The Post
-					</Box>
-					<Box>
-						<IconButton onClick={props.handleCloseEditPost}>
-							<CancelIcon />
-						</IconButton>
-					</Box>
-				</Box>
+			<Box sx={styleCreatePost} role="dialog" aria-labelledby="edit-post-title">
+				<FormHeader id="edit-post-title" title="Edit post" onClose={props.handleCloseEditPost} />
 				<Box>
 					{inFoUser.map((user) => (
 						<ListItem key={user.uid}>
@@ -349,7 +338,8 @@ export default function EditPost(props: IHandle & Idata) {
 					<Typography sx={{ color: "var(--app-text-secondary)", ml: 2, mb: 1 }}>{location ? `Location: ${location}` : ""}</Typography>
 					<TextField
 						name="caption"
-						label="What is in your mind?"
+						label="What's on your mind?"
+						required
 						size="small"
 						variant="outlined"
 						multiline
@@ -373,7 +363,8 @@ export default function EditPost(props: IHandle & Idata) {
 					/>
 					<TextField
 						name="hashTagTopic"
-						label="#hashtag"
+						label="Hashtag (without #)"
+						required
 						variant="outlined"
 						maxRows={4}
 						sx={{
@@ -397,7 +388,7 @@ export default function EditPost(props: IHandle & Idata) {
 					<Box sx={{ display: "flex", justifyContent: "space-between" }}>
 						<Box sx={{ display: "flex", gap: 1 }}>
 							<Box onClick={handleUploadClick}>
-								<IconButton size="large">
+								<IconButton size="large" aria-label="Add photos">
 									<input
 										type="file"
 										ref={fileInputRef}
@@ -409,10 +400,10 @@ export default function EditPost(props: IHandle & Idata) {
 									<InsertPhotoIcon sx={{ color: "green" }} />
 								</IconButton>
 							</Box>
-							<IconButton size="large" onClick={handletOpenLocation}>
+							<IconButton size="large" aria-label="Add location" onClick={handletOpenLocation}>
 								<LocationOnIcon color="error" />
 							</IconButton>
-							<IconButton onClick={handletOpenEmoji} size="large">
+							<IconButton size="large" aria-label="Add feeling" onClick={handletOpenEmoji}>
 								<EmojiEmotionsIcon sx={{ color: "#FCE205" }} />
 							</IconButton>
 						</Box>
@@ -434,7 +425,7 @@ export default function EditPost(props: IHandle & Idata) {
 					{previewImages.length !== 0 && (
 						<Box>
 							<Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-								<IconButton onClick={handleClearImage}>
+								<IconButton aria-label="Remove photos" onClick={handleClearImage}>
 									<CancelIcon />
 								</IconButton>
 							</Box>

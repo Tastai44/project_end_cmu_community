@@ -1,8 +1,10 @@
 CMU EXPLORE - UI/UX REDESIGN: ANALYSIS AND PLAN
-Date: 2026-12-17   Branch: updateCode   Status: Phase 1 done (not committed), decisions below
+Date: 2026-12-17   Branch: updateCode   Status: Phases 1-5 done (Phase 1 committed as 802120b), decisions below
 
 DECISIONS (2026-12-17): keep CMU purple; skip stories, video, reaction types and Pages;
-rename Topics -> "Communities" and Collections -> "Saved" (done with the navigation in Phase 2);
+rename Topics -> "Communities" (done in Phase 2). Collections stays as is (it is the user's own photo
+grid). User chose to build a real Saved feature instead (done in Phase 3: User.savedPosts, /saved).
+Phase 2 note: no icon rail at tablet width; the md+ top tabs already give condensed navigation.
 pace not chosen yet (stopping after each phase for review).
 
 ======================================================================

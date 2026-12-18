@@ -39,6 +39,7 @@ import Loading from "../Loading";
 import { validExtensions } from "../../helper/ImageLastName";
 import { resizeImage } from "../Functions/ResizeImage";
 import { api, newId } from "../../data";
+import { FormHeader } from "../ui";
 
 interface IHandle {
 	handleCloseCratePost: () => void;
@@ -287,20 +288,8 @@ export default function CreatePost({ handleCloseCratePost }: IHandle) {
 			<Loading
 				openLoading={openLoading}
 			/>
-			<Box sx={styleCreatePost}>
-				<Box sx={{ display: "flex", justifyContent: "space-between" }}>
-					<Box
-						id="modal-modal-title"
-						sx={{ fontSize: "25px", fontWeight: "500" }}
-					>
-						Create A Post
-					</Box>
-					<Box>
-						<IconButton onClick={handleCloseCratePost}>
-							<CancelIcon />
-						</IconButton>
-					</Box>
-				</Box>
+			<Box sx={styleCreatePost} role="dialog" aria-labelledby="create-post-title">
+				<FormHeader id="create-post-title" title="Create post" onClose={handleCloseCratePost} />
 				<Box>
 					{inFoUser.map((user) => (
 						<ListItem key={user.uid}>
@@ -372,7 +361,8 @@ export default function CreatePost({ handleCloseCratePost }: IHandle) {
 					<Typography sx={{ color: "var(--app-text-secondary)", ml: 2, mb: 1 }}>{location ? `Location: ${location}` : ""}</Typography>
 					<TextField
 						name="caption"
-						label="*What is in your mind?"
+						label="What's on your mind?"
+						required
 						variant="outlined"
 						size="small"
 						multiline
@@ -396,7 +386,8 @@ export default function CreatePost({ handleCloseCratePost }: IHandle) {
 					/>
 					<TextField
 						name="hashTagTopic"
-						label="*hashtag"
+						label="Hashtag (without #)"
+						required
 						variant="outlined"
 						maxRows={4}
 						sx={{
@@ -417,16 +408,16 @@ export default function CreatePost({ handleCloseCratePost }: IHandle) {
 						onChange={handleChangePost}
 					/>
 					{isHashtag && (
-						<Typography color={"error"} sx={{ ml: 2, fontSize: "14px" }}>Do not need to type #</Typography>
+						<Typography color="error" variant="body2" role="alert" sx={{ ml: 2 }}>Leave out the # — it's added for you.</Typography>
 					)}
 					{!(post.caption && post.hashTagTopic) && (
-						<Typography color={"error"} sx={{ ml: 2, fontSize: "12px" }}>Please type all *require before post</Typography>
+						<Typography color="text.secondary" variant="body2" role="status" sx={{ ml: 2 }}>Add {[!post.caption && "some text", !post.hashTagTopic && "a hashtag"].filter(Boolean).join(" and ")} to post.</Typography>
 					)}
 
 					<Box sx={{ display: "flex", justifyContent: "space-between" }}>
 						<Box sx={{ display: "flex", gap: 1 }}>
 							<Box onClick={handleUploadClick}>
-								<IconButton size="large">
+								<IconButton size="large" aria-label="Add photos">
 									<input
 										type="file"
 										ref={fileInputRef}
@@ -438,10 +429,10 @@ export default function CreatePost({ handleCloseCratePost }: IHandle) {
 									<InsertPhotoIcon sx={{ color: "green" }} />
 								</IconButton>
 							</Box>
-							<IconButton size="large" onClick={handletOpenLocation}>
+							<IconButton size="large" aria-label="Add location" onClick={handletOpenLocation}>
 								<LocationOnIcon color="error" />
 							</IconButton>
-							<IconButton onClick={handletOpenEmoji} size="large">
+							<IconButton size="large" aria-label="Add feeling" onClick={handletOpenEmoji}>
 								<EmojiEmotionsIcon sx={{ color: "#FCE205" }} />
 							</IconButton>
 						</Box>
@@ -464,7 +455,7 @@ export default function CreatePost({ handleCloseCratePost }: IHandle) {
 					{previewImages.length !== 0 && (
 						<Box>
 							<Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-								<IconButton onClick={handleClearImage}>
+								<IconButton aria-label="Remove photos" onClick={handleClearImage}>
 									<CancelIcon />
 								</IconButton>
 							</Box>

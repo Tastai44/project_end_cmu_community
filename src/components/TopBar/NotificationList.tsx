@@ -1,240 +1,74 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Menu, MenuItem, Divider, ListItem, ListItemAvatar, Avatar, ListItemText, Typography, Box, Modal, Paper } from "@mui/material";
+import { Box, Button, Divider, Menu, Typography } from "@mui/material";
+import { NavLink } from "react-router-dom";
 import { INoti } from "../../interface/Notification";
-import { User } from "../../interface/User";
-import { styleBoxPop } from "../../utils/styleBox";
-import Content from "../MContainer/Content";
-import { Like } from "../../interface/PostContent";
-import { api } from "../../data";
-import PopupAlert from "../PopupAlert";
-// import PopupAlert from "../PopupAlert";
+import NotificationItems from "../Notifications/NotificationItems";
+import { markAllNotificationsRead, visibleNotifications } from "../../helper/notifications";
+import { useCurrentUser } from "../../hooks/useCurrentUser";
 
 interface IData {
     mobileMoreAnchorEl: null | HTMLElement;
     mobileMenuId: string;
     isMobileMenuOpen: boolean;
     notifications: INoti[];
-    imageUrls: string[];
+    /** Kept for the caller; rows resolve image URLs themselves. */
+    imageUrls?: string[];
     handleMobileMenuClose: () => void;
-    handleRefreshImage: () => void;
+    handleRefreshImage?: () => void;
 }
 
+const PREVIEW_COUNT = 8;
+
+/** Bell dropdown: the newest notifications, "Mark all as read" and a link to the full page. */
 export default function NotificationList(props: IData) {
-    const [inFoUser, setInFoUser] = useState<User[]>([]);
-    const userInfo = JSON.parse(localStorage.getItem("user") || "null");
-    const [openPost, setOpenPost] = useState(false);
-    const [likes, setLikes] = useState<Like[]>([]);
-    const [postOwner, setPostOwner] = useState("");
-    const [postId, setPostId] = useState("");
-    const navigate = useNavigate();
-
-    useEffect(() => {
-        const unsubscribe = api.users.watch({}, (queriedData) => {
-                setInFoUser(queriedData);
-            });
-        return () => {
-            unsubscribe();
-        };
-    }, [props.notifications]);
-
-    const handleReaded = async (notiId: string) => {
-        try {
-            await api.notifications.update(notiId, {
-                isRead: true,
-            });
-        } catch (error) {
-            console.error(error);
-        }
-    };
-
-    // One-off lookups: live subscriptions here were never cleaned up and re-opened
-    // the post dialog whenever the post changed later.
-    const handletOpenPost = async (contentId: string, notiId: string) => {
-        try {
-            const [event, post] = await Promise.all([api.events.get(contentId), api.posts.get(contentId)]);
-            handleReaded(notiId);
-            if (event) {
-                navigate(`/eventsDetail/${contentId}`);
-            } else if (post) {
-                setPostId(contentId);
-                setLikes(post.likes);
-                setPostOwner(post.owner);
-                setOpenPost(true);
-            } else {
-                PopupAlert("This content is no longer available", "info");
-            }
-        } catch (error) {
-            console.error(error);
-        }
-    };
-
-    const handleClosePost = () => {
-        setOpenPost(false);
-    };
-
-    const visibleNotifications = props.notifications.filter((item) => item.status !== "Private" && item.actionBy != userInfo.uid);
+    const { uid } = useCurrentUser();
+    const visible = visibleNotifications(props.notifications, uid);
+    const unread = visible.filter((noti) => !noti.isRead);
 
     return (
-        <>
-            <Modal
-                open={openPost}
-                onClose={handleClosePost}
-                aria-labelledby="modal-modal-title"
-                aria-describedby="modal-modal-description"
-            >
-                <Box>
-                    <Paper sx={styleBoxPop}>
-                        <Content
-                            postId={postId}
-                            userId={userInfo.uid}
-                            likes={likes}
-                            owner={postOwner}
-                            handleClosePost={handleClosePost}
-                            imageUrls={props.imageUrls}
-                            handleRefreshImage={props.handleRefreshImage}
-                        />
-                    </Paper>
-                </Box>
-            </Modal>
-            <Menu
-                anchorEl={props.mobileMoreAnchorEl}
-                id={props.mobileMenuId}
-                open={props.isMobileMenuOpen}
-                onClose={props.handleMobileMenuClose}
-                onClick={props.handleMobileMenuClose}
-                PaperProps={{
-                    elevation: 0,
-                    sx: {
-                        overflow: "auto",
-                        maxHeight: "500px",
-                        filter: "drop-shadow(0px 2px 8px rgba(0,0,0,0.32))",
-                        mt: 1.5,
-                        "& .MuiAvatar-root": {
-                            width: 32,
-                            height: 32,
-                            ml: -0.5,
-                            mr: 1,
-                        },
-                        background: "var(--app-paper)",
-                        color: "var(--app-text)",
-                        width: 360,
-                        maxWidth: "calc(100vw - 16px)",
-                        "&:before": {
-                            content: '""',
-                            display: "block",
-                            position: "absolute",
-                            top: 0,
-                            right: 14,
-                            width: 10,
-                            height: 10,
-                            bgcolor: "background.paper",
-                            transform: "translateY(-50%) rotate(45deg)",
-                            zIndex: 0,
-                        },
-                    },
-                }}
-                transformOrigin={{ horizontal: "right", vertical: "top" }}
-                anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
-            >
-                <MenuItem
-                    sx={{
-                        fontSize: "20px",
-                        padding: "5px",
-                        fontWeight: "bold",
-                        color: "var(--app-text)",
-                        margin: 2,
-                        width: "300px",
-                        borderRadius: "10px",
-                        "&:hover": {
-                            color: "var(--app-text)",
-                            backgroundColor: "transparent",
-                        },
-                    }}
-                >
-                    Notifications
-                </MenuItem>
-                <Divider style={{ background: "var(--app-divider)" }} />
-                {visibleNotifications.length === 0 && (
-                    <Box sx={{ p: 2, textAlign: "center", color: "text.secondary", fontSize: 15 }}>No notifications yet</Box>
+        <Menu
+            anchorEl={props.mobileMoreAnchorEl}
+            id={props.mobileMenuId}
+            open={props.isMobileMenuOpen}
+            onClose={props.handleMobileMenuClose}
+            MenuListProps={{ "aria-label": "Notifications", sx: { py: 0 } }}
+            PaperProps={{
+                sx: {
+                    mt: 1.5,
+                    width: 380,
+                    maxWidth: "calc(100vw - 16px)",
+                    maxHeight: "min(560px, calc(100vh - 80px))",
+                    boxShadow: "var(--app-shadow-menu)",
+                },
+            }}
+            transformOrigin={{ horizontal: "right", vertical: "top" }}
+            anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
+        >
+            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 2, pt: 1.5, pb: 1 }}>
+                <Typography variant="h2" sx={{ fontSize: 22 }}>Notifications</Typography>
+                {unread.length > 0 && (
+                    <Button size="small" onClick={() => markAllNotificationsRead(unread)}>
+                        Mark all as read
+                    </Button>
                 )}
-                {visibleNotifications.length !== 0 && (
-                    visibleNotifications
-                        .map((noti) => (
-                            <ListItem
-                                key={noti.notiId}
-                                alignItems="flex-start"
-                                onClick={() => handletOpenPost(noti.contentId, noti.notiId)}
-                                sx={{
-                                    cursor: "pointer",
-                                    mb: 0.5,
-                                    backgroundColor: noti.isRead ? "" : "var(--app-primary-soft)",
-                                    "&:hover": {
-                                        backgroundColor: "var(--app-surface)",
-                                    },
-                                }}
-                            >
-                                <ListItemAvatar>
-                                    {inFoUser.filter((item) => item.uid == noti.actionBy).map((user, index) => (
-                                        <Avatar
-                                            key={index}
-                                            alt="CMU"
-                                            src={props.imageUrls.find((item) => item.includes(user.profilePhoto ?? ""))}
-                                        />
-                                    ))}
-                                </ListItemAvatar>
-                                <ListItemText
-                                    primary={
-                                        <>
-                                            {inFoUser.filter((item) => item.uid == noti.actionBy).map((user, index) => (
-                                                <Typography
-                                                    key={index}
-                                                    sx={{
-                                                        display: "inline",
-                                                    }}
-                                                    component="span"
-                                                    variant="body2"
-                                                    color="text.primary"
-                                                    fontWeight="bold"
-                                                >
-                                                    {`${user.firstName} ${user.lastName}`}
-                                                </Typography>
-                                            ))}
-                                        </>
-                                    }
-                                    secondary={
-                                        <>
-                                            <Typography
-                                                sx={{ display: "inline", fontSize: "16px" }}
-                                                component="span"
-                                                variant="body2"
-                                                color="text.primary"
-                                            >
-                                                {noti.actionTo != "" ? (
-                                                    inFoUser.filter((item) => item.uid == noti.actionTo).map((user, index) => (
-                                                        <Box key={index} component="span" sx={{ display: "block", color: "var(--app-text)" }}>
-                                                            {noti.actionMessage.substring(0, 30)}... <br />
-                                                            to{" "}
-                                                            <b>
-                                                                {`${user.firstName} ${user.lastName}`}
-                                                            </b>
-                                                        </Box>
-                                                    ))
-                                                ) : (
-                                                    noti.actionMessage.substring(0, 30) + "..."
-                                                )}
-                                                <br />
-                                                <Typography component="span" display="block" color="text.secondary" fontSize={14}>
-                                                    {noti.dateCreated}
-                                                </Typography>
-                                            </Typography>
-                                        </>
-                                    }
-                                />
-                            </ListItem>
-                        )))}
-            </Menu>
-
-        </>
+            </Box>
+            {visible.length === 0 ? (
+                <Box sx={{ p: 3, textAlign: "center", color: "text.secondary" }}>No notifications yet</Box>
+            ) : (
+                <Box sx={{ px: 0.5 }}>
+                    <NotificationItems
+                        dense
+                        notifications={visible.slice(0, PREVIEW_COUNT)}
+                        viewerId={uid ?? ""}
+                        onNavigate={props.handleMobileMenuClose}
+                    />
+                </Box>
+            )}
+            <Divider />
+            <Box sx={{ p: 1 }}>
+                <Button fullWidth component={NavLink} to="/notifications" onClick={props.handleMobileMenuClose}>
+                    See all notifications
+                </Button>
+            </Box>
+        </Menu>
     );
 }

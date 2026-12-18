@@ -216,12 +216,28 @@ export function createLocalApi(store: LocalStore): DataApi {
 					});
 				}
 			},
+			async savePost(uid, postId) {
+				await mutate<User>(store, "users", uid, (u) => {
+					const list = u.savedPosts ?? [];
+					if (!list.some((s) => s.postId === postId)) u.savedPosts = [...list, { postId, savedAt: new Date().toISOString() }];
+				});
+			},
+			async unsavePost(uid, postId) {
+				await mutate<User>(store, "users", uid, (u) => {
+					u.savedPosts = (u.savedPosts ?? []).filter((s) => s.postId !== postId);
+				});
+			},
 		},
 		posts: {
 			...posts,
-			/** DELETE /posts/{id}: also removes the post's notifications. */
+			/** DELETE /posts/{id}: also removes the post's notifications and takes it out of saved posts. */
 			async remove(postId) {
 				await removeNotificationsFor(postId);
+				for (const u of store.all<User>("users").filter((u) => u.savedPosts?.some((s) => s.postId === postId))) {
+					await mutate<User>(store, "users", u.uid, (user) => {
+						user.savedPosts = (user.savedPosts ?? []).filter((s) => s.postId !== postId);
+					});
+				}
 				await posts.remove(postId);
 			},
 			async addLike(postId, like) {

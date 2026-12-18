@@ -5,7 +5,9 @@ import {
     Avatar,
     Button,
     Typography,
-    Divider,
+    IconButton,
+    ListItemIcon,
+    ListItemText,
     Modal,
     FormControl,
     InputLabel,
@@ -23,7 +25,7 @@ import SearchBar from "../../helper/SearchBar";
 import { createNoti } from "../Functions/NotificationFunction";
 import Diversity3Icon from "@mui/icons-material/Diversity3";
 import { IGroup, IShare } from "../../interface/Group";
-import { themeApp } from "../../utils/Theme";
+import CloseIcon from "@mui/icons-material/Close";
 import { api } from "../../data";
 
 const columns: GridColDef[] = [
@@ -260,112 +262,58 @@ export default function ShareCard(props: IData & IFunction) {
     };
 
     return (
-        <Modal open={props.openShare} onClose={props.handleCloseShare}>
+        <Modal open={props.openShare} onClose={props.handleCloseShare} aria-labelledby="share-dialog-title">
             <Box sx={styleTable}>
-                <Box
-                    sx={{
-                        color: "var(--app-text)",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        mb: 1,
-                    }}
-                >
-                    <Typography
-                        id="modal-modal-title"
-                        variant="h5"
-                        sx={{
-                            color: "var(--app-text)", [themeApp.breakpoints.down("md")]: {
-                                fontSize: "16px"
-                            },
-                        }}
-                    >
-                        Share Lists
+                <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1.5 }}>
+                    <Typography id="share-dialog-title" variant="h3" component="h2">
+                        Share
                     </Typography>
-                    <Box sx={{ display: "flex", alignItems: "center", }}>
-                        <FormControl size="small" sx={{ width: "120px" }}>
-                            <InputLabel id="demo-simple-select">Status</InputLabel>
-                            <Select
-                                label="Status"
-                                labelId="demo-simple-select-label"
-                                id="demo-simple-select"
-                                value={status}
-                                onChange={handleChange}
-                            >
-                                <MenuItem value={"Private"}>
-                                    <Box
-                                        sx={{
-                                            display: "flex",
-                                            alignContent: "end",
-                                            gap: 0.5,
-                                            [themeApp.breakpoints.down("md")]: {
-                                                fontSize: "14px",
-                                                display: "flex",
-                                                alignItems: "center"
-                                            },
-                                        }}
-                                    >
-                                        <LockIcon sx={{
-                                            [themeApp.breakpoints.down("md")]: {
-                                                fontSize: "14px"
-                                            },
-                                        }} /> Private
-                                    </Box>
-                                </MenuItem>
-                                <MenuItem value={"Friend"}>
-                                    <Box
-                                        sx={{
-                                            display: "flex",
-                                            alignContent: "end",
-                                            gap: 0.5,
-                                        }}
-                                    >
-                                        <GroupIcon /> Friend
-                                    </Box>
-                                </MenuItem>
-                                <MenuItem value={"Group"}>
-                                    <Box
-                                        sx={{
-                                            display: "flex",
-                                            alignContent: "end",
-                                            gap: 0.5,
-                                        }}
-                                    >
-                                        <Diversity3Icon /> Group
-                                    </Box>
-                                </MenuItem>
-                                <MenuItem value={"Public"}>
-                                    <Box
-                                        sx={{
-                                            display: "flex",
-                                            alignContent: "end",
-                                            gap: 0.5,
-                                        }}
-                                    >
-                                        <PublicIcon /> Public
-                                    </Box>
-                                </MenuItem>
-                            </Select>
-                        </FormControl>
-                        <Box sx={{
-                            [themeApp.breakpoints.down("md")]: {
-                                width: "100px"
-                            },
-                        }}>
+                    <IconButton onClick={props.handleCloseShare} aria-label="Close" sx={{ bgcolor: "var(--app-surface-strong)" }}>
+                        <CloseIcon />
+                    </IconButton>
+                </Box>
+                <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1, mb: 1 }}>
+                    <FormControl size="small" sx={{ minWidth: 160 }}>
+                        <InputLabel id="share-to-label">Share to</InputLabel>
+                        <Select
+                            label="Share to"
+                            labelId="share-to-label"
+                            value={status}
+                            onChange={handleChange}
+                            renderValue={(value) => ({ Private: "Only me", Friend: "Friends", Group: "Groups", Public: "Public" } as Record<string, string>)[value] ?? value}
+                        >
+                            <MenuItem value={"Public"}>
+                                <ListItemIcon sx={{ minWidth: 32 }}><PublicIcon fontSize="small" /></ListItemIcon>
+                                <ListItemText primary="Public" secondary="Anyone on CMU Explore" />
+                            </MenuItem>
+                            <MenuItem value={"Friend"}>
+                                <ListItemIcon sx={{ minWidth: 32 }}><GroupIcon fontSize="small" /></ListItemIcon>
+                                <ListItemText primary="Friends" secondary="Choose friends to send it to" />
+                            </MenuItem>
+                            <MenuItem value={"Group"}>
+                                <ListItemIcon sx={{ minWidth: 32 }}><Diversity3Icon fontSize="small" /></ListItemIcon>
+                                <ListItemText primary="Groups" secondary="Choose groups to post it in" />
+                            </MenuItem>
+                            <MenuItem value={"Private"}>
+                                <ListItemIcon sx={{ minWidth: 32 }}><LockIcon fontSize="small" /></ListItemIcon>
+                                <ListItemText primary="Only me" secondary="Shows only on your profile" />
+                            </MenuItem>
+                        </Select>
+                    </FormControl>
+                    {(status === "Friend" || status === "Group") && (
+                        <Box sx={{ flex: "1 1 160px" }}>
                             <SearchBar
                                 searchValue={searchValue}
                                 handleSearch={handleSearch}
-                                backgroupColor={'var(--app-surface)'}
+                                backgroupColor={"var(--app-surface)"}
                             />
                         </Box>
-
-                    </Box>
+                    )}
                 </Box>
-                <Divider sx={{ background: "var(--app-divider)", mb: 1 }} />
 
                 {status === "Public" || status === "Private" ? (
-                    <Typography sx={{ color: "var(--app-text)" }}>
-                        {status == "Private" ? `This content will present only on your feed` : `This content will present on public feed`}
+                    <Typography variant="body1" color="text.secondary" sx={{ py: 2 }}>
+                        {status == "Private" ? "This will show only on your own profile." : "This will show in everyone's feed."}
                     </Typography>
                 ) : status === "Friend" ? (
                     <Box

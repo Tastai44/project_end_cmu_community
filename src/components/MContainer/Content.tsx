@@ -30,6 +30,7 @@ import Loading from "../Loading";
 import { createNoti } from "../Functions/NotificationFunction";
 import { api } from "../../data";
 import AskPopup from "../AskPopup";
+import { timeLabel } from "../../helper/time";
 
 const actionSx = {
     flex: 1,
@@ -383,7 +384,9 @@ export default function Content(props: IData & IFunction) {
                                         component="div"
                                         sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 0.5, fontSize: 13, color: "text.secondary", "& svg": { fontSize: 14 } }}
                                     >
-                                        {m.createAt}
+                                        <Box component="time" dateTime={m.dateCreated} title={timeLabel(m.dateCreated, m.createAt).full}>
+                                            {timeLabel(m.dateCreated, m.createAt).short}
+                                        </Box>
                                         <span aria-hidden>·</span>
                                         {m.status === "Private" && <LockIcon titleAccess="Private" />}
                                         {m.status === "Friend" && <GroupIcon titleAccess="Friends" />}
@@ -520,6 +523,7 @@ export default function Content(props: IData & IFunction) {
                                         key={index}
                                         text={comment.text}
                                         createAt={comment.createdAt}
+                                        updatedAt={comment.updateAt}
                                         commentIndex={index}
                                         postId={m.id}
                                         author={comment.author}

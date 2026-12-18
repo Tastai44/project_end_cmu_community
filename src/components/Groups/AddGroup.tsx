@@ -1,7 +1,5 @@
 import { useState, ChangeEvent, useRef, useEffect } from "react";
 import {
-	Button,
-	Divider,
 	FormControl,
 	IconButton,
 	ImageList,
@@ -13,7 +11,6 @@ import {
 } from "@mui/material";
 import CancelIcon from "@mui/icons-material/Cancel";
 import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
 import LockIcon from "@mui/icons-material/Lock";
 import PublicIcon from "@mui/icons-material/Public";
@@ -32,6 +29,7 @@ import Loading from "../Loading";
 import { resizeImage } from "../Functions/ResizeImage";
 import { validExtensions } from "../../helper/ImageLastName";
 import { api, newId } from "../../data";
+import { FormActions, FormHeader } from "../ui";
 
 interface Ihandle {
 	closeEdit: () => void;
@@ -85,8 +83,8 @@ export default function AddGroup({ closeEdit }: Ihandle) {
 	};
 
 	const handleUpload = async () => {
-		setLopenLoading(true);
 		if (imageUpload == null) return;
+		setLopenLoading(true);
 		const resizedImage = await resizeImage(imageUpload, 800, 600);
 		const fileName = removeSpacesBetweenWords(imageUpload.name);
 		api.files.upload(`group_${userInfo.uid}${fileName}`, resizedImage).then(() => {
@@ -191,15 +189,13 @@ export default function AddGroup({ closeEdit }: Ihandle) {
 			<Loading
 				openLoading={openLoading}
 			/>
-			<Box sx={styleBox}>
-				<Typography id="modal-modal-title" variant="h5">
-					Create a group
-				</Typography>
-				<Divider sx={{ background: "var(--app-divider)" }} />
+			<Box sx={styleBox} role="dialog" aria-labelledby="create-group-title">
+				<FormHeader id="create-group-title" title="Create group" onClose={closeEdit} />
 				<Box sx={{ mt: 1 }}>
 					<TextField
 						sx={{ width: "100%" }}
-						label="Group Name"
+						label="Group name"
+						required
 						variant="outlined"
 						name="groupName"
 						onChange={handleChangeGroup}
@@ -232,7 +228,7 @@ export default function AddGroup({ closeEdit }: Ihandle) {
 									</li>
 								);
 							}}
-							style={{ width: 500 }}
+							fullWidth
 							renderInput={(params) => (
 								<TextField {...params} label="Members" placeholder="Members" />
 							)}
@@ -242,10 +238,10 @@ export default function AddGroup({ closeEdit }: Ihandle) {
 
 					<Box sx={{ display: "flex", gap: 1, mt: 1, mb: 1 }}>
 						<FormControl sx={{ width: "100%" }}>
-							<InputLabel id="demo-simple-select">Status</InputLabel>
+							<InputLabel id="create-group-privacy">Who can see it</InputLabel>
 							<Select
-								label="Status"
-								labelId="demo-simple-select-label"
+								label="Who can see it"
+								labelId="create-group-privacy"
 								id="demo-simple-select"
 								value={status}
 								onChange={handleChange}
@@ -278,7 +274,9 @@ export default function AddGroup({ closeEdit }: Ihandle) {
 
 					<TextField
 						sx={{ width: "100%", mb: 1 }}
-						label="Details"
+						label="Description"
+						required
+						minRows={3}
 						variant="outlined"
 						multiline
 						name="details"
@@ -309,38 +307,12 @@ export default function AddGroup({ closeEdit }: Ihandle) {
 									<AddAPhotoIcon />
 								</Box>
 								<Box>
-									Add cover photo
+									{previewImages ? "Change cover photo" : "Add cover photo (required)"}
 								</Box>
 							</Box>
 
 						</Box>
 					</FormControl>
-				</Box>
-				<Box
-					sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}
-				>
-					<Button
-						sx={{
-							backgroundColor: "var(--app-surface-strong)",
-							color: "var(--app-text)",
-							"&:hover": { backgroundColor: "var(--app-divider)" },
-						}}
-						onClick={closeEdit}
-					>
-						Cancel
-					</Button>
-					<Button
-						sx={{
-							backgroundColor: "primary.main",
-							color: "#fff",
-							"&:hover": { backgroundColor: "primary.dark" },
-						}}
-						onClick={handleUpload}
-						type="submit"
-						disabled={!group.details || !group.groupName || !member || !status || !fileInputRef || !previewImages}
-					>
-						Create
-					</Button>
 				</Box>
 				{previewImages !== '' && (
 					<Box>
@@ -360,6 +332,18 @@ export default function AddGroup({ closeEdit }: Ihandle) {
 						</ImageList>
 					</Box>
 				)}
+				<FormActions
+					onCancel={closeEdit}
+					onSubmit={handleUpload}
+					submitLabel="Create group"
+					busy={openLoading}
+					missing={[
+						...(group.groupName.trim() ? [] : ["a group name"]),
+						...(status ? [] : ["who can see the group"]),
+						...(group.details.trim() ? [] : ["a description"]),
+						...(previewImages ? [] : ["a cover photo"]),
+					]}
+				/>
 			</Box>
 		</div>
 	);

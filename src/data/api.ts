@@ -108,10 +108,14 @@ export interface UsersApi extends Resource<User, UserFilter> {
 	addFriend(uid: string, friendId: string): Promise<void>;
 	/** DELETE /users/{uid}/friends/{friendId}. Removes it on both sides. */
 	removeFriend(uid: string, friendId: string): Promise<void>;
+	/** PUT /users/{uid}/saved-posts/{postId}. Saves a post for that user (no-op if already saved). */
+	savePost(uid: string, postId: string): Promise<void>;
+	/** DELETE /users/{uid}/saved-posts/{postId} */
+	unsavePost(uid: string, postId: string): Promise<void>;
 }
 
 export interface PostsApi extends Resource<Post, PostFilter> {
-	/** DELETE /posts/{id}. Also removes the post's notifications. */
+	/** DELETE /posts/{id}. Also removes the post's notifications and takes it out of every user's saved posts. */
 	remove(postId: string): Promise<void>;
 	/** POST /posts/{id}/likes */
 	addLike(postId: string, like: LikeInput): Promise<void>;

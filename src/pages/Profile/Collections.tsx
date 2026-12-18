@@ -1,179 +1,118 @@
-import { useState, useEffect, ChangeEvent } from "react";
-import {
-	Grid,
-	Box,
-	Divider,
-	ImageList,
-	ImageListItem,
-	Modal,
-	Paper,
-	Typography,
-} from "@mui/material";
+import { useState, useEffect, useMemo } from "react";
+import { Box, ButtonBase, InputAdornment, Modal, Paper, TextField } from "@mui/material";
+import SearchIcon from "@mui/icons-material/Search";
+import PhotoLibraryOutlinedIcon from "@mui/icons-material/PhotoLibraryOutlined";
 import { useParams } from "react-router-dom";
-import { Like, Post } from "../../interface/PostContent";
+import { Post } from "../../interface/PostContent";
 import Content from "../../components/MContainer/Content";
 import { styleBoxPop } from "../../utils/styleBox";
-import SearchPost from "../../components/Profile/SearchPost";
-import SearchBar from "../../helper/SearchBar";
-import { themeApp } from "../../utils/Theme";
 import { api } from "../../data";
+import { CardGridSkeleton, EmptyState, SectionCard } from "../../components/ui";
+import { useImageUrls } from "../../hooks/useImageUrls";
+import { useCurrentUser } from "../../hooks/useCurrentUser";
+import { useUser } from "../../hooks/useUser";
+import { canSeePost } from "../../helper/visibility";
+import { timeLabel } from "../../helper/time";
 
+/** Every photo from this user's posts that the viewer may see; a tile opens its post. */
 export default function Collections() {
 	const { userId } = useParams();
+	const { user } = useUser(userId);
+	const { user: viewer, uid: viewerId } = useCurrentUser();
+	const { urls: imageUrls, urlFor } = useImageUrls();
 	const [postData, setPostData] = useState<Post[]>([]);
-	const [openPost, setOpenPost] = useState(false);
-	const [likes, setLikes] = useState<Like[]>([]);
-	const [postId, setPostId] = useState("");
-	const [ownerId, setOwnerId] = useState("");
+	const [loading, setLoading] = useState(true);
+	const [openPost, setOpenPost] = useState<Post | null>(null);
 	const [searchValue, setValue] = useState("");
-	const userInfo = JSON.parse(localStorage.getItem("user") || "null");
-	const [imageUrls, setImageUrls] = useState<string[]>([]);
-	const [refreshImage, setRefreshImage] = useState(0);
+	const isOwner = viewerId !== undefined && viewerId === userId;
 
 	useEffect(() => {
-		const unsubscribe = api.posts.watch({ owner: userId }, (queriedData) => {
-				setPostData(queriedData);
-			});
-
-		return () => {
-			unsubscribe();
-		};
+		setLoading(true);
+		return api.posts.watch({ owner: userId }, (queriedData) => {
+			setPostData(queriedData);
+			setLoading(false);
+		});
 	}, [userId]);
 
-	useEffect(() => {
-		const fetchImages = async () => {
-			try {
-				const urls = await api.files.listUrls();
-				setImageUrls(urls);
-			} catch (error) {
-				console.error('Error fetching images:', error);
-			}
-		};
-		fetchImages();
-	}, [refreshImage]);
-
-	const handletOpenPost = (id: string, likeData: Like[], ownerId: string) => {
-		setOpenPost(true);
-		setPostId(id);
-		setOwnerId(ownerId);
-		setLikes(likeData);
-	};
-	const handleClosePost = () => {
-		setOpenPost(false);
-	};
-	const handleSearch = (event: ChangeEvent<HTMLInputElement>) => {
-		const value = event.target.value;
-		setValue(value);
-	};
+	const query = searchValue.trim().toLowerCase().replace(/^#/, "");
+	const photos = useMemo(
+		() =>
+			postData
+				.filter((post) => post.owner === userId && post.photoPost.length > 0 && canSeePost(post, viewer))
+				.filter((post) => !query || `${post.hashTagTopic} ${post.caption}`.toLowerCase().includes(query))
+				.flatMap((post) => post.photoPost.map((file, index) => ({ post, file, index }))),
+		[postData, userId, viewer, query]
+	);
+	const hasAnyPhotos = postData.some((post) => post.owner === userId && post.photoPost.length > 0 && canSeePost(post, viewer));
 
 	return (
 		<>
-			<Modal
-				open={openPost}
-				onClose={handleClosePost}
-				aria-labelledby="modal-modal-title"
-				aria-describedby="modal-modal-description"
-			>
+			<Modal open={openPost !== null} onClose={() => setOpenPost(null)} aria-label="Post">
 				<Box>
 					<Paper sx={styleBoxPop}>
-						<Content
-							postId={postId}
-							likes={likes}
-							userId={userInfo.uid}
-							handleClosePost={handleClosePost}
-							owner={ownerId}
-							imageUrls={imageUrls}
-							handleRefreshImage={() => setRefreshImage(pre => pre + 1)}
-						/>
+						{openPost && (
+							<Content
+								postId={openPost.id}
+								likes={openPost.likes}
+								userId={viewerId ?? ""}
+								handleClosePost={() => setOpenPost(null)}
+								owner={openPost.owner}
+								imageUrls={imageUrls}
+								handleRefreshImage={() => undefined}
+							/>
+						)}
 					</Paper>
 				</Box>
 			</Modal>
 
-			<Box sx={{ width: "100%" }}>
-				<Paper
-					sx={{
-						width: "100%",
-						display: "flex",
-						flexDirection: "column",
-						borderRadius: "10px"
-					}}
-				>
-					<Box
-						sx={{
-							display: "flex",
-							justifyContent: "space-between",
-							alignItems: "center",
-						}}
-					>
-						<Box sx={{ m: 1, fontSize: "20px" }}>Collections</Box>
-						<Box
-							sx={{
-								[themeApp.breakpoints.down("lg")]: {
-									mr: 2,
-								},
-							}}
-						>
-							<SearchBar
-								searchValue={searchValue}
-								handleSearch={handleSearch}
-								backgroupColor={'var(--app-surface)'}
-							/>
-						</Box>
-					</Box>
-					<Divider light sx={{ background: "var(--app-divider)", mb: 1 }} />
-					{searchValue === "" ? (
-						<>
-							{postData.some((picture) => picture.photoPost.length !== 0) ? (
-								<Grid sx={{ flexGrow: 1, gap: 1 }} container>
-									<ImageList
-										sx={{
-											width: "100%",
-											m: 1,
-											cursor: "pointer"
-										}}
-										cols={6}
-									>
-										{postData.map((m) =>
-											m.photoPost.map((img, index) => (
-												<ImageListItem
-													key={index}
-													onClick={() =>
-														handletOpenPost(m.id, m.likes, m.owner)
-													}
-												>
-													<img
-														src={imageUrls.find((item) => item.includes(img))}
-														alt={`Preview ${index}`}
-														loading="lazy"
-														style={{ width: "200px", height: "200px", borderRadius: "10px" }}
-													/>
-												</ImageListItem>
-											))
-										)}
-									</ImageList>
-								</Grid>
-							) : (
-								<>
-									<Typography
-										sx={{
-											color: "primary.contrastText",
-											ml: 1,
-										}}
-									>
-										There is no data to show
-									</Typography>
-								</>
-							)}
-						</>
-					) : (
-						<SearchPost
-							searchValue={searchValue}
-							postData={postData}
-							handletOpenPost={handletOpenPost}
+			<SectionCard
+				title="Collections"
+				action={
+					hasAnyPhotos && (
+						<TextField
+							size="small"
+							placeholder="Search by hashtag or caption"
+							value={searchValue}
+							onChange={(event) => setValue(event.target.value)}
+							inputProps={{ "aria-label": "Search photos by hashtag or caption" }}
+							InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment> }}
+							sx={{ width: { xs: 170, sm: 280 } }}
 						/>
-					)}
-				</Paper>
-			</Box>
+					)
+				}
+			>
+				{loading ? (
+					<CardGridSkeleton count={8} minWidth={140} />
+				) : !hasAnyPhotos ? (
+					<EmptyState
+						icon={<PhotoLibraryOutlinedIcon />}
+						title="No photos yet"
+						description={isOwner ? "Photos you add to your posts will be collected here." : `Photos ${user?.firstName ?? "this user"} posts will show up here.`}
+					/>
+				) : photos.length === 0 ? (
+					<EmptyState compact icon={<SearchIcon />} title={`No photos match "${searchValue.trim()}"`} description="Try another hashtag or word." />
+				) : (
+					<Box sx={{ display: "grid", gap: 0.5, gridTemplateColumns: { xs: "repeat(3, 1fr)", sm: "repeat(4, 1fr)", md: "repeat(5, 1fr)" } }}>
+						{photos.map(({ post, file, index }) => (
+							<ButtonBase
+								key={`${post.id}-${index}`}
+								onClick={() => setOpenPost(post)}
+								aria-label={`Open photo ${index + 1} from post${post.caption ? `: ${post.caption.slice(0, 60)}` : ""}, ${timeLabel(post.dateCreated, post.createAt).full}`}
+								sx={{
+									aspectRatio: "1 / 1",
+									borderRadius: 1,
+									overflow: "hidden",
+									bgcolor: "var(--app-surface-strong)",
+									backgroundImage: `url("${urlFor(file) ?? ""}")`,
+									backgroundSize: "cover",
+									backgroundPosition: "center",
+									"&:hover": { filter: "brightness(0.9)" },
+								}}
+							/>
+						))}
+					</Box>
+				)}
+			</SectionCard>
 		</>
 	);
 }

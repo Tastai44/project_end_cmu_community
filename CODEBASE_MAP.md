@@ -32,18 +32,18 @@ If either is missing, **demo auth** is used.
 |---|---|
 | `src/main.tsx` | Runs `initData()` (loads or seeds the store), then renders `ColorModeProvider` (MUI theme + CssBaseline) → BrowserRouter → SnackbarProvider → `AuthProvider` → `App` |
 | `src/App.tsx` | All routes. `/login` and `/reset-password` are public; every other route uses a layout from `components/Layout` (`AppShell` includes `ProtectedRoute`). |
-| `src/components/Layout/` | `AppShell` (top bar + offset content), `FeedLayout` (3 columns: shortcuts lg+, feed, contacts md+), `PageContainer`, `ProfileLayout` (cover header + tabs), `AdminOnly` (route guard for `/report`) |
+| `src/components/Layout/` | `navItems.ts` (`mainNavItems(uid, isAdmin)`: the single list of main destinations used by the top tabs, left sidebar, bottom bar and mobile menu), `BottomNav` (mobile bar below md: Home, Friends, Events, Groups, Menu), `AppShell` (top bar + content padded for the top and bottom bars), `FeedLayout` (3 columns: sidebar lg+, feed, widgets md+), `PageContainer`, `ProfileLayout` (cover header + tabs), `AdminOnly` (route guard for `/report`) |
 | `src/components/NotAvailable.tsx` | "This group/event/page isn't available" card for missing items and non-admins |
 | `src/auth/` | `types.ts` (`AuthService` contract), `supabaseAuth.ts`, `demoAuth.ts`, `index.ts` (chooses an implementation from env), `AuthContext.ts` (`useAuth`), `AuthProvider.tsx` |
 | `src/data/` | `api.ts` (the `DataApi` contract, with REST route notes), `index.ts` (exports `api`, `initData`, `newId`), `local/` (`store.ts` IndexedDB engine, `repositories.ts` implementation, `seed.ts` sample data and demo accounts) |
-| `src/pages/` | Route screens: `HomeFeed`, `Members`, `Topics`, `ReportContent` (admin), `Hashtag/`, `Events/`, `Group/`, `Profile/` (Blog, AboutMe, Friends, Collections, ShareContent), `Login.tsx`, `ResetPassword.tsx` |
+| `src/pages/` | Route screens: `HomeFeed` (10 posts per page, more load on scroll), `Saved` (`/saved`), `Notifications` (`/notifications`), `Messages` (`/messages`: direct + group conversations), `Search` (`/search?q=`: people, posts, groups, events, hashtags), `Settings` (`/settings`), `Memories` (`/memories`: your posts from this day in earlier years), `Members`, `Topics` (shown as "Communities"; hashtag cards with post counts and a date filter), `ReportContent` (admin), `Hashtag/`, `Events/`, `Group/`, `Profile/` (Blog, AboutMe, Friends, Collections, ShareContent), `Login.tsx`, `ResetPassword.tsx` |
 | `src/components/` | Feature components (posts `MContainer/`, `Events/`, `Groups/`, `Chat/`, `GroupChat/`, `Profile/`, `Report/`, `TopBar/`, `RightSide/`, `Topics/`, `Members/`). They call `api.*` and never touch storage directly. |
-| `src/components/ui/` | Shared design-system pieces (import from `components/ui`): `UserAvatar` (resolves its own photo URL, initials fallback), `SectionCard`, `PageHeader`, `EmptyState`/`ErrorState`, skeletons (`PostSkeleton`, `PostListSkeleton`, `ListSkeleton`, `CardGridSkeleton`) and `PageLoader` |
+| `src/components/ui/` | Shared design-system pieces (import from `components/ui`): `UserAvatar` (resolves its own photo URL, initials fallback), `SectionCard`, `PageHeader`, `EmptyState`/`ErrorState`, skeletons (`PostSkeleton`, `PostListSkeleton`, `ListSkeleton`, `CardGridSkeleton`), `PageLoader`, `NavRow`, and the popup-form parts `FormHeader` (title + close) and `FormActions` (Cancel/submit; pass `missing` to disable submit and say which fields are still needed) |
 | `src/hooks/` | `useCurrentUser()` (live profile of the signed-in user + `isAdmin`), `useImageUrls()` (`urls`, `urlFor(fileName)`, kept current via `api.files.watchUrls`) |
 | `src/components/Functions/` | `AddUnFriend.tsx` (`api.users.addFriend`/`removeFriend`), `NotificationFunction.tsx` (`createNoti`), `ResizeImage.tsx` |
 | `src/components/MessageNotification.tsx` | `createMessageNoti` / `createGroupMessageNoti` → `api.*MessageNotifications.upsert` |
 | `src/interface/` | DTO types shared by the UI and the data layer (`User`, `PostContent`, `Event`, `Group`, `Chat`, `Notification`) |
-| `src/helper/`, `src/utils/` | Static lists (CMU locations, faculties), `SearchBar`, `textMatch.ts` (`containsText` case-insensitive search, `hashtagPath` encodes `#` in links), `Theme.tsx` (design tokens), `ColorModeProvider`/`ColorModeContext`, `styleBox` (modal styles), `ProtectedRoute` |
+| `src/helper/`, `src/utils/` | Static lists (CMU locations, faculties), `SearchBar`, `textMatch.ts` (`containsText` case-insensitive search, `hashtagPath` encodes `#` in links; hashtags are stored with their `#`, so link with the stored value), `time.ts` (`timeLabel`, `parseDate`), `eventDate.ts` (`eventDate`, `eventOverlaps`, `localDateInput` for date-input defaults in local time), `dateRange.ts` (All/Today/This week/This month chips: `rangeBounds`, `inRange`), `notifications.ts` (visible list, mark read), `visibility.ts` (`canSeePost`), `Theme.tsx` (design tokens), `ColorModeProvider`/`ColorModeContext`, `styleBox` (popup styles, all built on one responsive `modalCard` base: never wider or taller than the screen), `ProtectedRoute` |
 
 ## 3. Auth flow
 
@@ -69,8 +69,8 @@ If either is missing, **demo auth** is used.
 
 | Resource (`api.x`) | id field | Filters | Extra methods (REST mapping) |
 |---|---|---|---|
-| `users` | `uid` | `uids`, `excludeUid`, `sortByFirstNameDesc` | `addFriend`/`removeFriend` (`/users/{id}/friends`, both sides) |
-| `posts` | `id` | `owner`, `participant`, `groupId`, `hashTagTopic`, `date`, `dateFrom`/`dateTo` (calendar-date range; newest first) | `addLike`, `removeLike`, `addComment`, `setComments`, `addShare`, `addReport`; `remove` also deletes its notifications |
+| `users` | `uid` | `uids`, `excludeUid`, `sortByFirstNameDesc` | `addFriend`/`removeFriend` (`/users/{id}/friends`, both sides), `savePost`/`unsavePost` (`/users/{id}/saved-posts/{postId}`) |
+| `posts` | `id` | `owner`, `participant`, `groupId`, `hashTagTopic`, `date`, `dateFrom`/`dateTo` (calendar-date range; newest first) | `addLike`, `removeLike`, `addComment`, `setComments`, `addShare`, `addReport`; `remove` also deletes its notifications and removes it from users' `savedPosts` |
 | `events` | `eventId` | `owner`, `topic`, `sort: "startDate"` | `addInterest`, `addShare`, `addReport`; `remove` also deletes its notifications |
 | `groups` | `gId` | `member`, `hostId` | `addMembers`, `removeMember`; `remove` also deletes the group's posts (+ notifications), group chat and chat notifications |
 | `messages` (1:1) | `conversationId` | `participant` | `send(sender, receiver, content)` finds or creates the conversation |
@@ -93,7 +93,7 @@ If either is missing, **demo auth** is used.
 
 ```
 User { uid*, email, firstName, lastName, username, userRole('user'|'admin'), faculty, year, aboutMe, instagram,
-       profilePhoto, coverPhoto (file names), isActive, friendList: {friendId, createdAt}[], createdAt }
+       profilePhoto, coverPhoto (file names), isActive, friendList: {friendId, createdAt}[], savedPosts?: {postId, savedAt (ISO)}[], createdAt }
 Post { id*, owner→uid, caption, hashTagTopic('#tag'), status('Public'|'Friend'|'Private'), photoPost: fileName[], emoji,
        location, groupId?→gId, groupName?, likes: {likeBy, createdAt}[], comments: {id, text, author→uid, createdAt, updateAt?}[],
        shareUsers: {shareBy, shareTo, status, createdAt}[], reportPost: {uid, postId, reason, createAt}[], participants: uid[],
@@ -122,14 +122,23 @@ Relationships are by id string only. Deletes cascade as noted in §4 (the future
   `Loading` overlay is only for actions in progress (saving, uploading, signing in). Empty lists show `EmptyState`.
   **Never hardcode colors.** Use palette paths in `sx` (`"text.secondary"`, `"primary.main"`) or `var(--app-*)`, which also works in `style={{}}`.
   Fixed accent colors are only used where they're the same in both modes (shortcut/composer icons, the green "Create new account" button, the black photo stage).
-- **Dark mode:** `useColorMode()` (`utils/ColorModeContext`). The toggle is in the account menu (`TopBar/UserMenu`) and the mobile drawer (`TopBar/SmallMenu`).
+- **Dark mode:** `useColorMode()` (`utils/ColorModeContext`). The toggle is in the account menu (`TopBar/UserMenu`) and the mobile Menu drawer (`TopBar/SmallMenu`, opened from the bottom bar).
   The choice is saved in `localStorage["cmu-explore-color-mode"]`; the default follows the OS.
 - `themeApp` (light theme) is still exported only for `themeApp.breakpoints.*`, which many components use. Don't read colors from it.
-- **Key components:** `Navigation` (top bar), `TopBar/PageIcons` (center tabs), `LeftSide` (shortcuts), `RightSide/RightContainer` + `UserCard`
-  (contacts), `MContainer/ComposerBar` (composer row), `MContainer/MContainer` (post card), `MContainer/Content` (post dialog: photo stage +
+- **Responsive layout:** below md (900px) the top bar shows logo, search, chats, messages and notifications, and `BottomNav` handles
+  navigation; md+ shows the center tabs; the right widget column appears at md and the left sidebar at lg (1200px).
+  New destinations go in `Layout/navItems.ts` only. The route for Communities is still `/topics`.
+- **Key components:** `Navigation` (top bar), `TopBar/PageIcons` (center tabs), `LeftSide` (profile, destinations, your groups), `RightSide/RightContainer`
+  (widgets built from real data: upcoming events, people you may know (by mutual friends), trending communities (hashtag counts of posts you can see),
+  contacts → 1:1 chat, group chats, suggested public groups) + `UserCard`, `ui/NavRow` (sidebar/menu row), `MContainer/ComposerBar` (composer row), `MContainer/MContainer` (post card: relative time via `helper/time.ts` `timeLabel`, `PhotoGrid` 1/2/3/4+ layout, "See more" captions, options menu shows Save for everyone, Edit/Delete for the owner, Report for others), `MContainer/Content` (post dialog: photo stage +
   side panel), `MContainer/CommentContent` (comment bubble), `Chat/*` and `GroupChat/*` (Messenger-style window, `styleBoxChat`),
-  `Profile/ProCoverImage` + `ProfileInfo` + `pages/Profile/TabLink` (profile header), `pages/Login.tsx`.
-- Pages not listed (events, groups list, topics, reports, members, forms in modals) keep their original structure and inherit the theme and tokens.
+  `Layout/ProfileLayout` (loads the profile once via `hooks/useUser`; unknown id shows `NotAvailable`) + `Profile/ProCoverImage` + `ProfileInfo` (avatar, friend avatars, Edit profile / Add friend / Friends menu with Unfriend / Message) + `pages/Profile/TabLink` (profile header);
+  `Profile/EditProfile` (dialog, full screen on phones, required names), `Profile/ProfileSidebar` (Intro, Photos, Friends previews on the Posts tab), `Profile/profileFacts`, `Profile/imageFile` (shared image picking, HEIC conversion), `Profile/FriendCard`;
+  posts and photos on a profile go through `helper/visibility.ts` `canSeePost` (owner, Public, or Friend posts for friends), `pages/Login.tsx`.
+- **Other pages (Phase 5):** Events, Groups, Members, Communities and Reports use `PageHeader` + a search field + filter chips + a card grid or list (`Events/EventCard`, `Groups/GroupCard`, `Members/MemberCard`).
+  Event and group detail pages: cover + overlapping title card (`Events/CoverPhoto`, `Groups/CoverPhoto`), then a 2-column grid on md+ (side cards `DetailCard`/`Host`/`InterestedContainer`, or `AboutGroup`/`Host`/`Groups/Members`) that stacks on phones.
+  Group posts use Posts / Shared / Reported (host only) chips. Notification rows are shared by the bell menu and `/notifications` (`Notifications/NotificationItems`).
+  Popup forms (create/edit event, group, post) use `FormHeader`/`FormActions` and mark required fields; event forms also check the end is after the start.
 
 ## 7. Risks and limitations
 

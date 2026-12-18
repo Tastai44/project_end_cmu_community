@@ -1,8 +1,6 @@
 import { useState, ChangeEvent, useEffect, useRef } from "react";
 import {
     Autocomplete,
-    Button,
-    Divider,
     FormControl,
     IconButton,
     ImageList,
@@ -11,7 +9,6 @@ import {
     MenuItem,
 } from "@mui/material";
 import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
 import Select, { SelectChangeEvent } from "@mui/material/Select";
 import CancelIcon from "@mui/icons-material/Cancel";
@@ -29,6 +26,8 @@ import { removeSpacesBetweenWords } from "../Profile/ProfileInfo";
 import { resizeImage } from "../Functions/ResizeImage";
 import { validExtensions } from "../../helper/ImageLastName";
 import { api } from "../../data";
+import { FormActions, FormHeader } from "../ui";
+import { localDateInput } from "../../helper/eventDate";
 
 interface Ihandle {
     closeAdd: () => void;
@@ -176,7 +175,7 @@ export default function EditEvent(props: IData & Ihandle) {
             title: event.title,
             startDate: event.startDate
                 ? event.startDate
-                : new Date().toISOString().slice(0, 10),
+                : localDateInput(),
             startTime: event.startTime
                 ? event.startTime
                 : new Date().toLocaleTimeString("en-US", {
@@ -186,7 +185,7 @@ export default function EditEvent(props: IData & Ihandle) {
                 }),
             endDate: event.endDate
                 ? event.endDate
-                : new Date().toISOString().slice(0, 10),
+                : localDateInput(),
             endTime: event.endTime
                 ? event.endTime
                 : new Date().toLocaleTimeString("en-US", {
@@ -197,8 +196,10 @@ export default function EditEvent(props: IData & Ihandle) {
             topic: event.topic,
             ageRage: event.ageRage,
             details: event.details,
-            coverPhoto: imageUpload !== null ? removeSpacesBetweenWords(imageUpload.name) : props.coverPhoto,
+            // Same name handleUpload stores the file under.
+            coverPhoto: imageUpload !== null ? `event_${userId}${removeSpacesBetweenWords(imageUpload.name)}` : props.coverPhoto,
             status: status,
+            location: location,
             updateAt: new Date().toLocaleString(),
         };
 
@@ -216,38 +217,37 @@ export default function EditEvent(props: IData & Ihandle) {
                         PopupAlert("Event has edited successfully", "success");
                         setLopenLoading(false);
                     } else {
-                        console.log("You don't have permission to delete this post");
+                        PopupAlert("Only the event host can edit this event", "warning");
+                        setLopenLoading(false);
                     }
                 })
                 .catch((error) => {
                     console.error("Error fetching post: ", error);
+                    PopupAlert("Couldn't save the event. Please try again.", "error");
+                    setLopenLoading(false);
                 });
         } catch (error) {
             console.error("Error updating post: ", error);
         }
     };
 
+    const nowTime = new Date().toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit" });
+    const today = localDateInput();
+    const endsAfterStart = `${event.endDate || today}T${event.endTime || nowTime}` >= `${event.startDate || today}T${event.startTime || nowTime}`;
+
     return (
         <Box sx={{ color: "var(--app-text)" }}>
             <Loading
                 openLoading={openLoading}
             />
-            <Box sx={styleBox}>
-                <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-                    <IconButton onClick={props.closeAdd}>
-                        <CancelIcon />
-                    </IconButton>
-                </Box>
-                <Typography id="modal-modal-title" variant="h5">
-                    Edit an event
-                </Typography>
-
-                <Divider sx={{ background: "var(--app-divider)" }} />
+            <Box sx={styleBox} role="dialog" aria-labelledby="edit-event-title">
+                <FormHeader id="edit-event-title" title="Edit event" onClose={props.closeAdd} />
                 <Box sx={{ mt: 1 }}>
                     <TextField
                         name="title"
                         sx={{ width: "100%" }}
                         label="Title"
+                        required
                         variant="outlined"
                         onChange={handleChangeEvent}
                         value={event.title}
@@ -255,16 +255,18 @@ export default function EditEvent(props: IData & Ihandle) {
 
                     <Box sx={{ display: "flex", gap: 1, mt: 1, mb: 1 }}>
                         <TextField
-                            label="Start Date"
+                            label="Start date"
+                            InputLabelProps={{ shrink: true }}
                             name="startDate"
                             sx={{ width: "100%" }}
                             variant="outlined"
                             type="date"
                             onChange={handleChangeEvent}
-                            value={event.startDate || new Date().toISOString().slice(0, 10)}
+                            value={event.startDate || localDateInput()}
                         />
                         <TextField
-                            label="Start Time"
+                            label="Start time"
+                            InputLabelProps={{ shrink: true }}
                             name="startTime"
                             sx={{ width: "100%" }}
                             variant="outlined"
@@ -283,16 +285,20 @@ export default function EditEvent(props: IData & Ihandle) {
 
                     <Box sx={{ display: "flex", gap: 1, mb: 1 }}>
                         <TextField
-                            label="End Date"
+                            label="End date"
+                            InputLabelProps={{ shrink: true }}
+                            error={!endsAfterStart}
                             name="endDate"
                             sx={{ width: "100%" }}
                             variant="outlined"
                             type="date"
                             onChange={handleChangeEvent}
-                            value={event.endDate || new Date().toISOString().slice(0, 10)}
+                            value={event.endDate || localDateInput()}
                         />
                         <TextField
-                            label="End Time"
+                            label="End time"
+                            InputLabelProps={{ shrink: true }}
+                            error={!endsAfterStart}
                             name="endTime"
                             sx={{ width: "100%" }}
                             variant="outlined"
@@ -316,12 +322,12 @@ export default function EditEvent(props: IData & Ihandle) {
                         onChange={handleChangeLocation}
                         isOptionEqualToValue={(option, value) => option === value}
                         sx={{ width: "100%", mb: 1 }}
-                        renderInput={(params) => <TextField {...params} label="Locations" />}
+                        renderInput={(params) => <TextField {...params} label="Location" />}
                     />
                     <TextField
                         name="topic"
                         sx={{ width: "100%", mb: 1 }}
-                        label="#Topic"
+                        label="Topic (hashtag)"
                         variant="outlined"
                         multiline
                         onChange={handleChangeEvent}
@@ -424,31 +430,6 @@ export default function EditEvent(props: IData & Ihandle) {
                         </Box>
                     </FormControl>
                 </Box>
-                <Box
-                    sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}
-                >
-                    <Button
-                        sx={{
-                            backgroundColor: "var(--app-surface-strong)",
-                            color: "var(--app-text)",
-                            "&:hover": { backgroundColor: "var(--app-divider)" },
-                        }}
-                        onClick={props.closeAdd}
-                    >
-                        Cancel
-                    </Button>
-                    <Button
-                        onClick={handleEditEvent}
-                        sx={{
-                            backgroundColor: "primary.main",
-                            color: "#fff",
-                            "&:hover": { backgroundColor: "primary.dark" },
-                        }}
-                        type="submit"
-                    >
-                        Save
-                    </Button>
-                </Box>
                 {previewImages == "" ? (
                     <Box>
                         <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
@@ -484,6 +465,17 @@ export default function EditEvent(props: IData & Ihandle) {
                         </ImageList>
                     </Box>
                 )}
+                <FormActions
+                    onCancel={props.closeAdd}
+                    onSubmit={handleEditEvent}
+                    submitLabel="Save"
+                    busy={openLoading}
+                    missing={[
+                        ...(event.title.trim() ? [] : ["a title"]),
+                        ...(endsAfterStart ? [] : ["an end time after the start"]),
+                        ...(location ? [] : ["a location"]),
+                    ]}
+                />
             </Box>
         </Box>
     );

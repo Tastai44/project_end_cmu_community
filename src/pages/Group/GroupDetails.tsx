@@ -1,18 +1,21 @@
 import { useState, useEffect } from "react";
-import { FormControl, InputLabel, MenuItem, Select, SelectChangeEvent, Stack, Box, Grid } from "@mui/material";
+import { Box, Chip, Paper, Stack } from "@mui/material";
+import ArticleOutlinedIcon from "@mui/icons-material/ArticleOutlined";
+import ShareOutlinedIcon from "@mui/icons-material/ShareOutlined";
+import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
+import { EmptyState } from "../../components/ui";
+import Host from "../../components/Events/Host";
+import Members from "../../components/Groups/Members";
 import CoverPhoto from "../../components/Groups/CoverPhoto";
-import LeftSideContainer from "../../components/Groups/LeftSideContainer";
 import MContainer from "../../components/MContainer/MContainer";
 import AboutGroup from "../../components/Groups/AboutGroup";
 import { useParams } from "react-router-dom";
-import { Item } from "../../App";
 import { IGroup } from "../../interface/Group";
 import { User } from "../../interface/User";
 import PostGroupForm from "../../components/Groups/PostGroupForm";
 import { Post } from "../../interface/PostContent";
 import Content from "../../components/Report/Content";
 import ShareContent from "../Profile/ShareContent";
-import { themeApp } from "../../utils/Theme";
 import { api } from "../../data";
 import NotAvailable from "../../components/NotAvailable";
 
@@ -83,9 +86,6 @@ export default function GroupDetails() {
         fetchImages();
     }, [reFreshImage]);
 
-    const handleChangeType = (event: SelectChangeEvent) => {
-        setType(event.target.value as string);
-    };
 
     const isHost = groupData.some((group) => group.hostId == userInfo.uid);
 
@@ -94,211 +94,156 @@ export default function GroupDetails() {
     }
 
     return (
-        <div>
-            {groupData.map((g) => (
-                <Grid key={g.gId} sx={{ flexGrow: 1 }} container marginTop={5}>
-                    <Grid
-                        container
-                        justifyContent="space-between"
-                        sx={{
-                            pl: 5, pr: 5,
-                            [themeApp.breakpoints.down("lg")]: {
-                                pl: 0, pr: 0
-                            }
-                        }}
-                    >
-                        <Grid item xs={12}>
-                            <Box sx={{ width: "100%" }}>
-                                <Stack>
-                                    <Item sx={{ mb: 0 }}>
-                                        <CoverPhoto
-                                            gId={g.gId}
-                                            host={g.hostId}
-                                            coverPhoto={g.coverPhoto}
-                                            createAt={g.createAt}
-                                            title={g.groupName}
-                                            members={g.members}
-                                            details={g.details}
-                                            status={g.status}
-                                            imageUrls={imageUrls}
-                                            handleReFreshImage={() => setReFreshImage(pre => pre + 1)}
+        <Box sx={{ maxWidth: 1100, mx: "auto", px: { xs: 0, md: 2 }, pb: 3 }}>
+            {groupData.map((g) => {
+                const shared = shareGroupPost.filter((f) => f.shareUsers.some((share) => share.shareTo == g.gId && share.status == "Group"));
+                const reported = postData.filter((item) => item.reportPost.length !== 0 && item.status == "Private" && isHost);
+                const tabs = [
+                    { key: "General", label: "Posts" },
+                    { key: "Share", label: shared.length ? `Shared (${shared.length})` : "Shared" },
+                    ...(isHost ? [{ key: "Report", label: reported.length ? `Reported (${reported.length})` : "Reported" }] : []),
+                ];
+                return (
+                    <Box key={g.gId}>
+                        <CoverPhoto
+                            gId={g.gId}
+                            host={g.hostId}
+                            coverPhoto={g.coverPhoto}
+                            createAt={g.createAt}
+                            title={g.groupName}
+                            members={g.members}
+                            details={g.details}
+                            status={g.status}
+                            imageUrls={imageUrls}
+                            handleReFreshImage={() => setReFreshImage(pre => pre + 1)}
+                        />
+                        <Box
+                            sx={{
+                                mt: 2,
+                                px: { xs: 1, md: 0 },
+                                display: "grid",
+                                gap: 2,
+                                alignItems: "start",
+                                gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 2fr) minmax(0, 3fr)" },
+                            }}
+                        >
+                            <Stack spacing={2} sx={{ order: { xs: 2, md: 1 }, position: { md: "sticky" }, top: { md: 72 } }}>
+                                <AboutGroup details={g.details} status={g.status} createAt={g.createAt} />
+                                <Host hostId={g.hostId} />
+                                <Members hostId={g.hostId} members={g.members} gId={g.gId} />
+                            </Stack>
+                            <Stack spacing={2} sx={{ order: { xs: 1, md: 2 }, minWidth: 0 }}>
+                                <Paper sx={{ p: 1.5 }}>
+                                    <PostGroupForm
+                                        inFoUser={inFoUser}
+                                        groupName={g.groupName}
+                                        groupId={g.gId}
+                                        groupStatus={g.status}
+                                        imageUrls={imageUrls}
+                                    />
+                                </Paper>
+                                <Paper sx={{ px: 2, py: 1.5, display: "flex", gap: 1, flexWrap: "wrap" }} role="group" aria-label="Show">
+                                    {tabs.map((tab) => (
+                                        <Chip
+                                            key={tab.key}
+                                            label={tab.label}
+                                            color={type === tab.key ? "primary" : "default"}
+                                            variant={type === tab.key ? "filled" : "outlined"}
+                                            onClick={() => setType(tab.key)}
+                                            aria-pressed={type === tab.key}
                                         />
-                                    </Item>
-                                    <Item sx={{
-                                        [themeApp.breakpoints.down("md")]: {
-                                            mt: "-20px"
-                                        }
-                                    }}>
-                                        <Box sx={{ flexGrow: 1 }}>
-                                            <Grid container spacing={2}>
-                                                <Grid item xs={2.5}>
-                                                    <Item>
-                                                        <LeftSideContainer
-                                                            hostId={g.hostId}
-                                                            members={g.members}
-                                                            gId={g.gId}
-                                                            imageUrls={imageUrls}
-                                                        />
-                                                    </Item>
-                                                </Grid>
-                                                <Grid item xs={12} md={7}>
-                                                    <Item sx={{ display: { xs: "block", md: "none" } }}>
-                                                        <FormControl fullWidth sx={{ backgroundColor: "var(--app-paper)", borderRadius: "10px" }}>
-                                                            <InputLabel id="demo-simple-select-label">
-                                                                Content type
-                                                            </InputLabel>
-                                                            <Select
-                                                                labelId="demo-simple-select-label"
-                                                                id="demo-simple-select"
-                                                                value={type}
-                                                                label="Content type"
-                                                                onChange={handleChangeType}
-                                                            >
-                                                                <MenuItem value={"General"}>General</MenuItem>
-                                                                <MenuItem value={"Share"}>Share</MenuItem>
-                                                                {g.hostId == userInfo.uid && (
-                                                                    <MenuItem value={"Report"}>Report</MenuItem>
-                                                                )}
-
-                                                            </Select>
-                                                        </FormControl>
-                                                    </Item>
-                                                    <Item sx={{ backgroundColor: "var(--app-paper)", margin: 1, borderRadius: "10px" }}>
-                                                        <PostGroupForm
-                                                            inFoUser={inFoUser}
-                                                            groupName={g.groupName}
-                                                            groupId={g.gId}
-                                                            groupStatus={g.status}
-                                                            imageUrls={imageUrls}
-                                                        />
-                                                    </Item>
-
-                                                    <Item>
-                                                        {
-                                                            type == "General" ? (
-                                                                postData.map((m) => (
-                                                                    <Box key={m.id}>
-                                                                        <MContainer
-                                                                            owner={m.owner}
-                                                                            postId={m.id}
-                                                                            caption={m.caption}
-                                                                            hashTagTopic={m.hashTagTopic}
-                                                                            status={m.status}
-                                                                            createAt={m.createAt}
-                                                                            emoji={m.emoji}
-                                                                            photoPost={m.photoPost}
-                                                                            likeNumber={m.likes.length}
-                                                                            likes={m.likes}
-                                                                            commentNumber={m.comments.length}
-                                                                            groupName={m.groupName}
-                                                                            groupId={m.groupId}
-                                                                            shareUsers={m.shareUsers}
-                                                                            userInfo={inFoUser}
-                                                                            location={m.location}
-                                                                        />
-                                                                    </Box>
-                                                                ))
-                                                            ) : type == "Share" ? (
-                                                                shareGroupPost.filter((f) =>
-                                                                    f.shareUsers.some(
-                                                                        (share) =>
-                                                                            share.shareTo == g.gId &&
-                                                                            share.status == "Group"
-                                                                    )
-                                                                )
-                                                                    .map((m) => (
-                                                                        <Box key={m.id}>
-                                                                            <ShareContent
-                                                                                userId={g.gId}
-                                                                                postId={m.id}
-                                                                                shareUsers={m.shareUsers.filter(
-                                                                                    (share) =>
-                                                                                    (share.status == "Group" &&
-                                                                                        share.shareBy == m.shareUsers.find((share) => share.shareBy)?.shareBy)
-                                                                                )}
-                                                                                imageUrls={imageUrls}
-                                                                            />
-                                                                            <MContainer
-                                                                                owner={m.owner}
-                                                                                postId={m.id}
-                                                                                caption={m.caption}
-                                                                                hashTagTopic={m.hashTagTopic}
-                                                                                status={m.status}
-                                                                                createAt={m.createAt}
-                                                                                emoji={m.emoji}
-                                                                                photoPost={m.photoPost}
-                                                                                likeNumber={m.likes.length}
-                                                                                likes={m.likes}
-                                                                                commentNumber={m.comments.length}
-                                                                                groupName={m.groupName}
-                                                                                groupId={m.groupId}
-                                                                                shareUsers={m.shareUsers}
-                                                                                userInfo={inFoUser}
-                                                                                location={m.location}
-                                                                            />
-                                                                        </Box>
-                                                                    ))
-                                                            ) : (
-                                                                postData
-                                                                    .filter((item) => item.reportPost.length !== 0 && item.status == "Private" && isHost)
-                                                                    .map((post) => (
-                                                                        <Content
-                                                                            key={post.id}
-                                                                            owner={post.owner}
-                                                                            postId={post.id}
-                                                                            caption={post.caption}
-                                                                            hashTagTopic={post.hashTagTopic}
-                                                                            status={post.status}
-                                                                            createAt={post.createAt}
-                                                                            emoji={post.emoji}
-                                                                            photoPost={post.photoPost}
-                                                                            groupName={post.groupName}
-                                                                            groupId={post.groupId}
-                                                                            reportNumber={post.reportPost.length}
-                                                                            reFreshInfo={0}
-                                                                            reportPost={post.reportPost}
-                                                                            imageUrls={imageUrls}
-                                                                        />
-                                                                    ))
-                                                            )
-
-                                                        }
-                                                    </Item>
-                                                </Grid>
-                                                <Grid item xs={2.5}>
-                                                    <Item sx={{ display: { xs: "none", md: "block" } }}>
-                                                        <FormControl fullWidth sx={{ mb: 1, backgroundColor: "var(--app-paper)", borderRadius: "10px" }}>
-                                                            <InputLabel id="demo-simple-select-label-2">
-                                                                Content type
-                                                            </InputLabel>
-                                                            <Select
-                                                                labelId="demo-simple-select-label-2"
-                                                                id="demo-simple-select-2"
-                                                                value={type}
-                                                                label="Content type"
-                                                                onChange={handleChangeType}
-                                                                sx={{ borderRadius: "10px" }}
-                                                            >
-                                                                <MenuItem value={"General"}>General</MenuItem>
-                                                                <MenuItem value={"Share"}>Share</MenuItem>
-                                                                {g.hostId == userInfo.uid && (
-                                                                    <MenuItem value={"Report"}>Report</MenuItem>
-                                                                )}
-                                                            </Select>
-                                                        </FormControl>
-                                                        <AboutGroup details={g.details} />
-                                                    </Item>
-                                                </Grid>
-                                            </Grid>
-                                        </Box>
-                                    </Item>
-                                </Stack>
-                            </Box>
-                        </Grid>
-                    </Grid>
-                </Grid>
-            ))
-            }
-        </div >
+                                    ))}
+                                </Paper>
+                                {type == "General" ? (
+                                    postData.length === 0 ? (
+                                        <Paper><EmptyState icon={<ArticleOutlinedIcon />} title="No posts yet" description="Start the conversation with the box above." /></Paper>
+                                    ) : (
+                                        postData.map((m) => (
+                            <MContainer
+                                key={m.id}
+                                owner={m.owner}
+                                postId={m.id}
+                                caption={m.caption}
+                                hashTagTopic={m.hashTagTopic}
+                                status={m.status}
+                                createAt={m.createAt}
+                                dateCreated={m.dateCreated}
+                                emoji={m.emoji}
+                                photoPost={m.photoPost}
+                                likeNumber={m.likes.length}
+                                likes={m.likes}
+                                commentNumber={m.comments.length}
+                                groupName={m.groupName}
+                                groupId={m.groupId}
+                                shareUsers={m.shareUsers}
+                                userInfo={inFoUser}
+                                location={m.location}
+                            />
+                                        ))
+                                    )
+                                ) : type == "Share" ? (
+                                    shared.length === 0 ? (
+                                        <Paper><EmptyState icon={<ShareOutlinedIcon />} title="Nothing shared here yet" description="Posts that members share to this group will show up here." /></Paper>
+                                    ) : (
+                                        shared.map((m) => (
+                                            <Paper key={m.id} sx={{ overflow: "hidden" }}>
+                                                <ShareContent
+                                                    userId={g.gId}
+                                                    postId={m.id}
+                                                    shareUsers={m.shareUsers.filter((share) => share.status == "Group" && share.shareBy == m.shareUsers.find((item) => item.shareBy)?.shareBy)}
+                                                />
+                                                <Box sx={{ px: { xs: 0, sm: 1 }, pb: { xs: 0, sm: 1 }, "& > *": { boxShadow: "none" } }}>
+                            <MContainer
+                                owner={m.owner}
+                                postId={m.id}
+                                caption={m.caption}
+                                hashTagTopic={m.hashTagTopic}
+                                status={m.status}
+                                createAt={m.createAt}
+                                dateCreated={m.dateCreated}
+                                emoji={m.emoji}
+                                photoPost={m.photoPost}
+                                likeNumber={m.likes.length}
+                                likes={m.likes}
+                                commentNumber={m.comments.length}
+                                groupName={m.groupName}
+                                groupId={m.groupId}
+                                shareUsers={m.shareUsers}
+                                userInfo={inFoUser}
+                                location={m.location}
+                            />
+                                                </Box>
+                                            </Paper>
+                                        ))
+                                    )
+                                ) : reported.length === 0 ? (
+                                    <Paper><EmptyState icon={<FlagOutlinedIcon />} title="No reported posts" description="Posts members report in this group will show up here for you to review." /></Paper>
+                                ) : (
+                                    reported.map((post) => (
+                                        <Content
+                                            key={post.id}
+                                            owner={post.owner}
+                                            postId={post.id}
+                                            caption={post.caption}
+                                            hashTagTopic={post.hashTagTopic}
+                                            status={post.status}
+                                            createAt={post.createAt}
+                                            emoji={post.emoji}
+                                            photoPost={post.photoPost}
+                                            groupName={post.groupName}
+                                            groupId={post.groupId}
+                                            reportNumber={post.reportPost.length}
+                                            reFreshInfo={0}
+                                            reportPost={post.reportPost}
+                                            imageUrls={imageUrls}
+                                        />
+                                    ))
+                                )}
+                            </Stack>
+                        </Box>
+                    </Box>
+                );
+            })}
+        </Box>
     );
 }

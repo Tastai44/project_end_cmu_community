@@ -1,245 +1,110 @@
-import { useState, ChangeEvent, useEffect } from "react";
-import { Button, Modal, Typography, Box, Stack, FormControl, InputLabel, MenuItem, Select, SelectChangeEvent, Switch, FormControlLabel, FormGroup } from "@mui/material";
-import EventContainer from "../../components/Events/EventContainer";
+import { useState, useEffect } from "react";
+import { Box, Button, Chip, FormControlLabel, InputAdornment, Modal, Paper, Stack, Switch, TextField } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import SearchIcon from "@mui/icons-material/Search";
+import EventOutlinedIcon from "@mui/icons-material/EventOutlined";
 import AddEvent from "../../components/Events/AddEvent";
-import SearchBar from "../../helper/SearchBar";
-import { themeApp } from "../../utils/Theme";
-import { Item } from "../../App";
-import AddIcon from '@mui/icons-material/Add';
+import EventCard from "../../components/Events/EventCard";
 import { EventPost } from "../../interface/Event";
-import { CardGridSkeleton } from "../../components/ui";
+import { CardGridSkeleton, EmptyState, PageHeader } from "../../components/ui";
 import { api } from "../../data";
+import { useCurrentUser } from "../../hooks/useCurrentUser";
+import { eventOverlaps } from "../../helper/eventDate";
+import { DATE_RANGES, DateRange, rangeBounds } from "../../helper/dateRange";
+
 
 export default function Events() {
+	const { uid } = useCurrentUser();
 	const [open, setOpen] = useState(false);
 	const [searchValue, setValue] = useState("");
-	const [dateType, setDateType] = useState("All");
-	const [refresh, setRefresh] = useState(0);
+	const [range, setRange] = useState<DateRange>("all");
 	const [interested, setInterested] = useState(false);
 	const [eventData, setEventData] = useState<EventPost[]>([]);
-	const [openLoading, setOpenLoading] = useState(true);
+	const [loading, setLoading] = useState(true);
 
 	useEffect(() => {
-		setOpenLoading(true);
-		const unsubscribe = api.events.watch({ sort: "startDate" }, (queriedData) => {
-				setEventData(queriedData);
-				setOpenLoading(false);
-			});
-		return () => {
-			unsubscribe();
-		};
-	}, [refresh]);
+		setLoading(true);
+		return api.events.watch({ sort: "startDate" }, (queriedData) => {
+			setEventData(queriedData);
+			setLoading(false);
+		});
+	}, []);
 
-	const fomateDate = (date: string) => {
-		const dateComponents = date.split('/');
-		const dateStr = `${dateComponents[2]}-${dateComponents[0]}-${dateComponents[1]}`;
-		const parts = dateStr.split("-");
-		const year = parts[0];
-		const month = parts[1];
-		const day = parts[2];
-		const formattedDate = `${year}-${month}-${day.padStart(2, '0')}`;
-		return formattedDate;
-	};
-
-	const handleOpen = () => setOpen(true);
-	const handleClose = () => setOpen(false);
-
-	const handleSearch = (event: ChangeEvent<HTMLInputElement>) => {
-		const value = event.target.value;
-		setValue(value);
-	};
-
-	const handleDateType = (e: SelectChangeEvent) => {
-		setDateType(e.target.value as string);
-	};
-
-	const handleRefresh = () => {
-		setRefresh((pre) => pre + 1);
-	};
-
-	const handleDaily = () => {
-		const today = new Date().toLocaleDateString("en-US");
-		const formattedDate = fomateDate(today);
-		const todayEvent = eventData.filter((event) => event.startDate >= formattedDate && event.endDate <= formattedDate);
-		setEventData(todayEvent);
-	};
-
-	const handleWeekly = () => {
-		const today = new Date();
-		const firstDayOfWeek = new Date(today);
-		const dayOfWeek = today.getDay();
-
-		firstDayOfWeek.setDate(
-			today.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1)
-		);
-
-		const lastDayOfWeek = new Date(firstDayOfWeek);
-		lastDayOfWeek.setDate(firstDayOfWeek.getDate() + 6);
-
-		const startDate = firstDayOfWeek.toLocaleDateString("en-US");
-		const endDate = lastDayOfWeek.toLocaleDateString("en-US");
-
-		const fetchWeeklyData = async () => {
-			try {
-				const queriedData = await api.events.list({});
-				setEventData(queriedData.filter((event) => new Date(event.startDate ?? "") >= new Date(startDate) && new Date(event.endDate ?? "") <= new Date(endDate)));
-			} catch (error) {
-				console.error("Error fetching data:", error);
-			}
-		};
-
-		fetchWeeklyData();
-	};
-
-	const handleMonthly = () => {
-		const today = new Date();
-		const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-		const lastDayOfMonth = new Date(
-			today.getFullYear(),
-			today.getMonth() + 1,
-			0
-		);
-		const startOfMonth = firstDayOfMonth.toLocaleDateString("en-US");
-		const endOfMonth = lastDayOfMonth.toLocaleDateString("en-US");
-
-		const fetchMonthData = async () => {
-			try {
-				const queriedData = await api.events.list({});
-				setEventData(queriedData.filter((event) => new Date(event.startDate ?? "") >= new Date(startOfMonth) && new Date(event.endDate ?? "") <= new Date(endOfMonth)));
-			} catch (error) {
-				console.error("Error fetching data:", error);
-			}
-		};
-
-		fetchMonthData();
-
-	};
+	const bounds = rangeBounds(range);
+	const query = searchValue.trim().toLowerCase();
+	const shown = eventData
+		.filter((event) => !bounds || eventOverlaps(event.startDate, event.endDate, bounds[0], bounds[1]))
+		.filter((event) => !interested || event.interest.some((inter) => inter.interestBy === uid))
+		.filter((event) => !query || `${event.title} ${event.topic} ${event.location}`.toLowerCase().includes(query));
+	const filtered = range !== "all" || interested || query !== "";
 
 	return (
-		<>
-			<Modal
-				open={open}
-				onClose={handleClose}
-				aria-labelledby="modal-modal-title"
-				aria-describedby="modal-modal-description"
-			>
+		<Box sx={{ width: "100%" }}>
+			<Modal open={open} onClose={() => setOpen(false)} aria-label="Create event">
 				<Box>
-					<AddEvent
-						closeAdd={handleClose}
-					/>
+					<AddEvent closeAdd={() => setOpen(false)} />
 				</Box>
 			</Modal>
-			<Box sx={{
-				width: "100%"
-			}}>
-				<Stack>
-					<Item
-						sx={{
-							display: "flex",
-							justifyContent: "space-between",
-							alignItems: "center", [themeApp.breakpoints.down("md")]: {
-								flexDirection: "column"
-							},
-						}}
-					>
-						<Typography
-							sx={{ fontSize: "30px", color: "var(--app-primary)", fontWeight: 500 }}
-						>
-							CMU Events
-						</Typography>
-
-					</Item>
-					<Item sx={{ ml: -1 }}>
-						<Box sx={{
-							display: "flex", alignItems: "center", [themeApp.breakpoints.down("md")]: {
-								flexDirection: "column"
-							}, justifyContent: "space-between"
-						}}>
-							<Box sx={{
-								display: "flex", alignContent: "center", alignItems: "center", gap: 2, [themeApp.breakpoints.down("md")]: {
-									flexDirection: "column"
-								},
-							}}>
-								<SearchBar
-									searchValue={searchValue}
-									handleSearch={handleSearch}
-									backgroupColor={'var(--app-surface)'}
-								/>
-
-								<FormControl fullWidth sx={{ width: "200px" }}>
-									<InputLabel id="demo-simple-select-label">D/W/M</InputLabel>
-									<Select
-										size="small"
-										labelId="demo-simple-select-label"
-										id="demo-simple-select"
-										value={dateType}
-										label="D/W/M"
-										onChange={handleDateType}
-										sx={{
-											'& fieldset': {
-												borderRadius: '20px',
-											},
-										}}
-									>
-										<MenuItem onClick={handleRefresh} value={"All"}>
-											All
-										</MenuItem>
-										<MenuItem onClick={handleDaily} value={"Daily"}>
-											Daily
-										</MenuItem>
-										<MenuItem onClick={handleWeekly} value={"Weekly"}>
-											Weekly
-										</MenuItem>
-										<MenuItem onClick={handleMonthly} value={"Monthly"}>
-											Monthly
-										</MenuItem>
-									</Select>
-								</FormControl>
-
-								<FormGroup>
-									<FormControlLabel control={<Switch value={interested} onChange={() => setInterested(!interested)} />} label="Interested" />
-								</FormGroup>
-							</Box>
-
-							<Button
-								sx={{
-									fontSize: "16px",
-									"&:hover": { backgroundColor: "var(--app-paper)", color: "var(--app-text)" },
-									borderRadius: "20px",
-									backgroundColor: "var(--app-primary)",
-									padding: "5px",
-									color: "#fff",
-								}}
-								startIcon={<AddIcon />}
-								onClick={handleOpen}
-							>
-								Create Events
-							</Button>
-						</Box>
-					</Item>
-
-					<Box sx={{
-						display: "flex",
-						width: "100%",
-						[themeApp.breakpoints.down("md")]: {
-							justifyContent: "center",
-						},
-					}}>
-						{openLoading ? (
-							<Box sx={{ width: "100%", mt: 1 }}>
-								<CardGridSkeleton count={6} minWidth={240} />
-							</Box>
-						) : (
-							<EventContainer
-								searchValue={searchValue}
-								refresh={refresh}
-								interested={interested}
-								eventData={eventData}
-							/>
-						)}
-					</Box>
-				</Stack >
-			</Box >
-		</>
+			<PageHeader
+				icon={<EventOutlinedIcon />}
+				title="Events"
+				subtitle="What's happening around CMU"
+				actions={
+					<Button variant="contained" startIcon={<AddIcon />} onClick={() => setOpen(true)}>
+						Create event
+					</Button>
+				}
+			/>
+			<Paper sx={{ p: 1.5, mb: 2 }}>
+				<Box sx={{ display: "flex", gap: 2, alignItems: "center", flexWrap: "wrap" }}>
+					<TextField
+						size="small"
+						placeholder="Search events by name, topic or place"
+						value={searchValue}
+						onChange={(event) => setValue(event.target.value)}
+						inputProps={{ "aria-label": "Search events" }}
+						InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment> }}
+						sx={{ flex: "1 1 260px" }}
+					/>
+					<FormControlLabel
+						control={<Switch checked={interested} onChange={() => setInterested(!interested)} />}
+						label="Only events I'm interested in"
+						sx={{ mr: 0 }}
+					/>
+				</Box>
+				<Stack direction="row" spacing={1} sx={{ mt: 1.5, overflowX: "auto" }} role="group" aria-label="When">
+					{DATE_RANGES.map((item) => (
+						<Chip
+							key={item.key}
+							label={item.label}
+							color={range === item.key ? "primary" : "default"}
+							variant={range === item.key ? "filled" : "outlined"}
+							onClick={() => setRange(item.key)}
+							aria-pressed={range === item.key}
+						/>
+					))}
+				</Stack>
+			</Paper>
+			{loading ? (
+				<CardGridSkeleton count={6} minWidth={240} />
+			) : shown.length === 0 ? (
+				<Paper>
+					{filtered ? (
+						<EmptyState icon={<EventOutlinedIcon />} title="No events match" description="Try another period, or clear the search and filters." />
+					) : (
+						<EmptyState
+							icon={<EventOutlinedIcon />}
+							title="No events yet"
+							description="Plan something and invite people along."
+							action={<Button variant="contained" onClick={() => setOpen(true)}>Create event</Button>}
+						/>
+					)}
+				</Paper>
+			) : (
+				<Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 240px), 1fr))" }}>
+					{shown.map((event) => <EventCard key={event.eventId} event={event} />)}
+				</Box>
+			)}
+		</Box>
 	);
 }

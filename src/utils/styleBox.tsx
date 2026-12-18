@@ -1,22 +1,28 @@
-import { themeApp } from "./Theme";
-
-export const styleCreatePost = {
+/**
+ * Centered popup ("modal card") styles. All share one responsive base: never wider than the screen
+ * (12px margin each side), never taller than it (content scrolls), less padding on phones.
+ */
+const modalCard = (width: number, padding: number | { xs: number; sm: number } = { xs: 2, sm: 3 }) => ({
   position: "absolute",
   top: "50%",
   left: "50%",
   transform: "translate(-50%, -50%)",
   outline: "none",
-  width: 400,
-  maxHeight: "min(500px, calc(100vh - 32px))",
+  width: `min(${width}px, calc(100vw - 24px))`,
+  maxHeight: "calc(100dvh - 24px)",
   overflowY: "auto",
-  [themeApp.breakpoints.down("md")]: {
-    width: 300,
-  },
   bgcolor: "background.paper",
   color: "var(--app-text)",
-  borderRadius: "10px",
-  p: 4,
-};
+  borderRadius: "12px",
+  boxShadow: "var(--app-shadow-menu)",
+  p: padding,
+}) as const;
+
+/** Create / edit post forms. */
+export const styleCreatePost = modalCard(560);
+
+/** Create / edit group and event forms. */
+export const styleBox = modalCard(600);
 
 export const styleBoxPop = {
   position: "absolute",
@@ -47,164 +53,6 @@ export const styleBoxChat = {
   zIndex: 9999,
 };
 
-export const stylePreviewPhoto = {
-  position: "absolute",
-  top: "50%",
-  left: "50%",
-  transform: "translate(-50%, -50%)",
-  outline: "none",
-  bgcolor: "background.paper",
-  color: "var(--app-text)",
-  overflow: "auto",
-  borderRadius: "10px",
-};
-
-export const styleBox = {
-  position: "absolute",
-  top: "50%",
-  left: "50%",
-  transform: "translate(-50%, -50%)",
-  outline: "none",
-  width: 400,
-  [themeApp.breakpoints.down("md")]: {
-    width: 300,
-  },
-  maxHeight: 500,
-  bgcolor: "background.paper",
-  overflow: "auto",
-  p: 4,
-  borderRadius: "10px",
-};
-
-export const styleTable = {
-  position: "absolute",
-  top: "50%",
-  left: "50%",
-  transform: "translate(-50%, -50%)",
-  outline: "none",
-  width: 500,
-  [themeApp.breakpoints.down("md")]: {
-    width: 300,
-  },
-  bgcolor: "background.paper",
-  borderRadius: "10px",
-  p: 2,
-};
-
-export const styleSearchBox = {
-  position: "absolute",
-  top: "50%",
-  left: "50%",
-  transform: "translate(-50%, -50%)",
-  outline: "none",
-  width: 500,
-  [themeApp.breakpoints.down("md")]: {
-    width: 300,
-  },
-  bgcolor: "background.paper",
-  borderRadius: "10px",
-  color: "var(--app-text)",
-  p: 2,
-  height: 300,
-};
-
-export const styleBoxEmoji = {
-  position: "absolute",
-  top: "50%",
-  left: "50%",
-  transform: "translate(-50%, -50%)",
-  outline: "none",
-  width: 400,
-  [themeApp.breakpoints.down("md")]: {
-    width: 300,
-  },
-  bgcolor: "var(--app-paper)",
-  borderRadius: "10px",
-  color: "var(--app-text)",
-  p: 3,
-  overflowY: "scroll",
-  height: 400,
-};
-
-export const styleBoxReport = {
-  position: "absolute",
-  top: "50%",
-  left: "50%",
-  transform: "translate(-50%, -50%)",
-  outline: "none",
-  width: 400,
-  [themeApp.breakpoints.down("md")]: {
-    width: 300,
-  },
-  borderRadius: "10px",
-  boxShadow: 24,
-  overflow: "auto",
-  bgcolor: "background.paper",
-  p: 4,
-};
-
-export const styleCommentBox = {
-  position: "absolute",
-  top: "50%",
-  left: "50%",
-  transform: "translate(-50%, -50%)",
-  outline: "none",
-  width: 400,
-  [themeApp.breakpoints.down("md")]: {
-    width: 300,
-  },
-  bgcolor: "background.paper",
-  color: "var(--app-text)",
-  p: 3,
-  overflow: "auto",
-  borderRadius: "10px",
-};
-
-export const styleChatList = {
-  position: "absolute",
-  top: "50%",
-  left: "50%",
-  transform: "translate(-50%, -50%)",
-  outline: "none",
-  width: 400,
-  [themeApp.breakpoints.down("md")]: {
-    width: 300,
-  },
-  bgcolor: "background.paper",
-  color: "var(--app-text)",
-  borderRadius: "10px",
-};
-
-export const styleEditProfile = {
-  position: "absolute",
-  top: "50%",
-  left: "50%",
-  transform: "translate(-50%, -50%)",
-  outline: "none",
-  width: 400,
-  [themeApp.breakpoints.down("md")]: {
-    width: 300,
-  },
-  bgcolor: "background.paper",
-  borderRadius: "10px",
-  p: 4,
-};
-
-export const stylePrivacyBox = {
-  position: "absolute",
-  top: "50%",
-  left: "50%",
-  width: 500,
-  transform: "translate(-50%, -50%)",
-  outline: "none",
-  [themeApp.breakpoints.down("md")]: {
-    width: 300,
-  },
-  bgcolor: "var(--app-paper)",
-  borderRadius: "10px",
-  p: 4,
-};
-
 export const styleLoading = {
   position: "absolute",
   top: "50%",
@@ -218,4 +66,33 @@ export const styleLoading = {
     boxShadow: "none",
   },
   textAlign: "center",
+};
+
+export const stylePreviewPhoto = {
+  ...modalCard(720, 0),
+  overflow: "auto",
+};
+
+/** Small pickers and lists (location, share, members). */
+export const styleTable = modalCard(520, 2);
+
+export const styleSearchBox = {
+  ...modalCard(560, 2),
+  minHeight: 300,
+};
+
+export const styleBoxEmoji = {
+  ...modalCard(420),
+  bgcolor: "var(--app-paper)",
+  height: "min(420px, calc(100dvh - 24px))",
+};
+
+/** Confirmations and report forms. */
+export const styleBoxReport = modalCard(420);
+
+export const styleChatList = modalCard(440, 0);
+
+export const stylePrivacyBox = {
+  ...modalCard(520),
+  bgcolor: "var(--app-paper)",
 };

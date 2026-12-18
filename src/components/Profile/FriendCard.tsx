@@ -1,112 +1,94 @@
-import { useState, useEffect } from "react";
-import Card from "@mui/material/Card";
-import CardMedia from "@mui/material/CardMedia";
-import CardContent from "@mui/material/CardContent";
-import CardActions from "@mui/material/CardActions";
-import Typography from "@mui/material/Typography";
-import { Button } from "@mui/material";
-import { NavLink, useParams } from "react-router-dom";
-import { IFriendList, User } from "../../interface/User";
+import { useState, MouseEvent } from "react";
+import { Box, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Modal, Paper, Typography } from "@mui/material";
+import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
+import PersonRemoveIcon from "@mui/icons-material/PersonRemove";
+import { NavLink } from "react-router-dom";
+import { User } from "../../interface/User";
 import PopupAlert from "../PopupAlert";
+import AskPopup from "../AskPopup";
 import { api } from "../../data";
+import { UserAvatar } from "../ui";
 
-interface IData {
-    username: string;
-    profilePhoto?: string;
-    uid: string;
-    friendList: IFriendList[];
+interface FriendCardProps {
+    friend: User;
+    /** Friends this person has in common with the viewer. */
+    mutualCount: number;
+    /** True when the viewer is looking at their own friend list (shows Unfriend). */
+    canManage: boolean;
+    viewerId?: string;
 }
 
-export default function FriendCard(props: IData) {
-    const { userId } = useParams();
-    const [inFoUser, setInFoUser] = useState<User[]>([]);
-    const [imageUrls, setImageUrls] = useState<string[]>([]);
-    const userInfo = JSON.parse(localStorage.getItem("user") || "null");
+/** One friend in the profile Friends tab: avatar, name, mutual friends and (on your own list) an Unfriend menu. */
+export default function FriendCard({ friend, mutualCount, canManage, viewerId }: FriendCardProps) {
+    const [menu, setMenu] = useState<null | HTMLElement>(null);
+    const [askUnfriend, setAskUnfriend] = useState(false);
+    const name = `${friend.firstName} ${friend.lastName}`;
+    const subtitle = [friend.faculty, mutualCount > 0 ? `${mutualCount} mutual ${mutualCount === 1 ? "friend" : "friends"}` : ""].filter(Boolean).join(" · ");
 
-    useEffect(() => {
-        const unsubscribe = api.users.watchOne(props.uid, (user) => setInFoUser(user ? [user] : []));
-		return () => {
-			unsubscribe();
-		};
-    }, [props.uid]);
-
-    useEffect(() => {
-        const fetchImages = async () => {
-            try {
-                const urls = await api.files.listUrls();
-                setImageUrls(urls);
-            } catch (error) {
-                console.error('Error fetching images:', error);
-            }
-        };
-        fetchImages();
-    }, []);
-
-    const unFriend = async (friendId: string) => {
+    const unFriend = async () => {
+        if (!viewerId) return;
         try {
             // Removes the friendship on both sides, by id.
-            await api.users.removeFriend(userInfo.uid, friendId);
+            await api.users.removeFriend(viewerId, friend.uid);
             PopupAlert("Unfriend successfully", "success");
         } catch (error) {
             console.error("Error deleting friend:", error);
+            PopupAlert("Couldn't unfriend. Please try again.", "error");
         }
     };
 
     return (
-        <>
-            {inFoUser.map((user) => (
-                <Card
-                    key={user.uid}
-                    sx={{
-                        width: 210,
-                        background: "linear-gradient(to bottom, #000000, #CECCCC8A)",
-                        margin: "10px",
-                        borderRadius: "20px"
-                    }}
+        <Paper variant="outlined" sx={{ display: "flex", alignItems: "center", gap: 2, p: 1.5, bgcolor: "transparent", borderColor: "var(--app-divider)" }}>
+            <NavLink to={`/profileBlog/${friend.uid}`} aria-label={name} style={{ display: "flex", flexShrink: 0 }}>
+                <UserAvatar name={name} photo={friend.profilePhoto} size={72} sx={{ borderRadius: 2, fontSize: 28 }} />
+            </NavLink>
+            <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                <Typography
+                    component={NavLink}
+                    to={`/profileBlog/${friend.uid}`}
+                    sx={{ display: "block", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", "&:hover": { textDecoration: "underline" } }}
                 >
-                    <CardMedia
-                        component="img"
-                        height="184"
-                        image={imageUrls.find((item) => item.includes(user.profilePhoto ?? ""))}
-                        alt="userPicture"
-                    />
-                    <CardContent>
-                        <Typography variant="body2" color="white" sx={{ fontSize: "20px", textAlign: "center" }}>
-                            {`${user.firstName} ${user.lastName}`}
-                        </Typography>
-                    </CardContent>
-                    {userInfo.uid == userId && (
-                        <CardActions
-                            disableSpacing
-                            sx={{ display: "flex", justifyContent: "center", gap: 1 }}
+                    {name}
+                </Typography>
+                {subtitle && (
+                    <Typography variant="body2" color="text.secondary" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {subtitle}
+                    </Typography>
+                )}
+            </Box>
+            {canManage && (
+                <>
+                    <IconButton
+                        aria-label={`Options for ${name}`}
+                        aria-haspopup="menu"
+                        onClick={(event: MouseEvent<HTMLElement>) => setMenu(event.currentTarget)}
+                    >
+                        <MoreHorizIcon />
+                    </IconButton>
+                    <Menu anchorEl={menu} open={Boolean(menu)} onClose={() => setMenu(null)}>
+                        <MenuItem
+                            onClick={() => {
+                                setMenu(null);
+                                setAskUnfriend(true);
+                            }}
                         >
-                            <NavLink to={`/profileBlog/${props.uid}`}>
-                                <Button
-                                    sx={{
-                                        color: "white",
-                                        borderRadius: "5px",
-                                        backgroundColor: "var(--app-primary)",
-                                        "&:hover": { backgroundColor: "var(--app-primary-dark)" },
-                                    }}
-                                >
-                                    View
-                                </Button>
-                            </NavLink>
-                            <Button
-                                sx={{
-                                    color: "var(--app-text)",
-                                    borderRadius: "5px",
-                                    backgroundColor: "var(--app-surface-strong)",
-                                    "&:hover": { backgroundColor: "var(--app-surface-hover)" },
+                            <ListItemIcon><PersonRemoveIcon fontSize="small" /></ListItemIcon>
+                            <ListItemText primary={`Unfriend ${friend.firstName}`} />
+                        </MenuItem>
+                    </Menu>
+                    <Modal open={askUnfriend} onClose={() => setAskUnfriend(false)} aria-label={`Unfriend ${name}?`}>
+                        <Box>
+                            <AskPopup
+                                handleCloseAsk={() => setAskUnfriend(false)}
+                                handleDelete={() => {
+                                    setAskUnfriend(false);
+                                    unFriend();
                                 }}
-                                onClick={() => unFriend(props.uid)}
-                            >
-                                UnFriend
-                            </Button>
-                        </CardActions>
-                    )}
-                </Card>
-            ))}
-        </>
+                            />
+                        </Box>
+                    </Modal>
+                </>
+            )}
+        </Paper>
     );
 }

@@ -6,6 +6,7 @@ import Stack from "@mui/material/Stack";
 import { Typography, Box } from "@mui/material";
 import { User } from "../../interface/User";
 import { api } from "../../data";
+import { useImageUrls } from "../../hooks/useImageUrls";
 
 export const StyledBadge = styled(Badge)(({ theme }) => ({
 	"& .MuiBadge-badge": {
@@ -45,24 +46,12 @@ interface IData {
 
 export default function UserCard(props: IData) {
 	const [inFoUser, setInFoUser] = useState<User[]>([]);
-	const [imageUrls, setImageUrls] = useState<string[]>([]);
+	const { urlFor } = useImageUrls();
 
 	useEffect(() => {
 		if (!props.userId) return;
 		return api.users.watchOne(props.userId, (item) => setInFoUser(item ? [item] : []));
 	}, [props.userId]);
-
-	useEffect(() => {
-		const fetchImages = async () => {
-			try {
-				const urls = await api.files.listUrls();
-				setImageUrls(urls);
-			} catch (error) {
-				console.error('Error fetching images:', error);
-			}
-		};
-		fetchImages();
-	}, []);
 
 	return (
 		<Stack
@@ -94,7 +83,7 @@ export default function UserCard(props: IData) {
 									anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
 									variant={u.isActive ? "dot" : "standard"}
 								>
-									<Avatar alt={`${u.firstName} ${u.lastName}`} src={imageUrls.find((item) => item.includes(u.profilePhoto ?? ""))} />
+									<Avatar alt={`${u.firstName} ${u.lastName}`} src={urlFor(u.profilePhoto)} />
 								</StyledBadge>
 
 								<Typography sx={{ fontSize: "15px", fontWeight: 500 }}>
@@ -105,7 +94,7 @@ export default function UserCard(props: IData) {
 				</>
 			) : (
 				<Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-					<Avatar alt={props.username} src={imageUrls.find((item) => item.includes(props.profilePhoto ?? ""))} />
+					<Avatar alt={props.username} src={urlFor(props.profilePhoto)} />
 					<Typography sx={{ fontSize: "15px", fontWeight: 500 }}>{props.username}</Typography>
 				</Box>
 			)}

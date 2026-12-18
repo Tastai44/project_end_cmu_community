@@ -1,248 +1,105 @@
-import { useState } from 'react';
-import { Divider, Box, IconButton, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Collapse, Avatar, Switch } from '@mui/material';
+import { Box, Drawer, IconButton, List, Paper, Switch, Typography } from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
 import DarkModeIcon from '@mui/icons-material/DarkMode';
-import { useColorMode } from '../../utils/ColorModeContext';
-import CancelIcon from '@mui/icons-material/Cancel';
-import HomeIcon from "@mui/icons-material/Home";
-import PeopleAltIcon from "@mui/icons-material/PeopleAlt";
-import ExpandLess from '@mui/icons-material/ExpandLess';
-import ExpandMore from '@mui/icons-material/ExpandMore';
-import GroupsIcon from "@mui/icons-material/Groups";
-import DateRangeIcon from "@mui/icons-material/DateRange";
-import TagIcon from "@mui/icons-material/Tag";
-import Diversity3Icon from "@mui/icons-material/Diversity3";
-import AccountCircleIcon from '@mui/icons-material/AccountCircle';
-import FlagIcon from "@mui/icons-material/Flag";
-import { Logout } from '@mui/icons-material';
-import Drawer from '@mui/material/Drawer';
+import LogoutIcon from '@mui/icons-material/Logout';
 import { NavLink } from 'react-router-dom';
 import { User } from '../../interface/User';
+import { useColorMode } from '../../utils/ColorModeContext';
+import { mainNavItems } from '../Layout/navItems';
+import { NavRow, UserAvatar } from '../ui';
 
 interface IData {
     openMenu: boolean;
     inFoUser: User[];
     userId: string;
     IsAdmin: boolean;
-    imageUrls: string[];
+    /** Toggles the menu (used to close it). */
     handleOpenMenu: () => void;
     handleLogout: () => void;
 }
 
+/** Mobile "Menu" drawer (opened from the bottom bar): profile, every destination, dark mode and log out. */
 export default function SmallMenu(props: IData) {
-    const drawerWidth = "100%";
-    const userInfo = JSON.parse(localStorage.getItem("user") || "null");
-    const [open, setOpen] = useState(true);
     const { mode, toggleColorMode } = useColorMode();
-
-    const handleClick = () => {
-        setOpen(!open);
-    };
+    const user = props.inFoUser[0];
+    const fullName = user ? `${user.firstName} ${user.lastName}` : "";
+    const close = props.handleOpenMenu;
 
     return (
         <Drawer
-            sx={{
-                width: drawerWidth,
-                flexShrink: 0,
-                '& .MuiDrawer-paper': {
-                    width: drawerWidth,
-                },
-            }}
-            variant="temporary"
-            anchor="left"
+            anchor="right"
             open={props.openMenu}
+            onClose={close}
+            PaperProps={{ sx: { width: { xs: "100%", sm: 400 }, bgcolor: "background.default", borderRadius: 0 } }}
         >
-            <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-                <IconButton onClick={props.handleOpenMenu}>
-                    <CancelIcon />
+            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 2, py: 1.5 }}>
+                <Typography variant="h2" component="h1">Menu</Typography>
+                <IconButton onClick={close} aria-label="Close menu" sx={{ bgcolor: "var(--app-surface-strong)" }}>
+                    <CloseIcon />
                 </IconButton>
             </Box>
-            <Divider />
-            <List>
-                <ListItem disablePadding onClick={props.handleOpenMenu}>
-                    <NavLink
-                        to="/"
-                        style={({ isActive, isPending }) => {
-                            return {
-                                fontWeight: isPending ? "bold" : "",
-                                color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
-                                backgroundColor: isActive ? "var(--app-surface-hover)" : "",
-                                width: isActive ? "100%" : "100%",
-                            };
-                        }}
-                    >
-                        <ListItemButton>
-                            <ListItemIcon>
-                                <HomeIcon />
-                            </ListItemIcon>
-                            <ListItemText primary="Home" />
-                        </ListItemButton>
-                    </NavLink>
-                </ListItem>
 
-                <ListItem disablePadding onClick={props.handleOpenMenu}>
-                    <NavLink
-                        to={`/friends/${userInfo.uid}`}
-                        style={({ isActive, isPending }) => {
-                            return {
-                                fontWeight: isPending ? "bold" : "",
-                                color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
-                                backgroundColor: isActive ? "var(--app-surface-hover)" : "",
-                                width: isActive ? "100%" : "100%",
-                            };
-                        }}
-                    >
-                        <ListItemButton>
-                            <ListItemIcon>
-                                <PeopleAltIcon />
-                            </ListItemIcon>
-                            <ListItemText primary="Friends" />
-                        </ListItemButton>
-                    </NavLink>
-                </ListItem>
-
-                <ListItem disablePadding onClick={props.handleOpenMenu}>
-                    <NavLink
-                        to="/members"
-                        style={({ isActive, isPending }) => {
-                            return {
-                                fontWeight: isPending ? "bold" : "",
-                                color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
-                                backgroundColor: isActive ? "var(--app-surface-hover)" : "",
-                                width: isActive ? "100%" : "100%",
-                            };
-                        }}
-                    >
-                        <ListItemButton>
-                            <ListItemIcon>
-                                <GroupsIcon />
-                            </ListItemIcon>
-                            <ListItemText primary="Members" />
-                        </ListItemButton>
-                    </NavLink>
-                </ListItem>
-
-                <ListItem disablePadding onClick={props.handleOpenMenu}>
-                    <NavLink
-                        to="/events"
-                        style={({ isActive, isPending }) => {
-                            return {
-                                fontWeight: isPending ? "bold" : "",
-                                color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
-                                backgroundColor: isActive ? "var(--app-surface-hover)" : "",
-                                width: isActive ? "100%" : "100%",
-                            };
-                        }}
-                    >
-                        <ListItemButton>
-                            <ListItemIcon>
-                                <DateRangeIcon />
-                            </ListItemIcon>
-                            <ListItemText primary="Events" />
-                        </ListItemButton>
-                    </NavLink>
-                </ListItem>
-
-                <ListItem disablePadding onClick={props.handleOpenMenu}>
-                    <NavLink
-                        to="/topics"
-                        style={({ isActive, isPending }) => {
-                            return {
-                                fontWeight: isPending ? "bold" : "",
-                                color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
-                                backgroundColor: isActive ? "var(--app-surface-hover)" : "",
-                                width: isActive ? "100%" : "100%",
-                            };
-                        }}
-                    >
-                        <ListItemButton>
-                            <ListItemIcon>
-                                <TagIcon />
-                            </ListItemIcon>
-                            <ListItemText primary="Topics" />
-                        </ListItemButton>
-                    </NavLink>
-                </ListItem>
-                <ListItem disablePadding onClick={props.handleOpenMenu}>
-                    <NavLink
-                        to="/groups"
-                        style={({ isActive, isPending }) => {
-                            return {
-                                fontWeight: isPending ? "bold" : "",
-                                color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
-                                backgroundColor: isActive ? "var(--app-surface-hover)" : "",
-                                width: isActive ? "100%" : "100%",
-                            };
-                        }}
-                    >
-                        <ListItemButton>
-                            <ListItemIcon>
-                                <Diversity3Icon />
-                            </ListItemIcon>
-                            <ListItemText primary="Groups" />
-                        </ListItemButton>
-                    </NavLink>
-                </ListItem>
-
-                {props.IsAdmin && (
-                    <ListItem disablePadding onClick={props.handleOpenMenu}>
-                        <NavLink
-                            to="/Report"
-                            style={({ isActive, isPending }) => {
-                                return {
-                                    fontWeight: isPending ? "bold" : "",
-                                    color: isActive ? "var(--app-text)" : "var(--app-text-secondary)",
-                                    backgroundColor: isActive ? "var(--app-surface-hover)" : "",
-                                    width: isActive ? "100%" : "100%",
-                                };
-                            }}
-                        >
-                            <ListItemButton>
-                                <ListItemIcon>
-                                    <FlagIcon />
-                                </ListItemIcon>
-                                <ListItemText primary="Report" />
-                            </ListItemButton>
-                        </NavLink>
-                    </ListItem>
+            <Box sx={{ px: 2, pb: 3, display: "flex", flexDirection: "column", gap: 2 }}>
+                {user && (
+                    <Paper sx={{ p: 0.5 }}>
+                        <List disablePadding>
+                            <NavRow
+                                to={`/profileBlog/${props.userId}`}
+                                onClick={close}
+                                label={fullName}
+                                secondary="See your profile"
+                                rawIcon
+                                icon={<UserAvatar name={fullName} photo={user.profilePhoto} size={40} />}
+                            />
+                        </List>
+                    </Paper>
                 )}
 
+                <Box component="nav" aria-label="All pages" sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
+                    {mainNavItems(props.userId, props.IsAdmin).map((item) => (
+                        <Paper
+                            key={item.key}
+                            component={NavLink}
+                            to={item.to}
+                            end={item.end}
+                            onClick={close}
+                            sx={{
+                                p: 1.5,
+                                minHeight: 76,
+                                display: "flex",
+                                flexDirection: "column",
+                                justifyContent: "space-between",
+                                gap: 1,
+                                color: "text.primary",
+                                "&:hover": { bgcolor: "var(--app-surface-hover)" },
+                                "&.active": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: -2 },
+                            }}
+                        >
+                            <item.activeIcon sx={{ color: item.color }} />
+                            <Typography variant="subtitle1">{item.label}</Typography>
+                        </Paper>
+                    ))}
+                </Box>
 
-                <ListItemButton onClick={handleClick}>
-                    <ListItemIcon>
-                        <AccountCircleIcon />
-                    </ListItemIcon>
-                    <ListItemText primary="Profile" />
-                    {open ? <ExpandLess /> : <ExpandMore />}
-                </ListItemButton>
-                <Collapse in={open} timeout="auto" unmountOnExit>
-                    <List component="div" disablePadding>
-                        {props.inFoUser.map((user) => (
-                            <NavLink key={user.uid} to={`/profileBlog/${user.uid}`} style={{ color: "var(--app-text)" }}>
-                                <ListItemButton sx={{ pl: 4 }} onClick={props.handleOpenMenu}>
-                                    <ListItemIcon>
-                                        <Avatar src={props.imageUrls.find((item) => item.includes(user.profilePhoto ?? ""))} />
-                                    </ListItemIcon>
-                                    <ListItemText primary={`${user.firstName} ${user.lastName}`} />
-                                </ListItemButton>
-                            </NavLink>
-                        ))}
-                        <ListItemButton onClick={toggleColorMode} sx={{ pl: 4 }}>
-                            <ListItemIcon>
-                                <DarkModeIcon />
-                            </ListItemIcon>
-                            <ListItemText primary="Dark mode" />
-                            <Switch edge="end" checked={mode === "dark"} tabIndex={-1} inputProps={{ "aria-label": "Dark mode" }} />
-                        </ListItemButton>
-                        <ListItemButton onClick={props.handleLogout} sx={{ pl: 4 }}>
-                            <ListItemIcon>
-                                <Logout />
-                            </ListItemIcon>
-                            <ListItemText primary="Logout" />
-                        </ListItemButton>
+                <Paper sx={{ p: 0.5 }}>
+                    <List disablePadding>
+                        <NavRow
+                            onClick={toggleColorMode}
+                            label="Dark mode"
+                            icon={<DarkModeIcon fontSize="small" />}
+                            trailing={<Switch edge="end" checked={mode === "dark"} tabIndex={-1} inputProps={{ "aria-label": "Dark mode" }} />}
+                        />
+                        <NavRow
+                            onClick={() => {
+                                close();
+                                props.handleLogout();
+                            }}
+                            label="Log out"
+                            icon={<LogoutIcon fontSize="small" />}
+                        />
                     </List>
-                </Collapse>
-
-            </List>
+                </Paper>
+            </Box>
         </Drawer>
     );
 }

@@ -1,15 +1,15 @@
 
-import { Box, Paper } from '@mui/material';
+import { Box, Button, Paper, Typography } from '@mui/material';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link as RouterLink, useParams } from 'react-router-dom';
 import TagIcon from '@mui/icons-material/Tag';
 import { EventPost } from '../../interface/Event';
 import { Post } from '../../interface/PostContent';
-import { Item } from '../../App';
 import { User } from '../../interface/User';
 import MContainer from '../../components/MContainer/MContainer';
 import ShareEvent from '../../components/Events/ShareEvent';
-import { EmptyState, PostListSkeleton } from '../../components/ui';
+import { EmptyState, PageHeader, PostListSkeleton } from '../../components/ui';
 import { api } from "../../data";
 
 export default function Hashtag() {
@@ -66,9 +66,12 @@ export default function Hashtag() {
     return (
         <Box sx={{ display: "flex", flexDirection: "column" }}>
             <Box sx={{ justifyContent: "center" }}>
-                <Paper sx={{ p: 2, fontSize: "20px", textAlign: "center", mb: 1 }}>
-                    {tag}
-                </Paper>
+                <PageHeader
+                    title={tag}
+                    icon={<TagIcon />}
+                    subtitle={loading ? "Community" : `Community · ${visiblePosts.length} ${visiblePosts.length === 1 ? "post" : "posts"}${visibleEvents.length ? ` · ${visibleEvents.length} ${visibleEvents.length === 1 ? "event" : "events"}` : ""}`}
+                    actions={<Button component={RouterLink} to="/topics" startIcon={<ArrowBackIcon />}>All communities</Button>}
+                />
 
                 {loading ? (
                     <PostListSkeleton count={2} />
@@ -82,38 +85,10 @@ export default function Hashtag() {
                     </Paper>
                 ) : (
                     <>
-                        <Item sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                            {visiblePosts.map((m) => (
-                                <Box key={m.id}>
-                                    <MContainer
-                                        owner={m.owner}
-                                        postId={m.id}
-                                        caption={m.caption}
-                                        hashTagTopic={m.hashTagTopic}
-                                        status={m.status}
-                                        createAt={m.createAt}
-                                        emoji={m.emoji}
-                                        photoPost={m.photoPost}
-                                        likeNumber={m.likes.length}
-                                        likes={m.likes}
-                                        commentNumber={m.comments.length}
-                                        groupName={m.groupName}
-                                        groupId={m.groupId}
-                                        shareUsers={m.shareUsers}
-                                        userInfo={inFoUser}
-                                        location={m.location}
-                                    />
-                                </Box>
-                            ))}
-                        </Item>
-
-                        <Item
-                            sx={{
-                                display: "flex",
-                                flexDirection: "column",
-                                gap: 2,
-                            }}
-                        >
+                        {visibleEvents.length > 0 && (
+                            <Typography variant="h3" sx={{ fontSize: 17, mb: 1, px: { xs: 1, md: 0 } }}>Events</Typography>
+                        )}
+                        <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mb: visiblePosts.length ? 3 : 0 }}>
                             {visibleEvents.map((m) => (
                                 <Box key={m.eventId}>
                                     <ShareEvent
@@ -128,7 +103,35 @@ export default function Hashtag() {
                                     />
                                 </Box>
                             ))}
-                        </Item>
+                        </Box>
+                        {visiblePosts.length > 0 && (
+                            <Typography variant="h3" sx={{ fontSize: 17, mb: 1, px: { xs: 1, md: 0 } }}>Posts</Typography>
+                        )}
+                        <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                            {visiblePosts.map((m) => (
+                                <Box key={m.id}>
+                                    <MContainer
+                                        owner={m.owner}
+                                        postId={m.id}
+                                        caption={m.caption}
+                                        hashTagTopic={m.hashTagTopic}
+                                        status={m.status}
+                                        createAt={m.createAt}
+                                        dateCreated={m.dateCreated}
+                                        emoji={m.emoji}
+                                        photoPost={m.photoPost}
+                                        likeNumber={m.likes.length}
+                                        likes={m.likes}
+                                        commentNumber={m.comments.length}
+                                        groupName={m.groupName}
+                                        groupId={m.groupId}
+                                        shareUsers={m.shareUsers}
+                                        userInfo={inFoUser}
+                                        location={m.location}
+                                    />
+                                </Box>
+                            ))}
+                        </Box>
                     </>
                 )}
             </Box>

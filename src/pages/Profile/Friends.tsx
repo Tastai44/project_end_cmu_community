@@ -1,116 +1,80 @@
-import { ChangeEvent, useEffect, useState } from "react";
-import { Divider, Paper, Typography, Box, Grid } from "@mui/material";
-import FriendCard from "../../components/Profile/FriendCard";
+import { useEffect, useMemo, useState } from "react";
+import { Box, InputAdornment, TextField } from "@mui/material";
+import SearchIcon from "@mui/icons-material/Search";
+import PeopleOutlineIcon from "@mui/icons-material/PeopleOutline";
 import { useParams } from "react-router-dom";
+import FriendCard from "../../components/Profile/FriendCard";
 import { User } from "../../interface/User";
-import SearchFriend from "../../components/Profile/SearchFriend";
-import SearchBar from "../../helper/SearchBar";
-import { themeApp } from "../../utils/Theme";
 import { api } from "../../data";
+import { EmptyState, ListSkeleton, SectionCard } from "../../components/ui";
+import { useUser } from "../../hooks/useUser";
+import { useCurrentUser } from "../../hooks/useCurrentUser";
 
 export default function Friends() {
 	const { userId } = useParams();
-	const [inFoUser, setInFoUser] = useState<User[]>([]);
-	const [otherUser, setOtherUser] = useState<User[]>([]);
+	const { user } = useUser(userId);
+	const { user: viewer, uid: viewerId } = useCurrentUser();
+	const [friends, setFriends] = useState<User[]>([]);
+	const [loading, setLoading] = useState(true);
 	const [searchValue, setValue] = useState("");
+	const isOwner = viewerId !== undefined && viewerId === userId;
+	const friendIds = useMemo(() => user?.friendList?.map((friend) => friend.friendId) ?? [], [user?.friendList]);
 
 	useEffect(() => {
-		const unsubscribe = api.users.watchOne(userId ?? "", (user) => setInFoUser(user ? [user] : []));
-		return () => {
-			unsubscribe();
-		};
-	}, [userId]);
+		if (!user) return;
+		if (friendIds.length === 0) {
+			setFriends([]);
+			setLoading(false);
+			return;
+		}
+		return api.users.watch({ uids: friendIds }, (list) => {
+			setFriends(list);
+			setLoading(false);
+		});
+	}, [user, friendIds]);
 
-	useEffect(() => {
-		const unsubscribe = api.users.watch({}, (queriedData) => {
-				setOtherUser(queriedData);
-			});
-		return () => {
-			unsubscribe();
-		};
-	}, [userId]);
-
-	const handleSearch = (event: ChangeEvent<HTMLInputElement>) => {
-		const value = event.target.value;
-		setValue(value);
-	};
+	const viewerFriendIds = useMemo(() => new Set(viewer?.friendList?.map((friend) => friend.friendId) ?? []), [viewer?.friendList]);
+	const query = searchValue.trim().toLowerCase();
+	const shown = friends
+		.filter((friend) => !query || `${friend.firstName} ${friend.lastName} ${friend.username ?? ""}`.toLowerCase().includes(query))
+		.sort((a, b) => `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`));
+	const mutualWith = (friend: User) => friend.friendList?.filter((item) => item.friendId !== viewerId && viewerFriendIds.has(item.friendId)).length ?? 0;
+	const name = user?.firstName ?? "This user";
 
 	return (
-		<>
-			<Box sx={{ width: "100%" }}>
-				<Paper
-					sx={{
-						width: "100%",
-						display: "flex",
-						flexDirection: "column",
-						borderRadius: "10px"
-					}}
-				>
-					<Box
-						sx={{
-							display: "flex",
-							justifyContent: "space-between",
-							alignItems: "center",
-						}}
-					>
-						<Box sx={{ m: 1, fontSize: "20px" }} component="p">
-							Friends
-						</Box>
-						<Box sx={{
-							[themeApp.breakpoints.down("lg")]: {
-								mr: 2,
-							}
-						}}>
-							<SearchBar
-								searchValue={searchValue}
-								handleSearch={handleSearch}
-								backgroupColor={'var(--app-surface)'}
-							/>
-
-						</Box>
-
-					</Box>
-					<Divider light sx={{ background: "var(--app-divider)", mb: 1 }} />
-					{searchValue === "" ? (
-						<>
-							{inFoUser.map((user) => (
-								<Grid sx={{ flexGrow: 1, gap: 2 }} container key={user.uid}>
-									{user.friendList?.length !== 0 ? (
-										otherUser.filter((other) => user.friendList?.some((friend) => friend.friendId == other.uid)).map((other) => (
-											<FriendCard
-												key={other.uid}
-												username={other.username}
-												profilePhoto={other.profilePhoto}
-												uid={other.uid}
-												friendList={user.friendList ? user.friendList : []}
-											/>
-										))
-									) : (
-										<>
-											<Typography
-												sx={{
-													color: "primary.contrastText",
-													ml: 1,
-												}}
-											>
-												You have no friend...
-											</Typography>
-										</>
-									)}
-								</Grid>
-							))}
-						</>
-					) : (
-						<SearchFriend
-							userId={userId ?? ""}
-							searchValue={searchValue}
-							friendList={inFoUser.find((user) => user.friendList)?.friendList}
-							otherUser={otherUser}
-						/>
-					)}
-
-				</Paper>
-			</Box>
-		</>
+		<SectionCard
+			title={friends.length > 0 ? `Friends · ${friends.length}` : "Friends"}
+			action={
+				friends.length > 0 && (
+					<TextField
+						size="small"
+						placeholder="Search friends"
+						value={searchValue}
+						onChange={(event) => setValue(event.target.value)}
+						inputProps={{ "aria-label": "Search friends" }}
+						InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment> }}
+						sx={{ width: { xs: 160, sm: 240 } }}
+					/>
+				)
+			}
+		>
+			{loading ? (
+				<ListSkeleton rows={4} avatar="rounded" />
+			) : friends.length === 0 ? (
+				<EmptyState
+					icon={<PeopleOutlineIcon />}
+					title={isOwner ? "No friends yet" : `${name} has no friends yet`}
+					description={isOwner ? "Find people you know on the Members page and add them as friends." : undefined}
+				/>
+			) : shown.length === 0 ? (
+				<EmptyState compact icon={<SearchIcon />} title={`No friends match "${searchValue.trim()}"`} description="Check the spelling or try another name." />
+			) : (
+				<Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
+					{shown.map((friend) => (
+						<FriendCard key={friend.uid} friend={friend} mutualCount={mutualWith(friend)} canManage={isOwner} viewerId={viewerId} />
+					))}
+				</Box>
+			)}
+		</SectionCard>
 	);
 }

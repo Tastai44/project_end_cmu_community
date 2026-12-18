@@ -31,6 +31,9 @@ export const radius = { card: 12, control: 8, pill: 999 } as const;
 /** Height of the fixed top bar. */
 export const TOP_BAR_HEIGHT = 56;
 
+/** Height of the mobile bottom bar (below md), without the device safe-area inset. */
+export const BOTTOM_NAV_HEIGHT = 56;
+
 const tokens = {
 	light: {
 		primary: "#8E51E2",
