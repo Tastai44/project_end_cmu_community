@@ -1,128 +1,53 @@
-import { useState, useEffect } from "react";
-import Card from "@mui/material/Card";
-import CardMedia from "@mui/material/CardMedia";
-import CardContent from "@mui/material/CardContent";
-import CardActions from "@mui/material/CardActions";
-import Typography from "@mui/material/Typography";
-import { Box, Button } from "@mui/material";
-import AccountBoxIcon from "@mui/icons-material/AccountBox";
-import {
-    collection,
-    query,
-    where,
-    getDocs,
-} from "firebase/firestore";
-import { dbFireStore, storage } from "../../config/firebase";
-import { User } from "../../interface/User";
-import { NavLink } from "react-router-dom";
+import { useState } from "react";
+import { Box, Button, Card, CardActionArea, Typography } from "@mui/material";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
+import { Link as RouterLink } from "react-router-dom";
 import { handleAddFriend } from "../Functions/AddUnFriend";
-import { ref, listAll, getDownloadURL, StorageReference } from "firebase/storage";
+import { User } from "../../interface/User";
+import { UserAvatar } from "../ui";
 
-interface IData {
-    username: string;
-    profilePhoto: string;
-    uId: string;
+interface MemberCardProps {
+    member: User;
+    mutualCount: number;
+    viewerId?: string;
 }
 
-export default function MemberCard(props: IData) {
-    const userInfo = JSON.parse(localStorage.getItem("user") || "null");
-    const [user, setUser] = useState<User[]>([]);
-    const [imageUrls, setImageUrls] = useState<string[]>([]);
+/** "People you may know" card: photo, name, faculty, mutual friends, Add friend. */
+export default function MemberCard({ member, mutualCount, viewerId }: MemberCardProps) {
+    const [adding, setAdding] = useState(false);
+    const name = `${member.firstName} ${member.lastName}`;
+    const details = [member.faculty, member.year ? `Year ${member.year}` : ""].filter(Boolean).join(" · ");
 
-    useEffect(() => {
-        const fetchUSerData = async () => {
-            try {
-                const queryData = query(
-                    collection(dbFireStore, "users"),
-                    where("uid", "==", userInfo.uid)
-                );
-                const querySnapshot = await getDocs(queryData);
-                const queriedData = querySnapshot.docs.map((doc) => doc.data() as User);
-                setUser(queriedData);
-            } catch (error) {
-                console.error("Error fetching data:", error);
-            }
-        };
-        fetchUSerData();
-    }, [user, userInfo.uid]);
-
-    useEffect(() => {
-        const fetchImages = async () => {
-            try {
-                const listRef: StorageReference = ref(storage, '/Images');
-                const res = await listAll(listRef);
-                const urls = await Promise.all(
-                    res.items.map(async (itemRef) => {
-                        const imageUrl = await getDownloadURL(itemRef);
-                        return imageUrl;
-                    })
-                );
-                setImageUrls(urls);
-            } catch (error) {
-                console.error('Error fetching images:', error);
-            }
-        };
-        fetchImages();
-    }, []);
+    const add = async () => {
+        if (!viewerId) return;
+        setAdding(true);
+        await handleAddFriend(member.uid, viewerId);
+        setAdding(false);
+    };
 
     return (
-        <Card sx={{ width: 250, borderRadius: "20px" }}>
-            <CardActions
-                disableSpacing
-                sx={{
-                    display: "flex",
-                    justifyContent: "center",
-                    gap: 1,
-                    background: "white",
-                }}
-            >
-                <Button
-                    sx={{
-                        fontSize: "14px",
-                        color: "white",
-                        borderRadius: "5px",
-                        backgroundColor: "#A005FF",
-                        "&:hover": { color: "black", backgroundColor: "#F1F1F1" },
-                    }}
-                    onClick={() => handleAddFriend(props.uId, userInfo.uid)}
-                >
-                    Add Friend
-                </Button>
-                <NavLink to={`/profileBlog/${props.uId}`}>
-                    <Button
-                        sx={{
-                            color: "white",
-                            borderRadius: "5px",
-                            backgroundColor: "grey",
-                            "&:hover": { backgroundColor: "#F1F1F1", color: "black" },
-                        }}
-                    >
-                        View
-                    </Button>
-                </NavLink>
-            </CardActions>
-            {props.profilePhoto ? (
-                <CardMedia
-                    component="img"
-                    height="194"
-                    image={imageUrls.find((item) => item.includes(props.profilePhoto))}
-                    alt="userPicture"
+        <Card sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
+            <CardActionArea component={RouterLink} to={`/profileBlog/${member.uid}`} sx={{ flexGrow: 1, display: "flex", flexDirection: "column", alignItems: "stretch", justifyContent: "flex-start" }}>
+                <UserAvatar
+                    name={name}
+                    photo={member.profilePhoto}
+                    size={200}
+                    sx={{ width: "100%", height: "auto", aspectRatio: "1 / 1", borderRadius: 0, fontSize: 64 }}
                 />
-            ) : (
-                <Box sx={{ width: "100%", backgroundColor: "primary.contrastText" }}>
-                    <AccountBoxIcon sx={{ fontSize: "200px", color: "white" }} />
+                <Box sx={{ p: 1.5, pb: 1 }}>
+                    <Typography component="h3" sx={{ fontWeight: 700, fontSize: 16, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {name}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary" noWrap>
+                        {mutualCount > 0 ? `${mutualCount} mutual ${mutualCount === 1 ? "friend" : "friends"}` : details || "\u00A0"}
+                    </Typography>
                 </Box>
-            )}
-
-            <CardContent>
-                <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    sx={{ fontSize: "20px", textAlign: "center" }}
-                >
-                    {props.username}
-                </Typography>
-            </CardContent>
+            </CardActionArea>
+            <Box sx={{ p: 1.5, pt: 0 }}>
+                <Button fullWidth variant="contained" startIcon={<PersonAddIcon />} onClick={add} disabled={adding} aria-label={`Add ${name} as a friend`}>
+                    Add friend
+                </Button>
+            </Box>
         </Card>
     );
 }

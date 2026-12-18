@@ -1,21 +1,13 @@
 import { ChangeEvent, useEffect, useState } from "react";
 import { Box, Button, Divider, TextField, Typography } from "@mui/material";
 import { styleTable } from "../../utils/styleBox";
-import "firebase/database";
-import { dbFireStore } from "../../config/firebase";
 import { User } from "../../interface/User";
 import Checkbox from "@mui/material/Checkbox";
 import Autocomplete from "@mui/material/Autocomplete";
 import CheckBoxOutlineBlankIcon from "@mui/icons-material/CheckBoxOutlineBlank";
 import CheckBoxIcon from "@mui/icons-material/CheckBox";
 import PopupAlert from "../PopupAlert";
-import {
-	collection,
-	getDocs,
-	doc,
-	updateDoc,
-	arrayUnion,
-} from "firebase/firestore";
+import { api } from "../../data";
 
 interface IFunction {
 	handleClose: () => void;
@@ -34,15 +26,7 @@ export default function AddMembers(props: IFunction & IData) {
 	useEffect(() => {
 		const fetchData = async () => {
 			try {
-				const q = collection(dbFireStore, "users");
-				const querySnapshot = await getDocs(q);
-				const queriedData = querySnapshot.docs.map(
-					(doc) =>
-					({
-						uid: doc.id,
-						...doc.data(),
-					} as User)
-				);
+				const queriedData = await api.users.list();
 				setUsers(queriedData);
 			} catch (error) {
 				console.error("Error fetching data:", error);
@@ -59,46 +43,26 @@ export default function AddMembers(props: IFunction & IData) {
 	};
 
 	const addParticipate = async (member: string[]) => {
-		const messagesCollection = collection(dbFireStore, "groupMessages");
-		const querySnapshot = await getDocs(messagesCollection);
-		let conversationId = "";
-
-		querySnapshot.forEach(async (doc) => {
-			const data = doc.data();
-			if (data.content && Array.isArray(data.content)) {
-				const hasPropsUserAsReceiver = data.content.some((con) => con.receiverId === props.gId);
-				if (hasPropsUserAsReceiver) {
-					conversationId = data.conversationId;
-				}
-			}
-		});
 		try {
-			if (conversationId) {
-				const conversationDocRef = doc(messagesCollection, conversationId);
-				await updateDoc(conversationDocRef, {
-					participants: arrayUnion(...member),
-				});
-			}
+			await api.groupMessages.addParticipants(props.gId, member);
 		} catch (error) {
 			console.error("Error updating participants:", error);
+			PopupAlert("Couldn't add members. Please try again.", "error");
 		}
 	};
 
 	const addMember = () => {
-		const groupCollection = collection(dbFireStore, "groups");
 		const tmp = [...member].map((m) => JSON.parse(m));
 		const tmp2 = tmp.map((m) => m.uid,);
-		const groupRef = doc(groupCollection, props.gId);
 		addParticipate(tmp2);
-		updateDoc(groupRef, {
-			members: arrayUnion(...tmp2),
-		})
+		api.groups.addMembers(props.gId, tmp2)
 			.then(() => {
 				PopupAlert("Added member(s) successfully", "success");
 				props.handleClose();
 			})
 			.catch((error) => {
 				console.error("Error adding likes: ", error);
+				PopupAlert("Couldn't add members. Please try again.", "error");
 			});
 	};
 
@@ -107,7 +71,7 @@ export default function AddMembers(props: IFunction & IData) {
 			<Box sx={styleTable}>
 				<Box
 					sx={{
-						color: "black",
+						color: "var(--app-text)",
 						display: "flex",
 						justifyContent: "space-between",
 						alignItems: "center",
@@ -117,12 +81,12 @@ export default function AddMembers(props: IFunction & IData) {
 					<Typography
 						id="modal-modal-title"
 						variant="h5"
-						sx={{ color: "black" }}
+						sx={{ color: "var(--app-text)" }}
 					>
 						Add Members
 					</Typography>
 				</Box>
-				<Divider sx={{ background: "grey" }} />
+				<Divider sx={{ background: "var(--app-divider)" }} />
 				<Box sx={{ display: "flex", gap: 1, mt: 1, mb: 1 }}>
 					<Autocomplete
 						multiple
@@ -140,10 +104,10 @@ export default function AddMembers(props: IFunction & IData) {
 							const temp = JSON.parse(option);
 							return `${temp.firstName + " " + temp.lastName}`;
 						}}
-						renderOption={(props, option, { selected }) => {
+						renderOption={({ key, ...optionProps }, option, { selected }) => {
 							const temp = JSON.parse(option);
 							return (
-								<li {...props}>
+								<li key={key} {...optionProps}>
 									<Checkbox
 										icon={<CheckBoxOutlineBlankIcon fontSize="small" />}
 										checkedIcon={<CheckBoxIcon fontSize="small" />}
@@ -154,7 +118,7 @@ export default function AddMembers(props: IFunction & IData) {
 								</li>
 							);
 						}}
-						style={{ width: 500 }}
+						fullWidth
 						renderInput={(params) => (
 							<TextField {...params} label="Members" placeholder="Members" />
 						)}
@@ -165,12 +129,9 @@ export default function AddMembers(props: IFunction & IData) {
 				>
 					<Button
 						sx={{
-							backgroundColor: "grey",
-							color: "white",
-							"&:hover": {
-								color: "black",
-								backgroundColor: "#E1E1E1",
-							},
+							backgroundColor: "var(--app-surface-strong)",
+							color: "var(--app-text)",
+							"&:hover": { backgroundColor: "var(--app-divider)" },
 						}}
 						onClick={props.handleClose}
 					>
@@ -178,12 +139,9 @@ export default function AddMembers(props: IFunction & IData) {
 					</Button>
 					<Button
 						sx={{
-							backgroundColor: "#8E51E2",
-							color: "white",
-							"&:hover": {
-								color: "black",
-								backgroundColor: "#E1E1E1",
-							},
+							backgroundColor: "primary.main",
+							color: "primary.contrastText",
+							"&:hover": { backgroundColor: "primary.dark" },
 						}}
 						onClick={addMember}
 						type="submit"

@@ -1,11 +1,10 @@
 import { Fragment, useEffect, useState } from 'react';
-import { ListItem, ListItemAvatar, Avatar, ListItemText, Typography, Box, Modal } from '@mui/material';
+import { ListItem, ListItemAvatar, Avatar, ListItemText, Typography } from '@mui/material';
 
-import { collection, where, onSnapshot, query, updateDoc, doc } from 'firebase/firestore';
-import { dbFireStore } from '../../config/firebase';
 import { User } from '../../interface/User';
-import GroupChatBox from '../GroupChat/GroupChatBox';
 import { IGroup } from '../../interface/Group';
+import { api } from "../../data";
+import { clickableProps } from "../../helper/a11y";
 
 interface IData {
     message: string;
@@ -15,59 +14,35 @@ interface IData {
     groupId: string;
     isRead: boolean;
     imageUrls: string[];
+    /** Opens the group chat (rendered by the parent, outside the menu). */
+    onOpenGroupChat: (groupId: string) => void;
 }
 
 export default function GroupNotiCard(props: IData) {
     const [inFoUser, setInFoUser] = useState<User[]>([]);
     const [inFoGroup, setInFoGroup] = useState<IGroup[]>([]);
-    const [openChat, setOpenChat] = useState(false);
-    const [senderId, setSenderId] = useState("");
 
     useEffect(() => {
-        const queryData = query(
-            collection(dbFireStore, "users"),
-            where("uid", "==", props.senderId)
-        );
-        const unsubscribe = onSnapshot(
-            queryData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-                setInFoUser(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data: ", error);
-            }
-        );
-        return () => {
-            unsubscribe();
-        };
+        const unsubscribe = api.users.watchOne(props.senderId, (user) => setInFoUser(user ? [user] : []));
+		return () => {
+			unsubscribe();
+		};
     }, [props.senderId]);
 
     useEffect(() => {
-        const queryData = query(
-            collection(dbFireStore, "groups"),
-            where("gId", "==", props.groupId)
-        );
-        const unsubscribe = onSnapshot(
-            queryData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as IGroup);
+        const unsubscribe = api.groups.watchOne(props.groupId, (item) => {
+			const queriedData = item ? [item] : [];
+                
                 setInFoGroup(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data: ", error);
-            }
-        );
+            });
         return () => {
             unsubscribe();
         };
     }, [props.groupId]);
 
     const handleReaded = async () => {
-        const messageNotification = collection(dbFireStore, "groupMessageNotications");
         try {
-            const notiDocRef = doc(messageNotification, props.notiId);
-            await updateDoc(notiDocRef, {
+            await api.groupMessageNotifications.update(props.notiId, {
                 isRead: true
             });
         } catch (error) {
@@ -75,39 +50,27 @@ export default function GroupNotiCard(props: IData) {
         }
     };
 
-    const handleOpenChat = (senderId: string) => {
-        setSenderId(senderId);
+    const handleOpenChat = (groupId: string) => {
         handleReaded();
-        setOpenChat(true);
+        props.onOpenGroupChat(groupId);
     };
-    const handleCloseChat = () => setOpenChat(false);
 
     return (
         <>
-            <Modal
-                open={openChat}
-                onClose={handleCloseChat}
-                aria-labelledby="modal-modal-title"
-                aria-describedby="modal-modal-description"
-            >
-                <Box>
-                    <GroupChatBox groupId={senderId} handleClose={handleCloseChat} />
-                </Box>
-            </Modal>
             <ListItem
-                onClick={() => handleOpenChat(props.groupId)}
+                {...clickableProps(() => handleOpenChat(props.groupId))}
                 alignItems="flex-start"
                 sx={{
                     cursor: "pointer",
-                    backgroundColor: props.isRead ? "" : "#e0e0e0",
+                    backgroundColor: props.isRead ? "" : "var(--app-primary-soft)",
                     "&:hover": {
-                        backgroundColor: "primary.contrastText",
+                        backgroundColor: "var(--app-surface)",
                     },
                 }}
             >
                 <ListItemAvatar>
                     <Avatar
-                        alt="profile"
+                        alt=""
                         src={props.imageUrls.find((item) => item.includes(inFoUser.find((user) => user.profilePhoto)?.profilePhoto ?? ''))}
                     />
                 </ListItemAvatar>
@@ -120,12 +83,11 @@ export default function GroupNotiCard(props: IData) {
                             fontSize={16}
                             component="span"
                             variant="body2"
-                            color="black"
+                            color="text.primary"
                             fontWeight="bold"
                         >
-                            {`${inFoUser.find((user) => user.firstName)?.firstName} ${inFoUser.find((user) => user.lastName)?.lastName
-                                } (${inFoGroup.find((group) => group.groupName)?.groupName})`
-                            }
+                            {`${inFoUser[0]?.firstName ?? ""} ${inFoUser[0]?.lastName ?? ""}`.trim()}
+                            {inFoGroup[0]?.groupName ? ` (${inFoGroup[0].groupName})` : ""}
                         </Typography>
                     }
                     secondary={
@@ -134,7 +96,7 @@ export default function GroupNotiCard(props: IData) {
                                 sx={{ display: "inline", fontSize: "16px" }}
                                 component="span"
                                 variant="body2"
-                                color="black"
+                                color="text.primary"
                             >
                                 <b> Message</b>: {props.message}
                             </Typography>

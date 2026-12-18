@@ -1,10 +1,9 @@
 import { Fragment, useEffect, useState } from 'react';
-import { ListItem, ListItemAvatar, Avatar, ListItemText, Typography, Box, Modal } from '@mui/material';
+import { ListItem, ListItemAvatar, Avatar, ListItemText, Typography } from '@mui/material';
 
-import { collection, where, onSnapshot, query, updateDoc, doc } from 'firebase/firestore';
-import { dbFireStore } from '../../config/firebase';
 import { User } from '../../interface/User';
-import ChatBox from '../Chat/ChatBox';
+import { api } from "../../data";
+import { clickableProps } from "../../helper/a11y";
 
 interface IData {
     message: string;
@@ -13,38 +12,23 @@ interface IData {
     notiId: string;
     imageUrls: string[];
     isRead: boolean;
+    /** Opens the 1:1 chat (rendered by the parent, outside the menu). */
+    onOpenChat: (senderId: string) => void;
 }
 
 export default function NotiCard(props: IData) {
     const [inFoUser, setInFoUser] = useState<User[]>([]);
-    const [openChat, setOpenChat] = useState(false);
-    const [senderId, setSenderId] = useState("");
 
     useEffect(() => {
-        const queryData = query(
-            collection(dbFireStore, "users"),
-            where("uid", "==", props.senderId)
-        );
-        const unsubscribe = onSnapshot(
-            queryData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-                setInFoUser(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data: ", error);
-            }
-        );
-        return () => {
-            unsubscribe();
-        };
+        const unsubscribe = api.users.watchOne(props.senderId, (user) => setInFoUser(user ? [user] : []));
+		return () => {
+			unsubscribe();
+		};
     }, [props.senderId]);
 
     const handleReaded = async () => {
-        const messageNotification = collection(dbFireStore, "messageNotifications");
         try {
-            const notiDocRef = doc(messageNotification, props.notiId);
-            await updateDoc(notiDocRef, {
+            await api.messageNotifications.update(props.notiId, {
                 isRead: true
             });
         } catch (error) {
@@ -53,36 +37,26 @@ export default function NotiCard(props: IData) {
     };
 
     const handleOpenChat = (senderId: string) => {
-        setSenderId(senderId);
         handleReaded();
-        setOpenChat(true);
+        props.onOpenChat(senderId);
     };
-    const handleCloseChat = () => setOpenChat(false);
 
     return (
         <>
-            <Modal
-                open={openChat}
-                onClose={handleCloseChat}
-            >
-                <Box>
-                    <ChatBox uId={senderId} handleClose={handleCloseChat} />
-                </Box>
-            </Modal>
             <ListItem
-                onClick={() => handleOpenChat(props.senderId)}
+                {...clickableProps(() => handleOpenChat(props.senderId))}
                 alignItems="flex-start"
                 sx={{
                     cursor: "pointer",
-                    backgroundColor: props.isRead ? "" : "#e0e0e0",
+                    backgroundColor: props.isRead ? "" : "var(--app-primary-soft)",
                     "&:hover": {
-                        backgroundColor: "primary.contrastText",
+                        backgroundColor: "var(--app-surface)",
                     },
                 }}
             >
                 <ListItemAvatar>
                     <Avatar
-                        alt="profile"
+                        alt=""
                         src={props.imageUrls.find((item) => item.includes(inFoUser.find((user) => user.profilePhoto)?.profilePhoto ?? ""))}
                     />
                 </ListItemAvatar>
@@ -95,7 +69,7 @@ export default function NotiCard(props: IData) {
                             fontSize={16}
                             component="span"
                             variant="body2"
-                            color="black"
+                            color="text.primary"
                             fontWeight="bold"
                         >
                             {`${inFoUser.find((user) => user.firstName)?.firstName} ${inFoUser.find((user) => user.lastName)?.lastName
@@ -108,7 +82,7 @@ export default function NotiCard(props: IData) {
                                 sx={{ display: "inline", fontSize: "16px" }}
                                 component="span"
                                 variant="body2"
-                                color="black"
+                                color="text.primary"
                             >
                                 <b> Message</b>: {props.message}
                             </Typography>

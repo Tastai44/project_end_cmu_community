@@ -1,191 +1,66 @@
 import { Box, Tooltip } from "@mui/material";
-import { DateRangeIcon } from "@mui/x-date-pickers";
 import { NavLink } from "react-router-dom";
-import HomeIcon from "@mui/icons-material/Home";
-import PeopleAltIcon from "@mui/icons-material/PeopleAlt";
-import GroupsIcon from "@mui/icons-material/Groups";
-import TagIcon from "@mui/icons-material/Tag";
-import Diversity3Icon from "@mui/icons-material/Diversity3";
-import FlagIcon from "@mui/icons-material/Flag";
+import { mainNavItems } from "../Layout/navItems";
 
 interface IData {
     userId?: string;
     IsAdmin: boolean;
 }
 
+/** Facebook-style centered navigation tabs: icon only, underline on the active tab. Hidden below md. */
 export default function PageIcons(props: IData) {
+    const tabs = mainNavItems(props.userId, props.IsAdmin).filter((item) => !item.shortcutOnly);
+
     return (
-        <Box sx={{ display: { xs: "none", md: "flex", gap: 30 } }}>
-            <NavLink
-                to="/"
-                style={({ isActive, isPending }) => {
-                    return {
-                        fontWeight: isPending ? "bold" : "",
-                        color: isActive ? "white" : "white",
-                        borderBlockEnd: isActive ? "2px solid white" : "",
-                    };
-                }}
-            >
-                <Tooltip title="Home">
-                    <HomeIcon
-                        sx={{
-                            fontSize: "30px",
-                            "&:hover": {
-                                backgroundColor: "#e8e8e8",
-                                color: "#8E51E2",
-                            },
-                            borderRadius: "10px",
-                            padding: "10px",
+        <Box component="nav" aria-label="Main" sx={{ display: { xs: "none", md: "flex" }, height: 56 }}>
+            {tabs.map((tab) => (
+                <Tooltip key={tab.key} title={tab.label}>
+                    <NavLink to={tab.to} end={tab.end} aria-label={tab.label} style={{ display: "flex", borderRadius: 8 }}>
+                        {({ isActive }) => {
+                            const Icon = isActive ? tab.activeIcon : tab.icon;
+                            return (
+                                <Box
+                                    sx={{
+                                        position: "relative",
+                                        width: { md: 72, lg: 104 },
+                                        display: "flex",
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        color: isActive ? "primary.main" : "text.secondary",
+                                        "&::after": isActive
+                                            ? {
+                                                content: '""',
+                                                position: "absolute",
+                                                left: 4,
+                                                right: 4,
+                                                bottom: 0,
+                                                height: 3,
+                                                borderRadius: "3px 3px 0 0",
+                                                bgcolor: "primary.main",
+                                            }
+                                            : undefined,
+                                    }}
+                                >
+                                    <Box
+                                        sx={{
+                                            width: "100%",
+                                            height: 48,
+                                            mx: 0.5,
+                                            borderRadius: 2,
+                                            display: "flex",
+                                            alignItems: "center",
+                                            justifyContent: "center",
+                                            "&:hover": isActive ? undefined : { bgcolor: "var(--app-surface-hover)" },
+                                        }}
+                                    >
+                                        <Icon sx={{ fontSize: 28 }} />
+                                    </Box>
+                                </Box>
+                            );
                         }}
-                    />
+                    </NavLink>
                 </Tooltip>
-            </NavLink>
-            <NavLink
-                to={`/friends/${props.userId}`}
-                style={({ isActive, isPending }) => {
-                    return {
-                        fontWeight: isPending ? "bold" : "",
-                        color: isActive ? "white" : "white",
-                        borderBlockEnd: isActive ? "2px solid white" : "",
-                    };
-                }}
-            >
-                <Tooltip title="Friends">
-                    <PeopleAltIcon
-                        sx={{
-                            fontSize: "30px",
-                            "&:hover": {
-                                backgroundColor: "#e8e8e8",
-                                color: "#8E51E2",
-                            },
-                            borderRadius: "10px",
-                            padding: "10px",
-                        }}
-                    />
-                </Tooltip>
-            </NavLink>
-            <NavLink
-                to={"/members"}
-                style={({ isActive, isPending }) => {
-                    return {
-                        fontWeight: isPending ? "bold" : "",
-                        color: isActive ? "white" : "white",
-                        borderBlockEnd: isActive ? "2px solid white" : "",
-                    };
-                }}
-            >
-                <Tooltip title="Members">
-                    <GroupsIcon
-                        sx={{
-                            fontSize: "30px",
-                            "&:hover": {
-                                backgroundColor: "#e8e8e8",
-                                color: "#8E51E2",
-                            },
-                            borderRadius: "10px",
-                            padding: "10px",
-                        }}
-                    />
-                </Tooltip>
-            </NavLink>
-            <NavLink
-                to={"/events"}
-                style={({ isActive, isPending }) => {
-                    return {
-                        fontWeight: isPending ? "bold" : "",
-                        color: isActive ? "white" : "white",
-                        borderBlockEnd: isActive ? "2px solid white" : "",
-                    };
-                }}
-            >
-                <Tooltip title="Events">
-                    <DateRangeIcon
-                        sx={{
-                            fontSize: "30px",
-                            "&:hover": {
-                                backgroundColor: "#e8e8e8",
-                                color: "#8E51E2",
-                            },
-                            borderRadius: "10px",
-                            padding: "10px",
-                        }}
-                    />
-                </Tooltip>
-            </NavLink>
-            <NavLink
-                to={"/topics"}
-                style={({ isActive, isPending }) => {
-                    return {
-                        fontWeight: isPending ? "bold" : "",
-                        color: isActive ? "white" : "white",
-                        borderBlockEnd: isActive ? "2px solid white" : "",
-                    };
-                }}
-            >
-                <Tooltip title="Topics">
-                    <TagIcon
-                        sx={{
-                            fontSize: "30px",
-                            "&:hover": {
-                                backgroundColor: "#e8e8e8",
-                                color: "#8E51E2",
-                            },
-                            borderRadius: "10px",
-                            padding: "10px",
-                        }}
-                    />
-                </Tooltip>
-            </NavLink>
-            <NavLink
-                to="/groups"
-                style={({ isActive, isPending }) => {
-                    return {
-                        fontWeight: isPending ? "bold" : "",
-                        color: isActive ? "white" : "white",
-                        borderBlockEnd: isActive ? "2px solid white" : "",
-                    };
-                }}
-            >
-                <Tooltip title="Groups">
-                    <Diversity3Icon
-                        sx={{
-                            fontSize: "30px",
-                            "&:hover": {
-                                backgroundColor: "#e8e8e8",
-                                color: "#8E51E2",
-                            },
-                            borderRadius: "10px",
-                            padding: "10px",
-                        }}
-                    />
-                </Tooltip>
-            </NavLink>
-            {props.IsAdmin && (
-                <NavLink
-                    to="/report"
-                    style={({ isActive, isPending }) => {
-                        return {
-                            fontWeight: isPending ? "bold" : "",
-                            color: isActive ? "white" : "white",
-                            borderBlockEnd: isActive ? "2px solid white" : "",
-                        };
-                    }}
-                >
-                    <Tooltip title="Report">
-                        <FlagIcon
-                            sx={{
-                                fontSize: "30px",
-                                "&:hover": {
-                                    backgroundColor: "#e8e8e8",
-                                    color: "#8E51E2",
-                                },
-                                borderRadius: "10px",
-                                padding: "10px",
-                            }}
-                        />
-                    </Tooltip>
-                </NavLink>
-            )}
+            ))}
         </Box>
     );
 }

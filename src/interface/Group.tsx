@@ -12,6 +12,7 @@ export interface IGroup {
 	coverPhoto: string;
 	createAt: string;
 	updateAt?: string;
+	dateCreated?: string;
 }
 
 export interface IShare {

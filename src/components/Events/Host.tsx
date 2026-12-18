@@ -1,72 +1,28 @@
-import { useState, useEffect } from "react";
-import { Paper, Divider, CardMedia, Box } from "@mui/material";
-import { collection, query, getDocs, where } from "firebase/firestore";
-import { User } from "../../interface/User";
-import { dbFireStore } from "../../config/firebase";
+import { Box, Typography } from "@mui/material";
 import { NavLink } from "react-router-dom";
+import { SectionCard, UserAvatar } from "../ui";
+import { useUser } from "../../hooks/useUser";
 
 interface IData {
     hostId: string;
-    imageUrls: string[];
+    /** Kept for callers; the avatar resolves its own URL. */
+    imageUrls?: string[];
 }
-export default function Host({ hostId, imageUrls }: IData) {
-    const [inFoUser, setInFoUser] = useState<User[]>([]);
 
-    useEffect(() => {
-        const fetchData = async () => {
-            try {
-                const q = query(
-                    collection(dbFireStore, "users"),
-                    where("uid", "==", hostId)
-                );
-                const querySnapshot = await getDocs(q);
-                const queriedData = querySnapshot.docs.map(
-                    (doc) =>
-                    ({
-                        uid: doc.id,
-                        ...doc.data(),
-                    } as User)
-                );
-                setInFoUser(queriedData);
-            } catch (error) {
-                console.error("Error fetching data:", error);
-            }
-        };
-        fetchData();
-    }, [hostId]);
-
+/** "Hosted by" card on the event page. */
+export default function Host({ hostId }: IData) {
+    const { user } = useUser(hostId);
+    if (!user) return null;
+    const name = `${user.firstName} ${user.lastName}`;
     return (
-        <div>
-            {inFoUser.map((u) => (
-                <Paper key={u.uid} sx={{ borderRadius: "10px", height: "310px" }}>
-                    <NavLink to={`/profileBlog/${u.uid}`} style={{ color: "black" }}>
-                        <Box
-                            sx={{
-                                display: "flex",
-                                justifyContent: "center",
-                                alignItems: "center",
-                            }}
-                        >
-                            <Box sx={{ p: 1, fontSize: "20px", fontWeight: "bold" }}>
-                                Host
-                            </Box>
-                        </Box>
-                        <Divider light />
-                        <Box sx={{ display: "flex", justifyContent: "center" }}>
-                            <CardMedia
-                                component="img"
-                                sx={{ width: 200, m: 1, height: 200, borderRadius: "10px" }}
-                                image={imageUrls.find((item) => item.includes(u.profilePhoto ?? ""))}
-                                alt="Host"
-                            />
-                        </Box>
-                        <Divider light />
-                        <Box sx={{ m: 1, fontSize: "18px", textAlign: "center" }}>
-                            {u.firstName} {u.lastName}
-                        </Box>
-                    </NavLink>
-                </Paper>
-            ))}
-        </div>
+        <SectionCard title="Hosted by">
+            <Box component={NavLink} to={`/profileBlog/${user.uid}`} sx={{ display: "flex", alignItems: "center", gap: 1.5, borderRadius: 2, "&:hover .host-name": { textDecoration: "underline" } }}>
+                <UserAvatar name={name} photo={user.profilePhoto} size={48} />
+                <Box sx={{ minWidth: 0 }}>
+                    <Typography className="host-name" sx={{ fontWeight: 600 }} noWrap>{name}</Typography>
+                    {user.faculty && <Typography variant="body2" color="text.secondary" noWrap>{user.faculty}</Typography>}
+                </Box>
+            </Box>
+        </SectionCard>
     );
 }

@@ -1,0 +1,167 @@
+CMU EXPLORE - UI/UX REDESIGN: ANALYSIS AND PLAN
+Date: 2026-12-17   Branch: updateCode   Status: Phases 1-7 done (QA results in QA_REPORT.md) (Phase 1 committed as 802120b), decisions below
+
+DECISIONS (2026-12-17): keep CMU purple; skip stories, video, reaction types and Pages;
+rename Topics -> "Communities" (done in Phase 2). Collections stays as is (it is the user's own photo
+grid). User chose to build a real Saved feature instead (done in Phase 3: User.savedPosts, /saved).
+Phase 2 note: no icon rail at tablet width; the md+ top tabs already give condensed navigation.
+pace not chosen yet (stopping after each phase for review).
+
+======================================================================
+1. WHAT THE APP HAS NOW
+======================================================================
+
+Stack: React 18, Vite, MUI 5 and react-router 7, client-only. All data goes
+through `api` (src/data), which is a temporary IndexedDB store until a .NET
+API replaces it. Auth goes through useAuth(). There are 16 routes in
+src/App.tsx.
+
+It's already partly Facebook-styled. An earlier pass added design tokens
+(src/utils/Theme.tsx, CMU purple #8E51E2, light and dark mode), a fixed top
+bar, a 3-column FeedLayout, the profile header and the post card.
+CODEBASE_MAP.md section 6 says the rest (Events, Groups list, Topics,
+Members, Reports, every form inside a popup window) "keep their original
+structure." So the job isn't a rebuild. It's finishing a design system that's
+half done and making every page follow it.
+
+Main UX problems:
+
+- Loading: every load blocks the whole screen with a "Please wait..."
+  window. There are no skeleton placeholders. Used on 23 screens.
+  (components/Loading.tsx)
+- Empty states: none. An empty feed, group or event list is just blank.
+  (all list pages)
+- Keyboard access: the theme turns off the focus outline on every button and
+  icon button, so keyboard users can't see where they are.
+  (Theme.tsx: "&:focus": { outline: "none" })
+- Mobile: no bottom navigation. The main tabs are hidden below 900px, so
+  users only get a hamburger drawer plus separate chat and notification
+  buttons. (Navigation.tsx, TopBar/SmallMenu.tsx)
+- Tablet: the left sidebar only shows at 1200px and up. Between 900 and
+  1200px there are no shortcuts. (Layout/AppShell.tsx)
+- Navigation: the top tabs and the left sidebar list the same 7
+  destinations. The left column adds almost nothing.
+  (PageIcons.tsx, LeftSide.tsx)
+- Right sidebar: it only has contacts, under a "Friend" heading. There are
+  no suggestions or upcoming events, even though the data for them exists.
+  (RightSide/RightContainer.tsx)
+- Missing pages: Notifications, Messages, Search and Settings only exist as
+  dropdown menus or popups. On mobile that's awkward, and there's nowhere
+  to link to. (TopBar/*)
+- Consistency: about 30 files still have a hardcoded color (most of them
+  just one). Card padding, headings and buttons differ from page to page.
+  (e.g. Loading.tsx, Events.tsx, Groups.tsx)
+- Duplicate loading: Navigation, LeftSide, HomeFeed and RightContainer each
+  load the current user and the full image URL list separately.
+
+======================================================================
+2. REQUESTED FEATURES COMPARED WITH THE DATA THAT EXISTS
+======================================================================
+
+(The brief says not to add mock data.)
+
+- Home, Friends, Groups, Events, comments, sharing, shared posts, post menu,
+  profile tabs: EXIST -> redesign only.
+- Communities: roughly Topics (hashtags) -> show Topics under the name
+  "Communities", or keep the name "Topics".
+- Saved posts: roughly Collections (profile tab) -> show it in the sidebar
+  as "Saved".
+- Memories: MISSING but can be computed -> your posts from this day in
+  earlier years, built from real posts data. No data model change.
+- Suggested friends / groups, upcoming events, trending topics: MISSING but
+  can be computed -> built from real users, groups, events and hashtag
+  counts. No data model change.
+- Settings, Notifications, Messages, Search pages: MISSING as pages -> new
+  pages built from components that already exist (dark mode toggle, edit
+  profile, password reset, notification list, chats).
+- Stories, video posts, multiple reaction types, Pages: NO DATA BEHIND THEM
+  -> each needs new DataApi methods and model fields, and those become
+  requirements for the .NET API too. Recommendation: leave these out of
+  this redesign (see question 2).
+
+======================================================================
+3. DESIGN DIRECTION
+======================================================================
+
+Identity:
+- The brief asks for a blue primary color, but CLAUDE.md says CMU purple.
+  Recommendation: keep purple. It's the brand and the clearest thing that
+  sets the app apart from Facebook. Also use a softer purple tint for
+  selected items and badges.
+
+Tokens added to Theme.tsx:
+- Type scale: page title, section title, body, meta.
+- Spacing on a 4/8px grid.
+- Corner rounding: cards 12, controls 8, pill buttons.
+- Two shadow levels: card and popup menu.
+- States: shared hover, pressed and disabled styles, plus a visible focus
+  ring.
+- Light and dark mode both kept. No new hardcoded colors.
+
+Shared components (new folder, e.g. src/components/ui/):
+- Layout pieces: SectionCard (titled card), NavRow (sidebar row), BottomNav.
+- Content: UserAvatar (resolves the image URL itself), PageHeader.
+- States: EmptyState, ErrorState, and skeletons for posts, cards and lists.
+- Hooks: useCurrentUser and useImageUrls, which replace the duplicate
+  loading code.
+Existing components stay; they adopt these pieces.
+
+Responsive layout:
+- < 600 (mobile): slim top bar (logo, search, messages) + single column +
+  bottom navigation (Home, Friends, Groups, Events, Menu).
+- 600-900: same, with a wider column.
+- 900-1200 (tablet): collapsed icon-only left sidebar + feed (2 columns).
+- >= 1200 (desktop): full left sidebar + feed + right sidebar, which holds
+  contacts plus the suggestion and event widgets.
+
+======================================================================
+4. PLAN
+======================================================================
+
+Each phase is a separate commit on updateCode. After each one: run lint, tsc
+and build, and check the app in the browser at mobile, tablet and desktop
+widths in light and dark mode. Business logic, api calls and auth stay as
+they are. CODEBASE_MAP.md is updated for new routes and components.
+
+Phase 1 - Foundation: theme tokens, focus states, shared components and
+  hooks, and swapping the blocking Loading window for skeletons (the
+  blocking window is kept only for saving).
+
+Phase 2 - Shell: top bar, the reworked left sidebar (sections, collapsible
+  groups list, collapsed tablet mode), the right sidebar widgets, mobile
+  bottom navigation, and the new FeedLayout breakpoints.
+
+Phase 3 - Home: composer, post card hierarchy, comment layout, share card,
+  empty and error states, and pagination ("load more") on the feed. It
+  currently renders every post at once.
+
+Phase 4 - Profile: cover photo and avatar, action buttons, tabs, the About,
+  Friends and Saved layouts, and a photos grid built from the user's post
+  images.
+
+Phase 5 - Other pages: Friends/Members, Groups list and detail, Events list
+  and detail, Topics/Communities, Hashtag, Reports, plus the new
+  Notifications, Messages, Search, Settings and Memories pages. Also every
+  popup form (create and edit post, event, group, profile), with consistent
+  validation messages.
+
+Phase 6 - Accessibility and polish: keyboard navigation, labels, touch
+  target sizes, error messages, and fixing the remaining hardcoded colors.
+
+Phase 7 - QA pass: go through every route at 3 widths in both modes, and
+  write up the results.
+
+======================================================================
+5. DECISIONS NEEDED
+======================================================================
+
+1. Brand color: keep CMU purple (recommended, matches CLAUDE.md), or switch
+   to blue as the brief says?
+2. Features with no data behind them (stories, video, multiple reaction
+   types, Pages): leave them out and build only what real data supports,
+   including the computed Memories, suggestions and trending (recommended)?
+   Or extend the DataApi and data model for some of them? Which?
+3. Naming: rename Topics to "Communities" and Collections to "Saved", or
+   keep the current names?
+4. Pace: stop after each phase for review, or work through all phases and
+   report at the end?

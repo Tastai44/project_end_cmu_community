@@ -1,7 +1,6 @@
-import { ChangeEvent } from "react";
+import { ChangeEvent, Ref } from "react";
 import SearchIcon from "@mui/icons-material/Search";
 import { styled, alpha, InputBase, Box } from "@mui/material";
-import { themeApp } from "../utils/Theme";
 
 export const Search = styled("div")(({ theme }) => ({
     position: "relative",
@@ -45,6 +44,9 @@ interface IData {
     searchValue: string;
     handleSearch: (event: ChangeEvent<HTMLInputElement>) => void;
     backgroupColor: string;
+    inputRef?: Ref<HTMLInputElement>;
+    /** What is being searched; read out by screen readers and shown as the placeholder. */
+    label?: string;
 }
 export default function SearchBar(props: IData) {
     return (
@@ -53,23 +55,23 @@ export default function SearchBar(props: IData) {
                 sx={{
                     backgroundColor: `${props.backgroupColor}`,
                     m: 1,
-                    "&:hover": { backgroundColor: "#C5C5C5" },
-                    width: "100px",
-                    [themeApp.breakpoints.down("md")]: {
-                        width: "100%",
-                    },
-                    borderRadius: "20px"
+                    "&:hover": { backgroundColor: "var(--app-surface-strong)" },
+                    width: "auto",
+                    flexGrow: 1,
+                    color: "text.primary",
+                    borderRadius: "999px"
                 }}
             >
                 <SearchIconWrapper>
-                    <SearchIcon color="inherit" sx={{ color: "gray" }} />
+                    <SearchIcon color="inherit" sx={{ color: "var(--app-text-secondary)" }} />
                 </SearchIconWrapper>
                 <StyledInputBase
                     sx={{ width: "100%" }}
-                    placeholder="Search…"
-                    inputProps={{ "aria-label": "search" }}
+                    placeholder={`${props.label ?? "Search"}…`}
+                    inputProps={{ "aria-label": props.label ?? "Search" }}
                     onChange={props.handleSearch}
                     value={props.searchValue}
+                    inputRef={props.inputRef}
                 />
             </Search>
         </Box>

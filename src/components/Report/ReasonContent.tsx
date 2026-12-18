@@ -9,15 +9,8 @@ import {
 	Paper,
 } from "@mui/material";
 
-import "firebase/database";
-import { dbFireStore } from "../../config/firebase";
-import {
-	collection,
-	query,
-	getDocs,
-	where,
-} from "firebase/firestore";
 import { User } from "../../interface/User";
+import { api } from "../../data";
 
 interface IData {
 	text: string;
@@ -32,19 +25,8 @@ export default function ReasonContent(props: IData) {
 	useEffect(() => {
 		const fetchData = async () => {
 			try {
-				const q = query(
-					collection(dbFireStore, "users"),
-					where("uid", "==", props.userId)
-				);
-				const querySnapshot = await getDocs(q);
-				const queriedData = querySnapshot.docs.map(
-					(doc) =>
-					({
-						uid: doc.id,
-						...doc.data(),
-					} as User)
-				);
-				setInFoUser(queriedData);
+				const queriedData = await api.users.get(props.userId);
+				setInFoUser(queriedData ? [queriedData] : []);
 			} catch (error) {
 				console.error("Error fetching data:", error);
 			}
@@ -54,7 +36,7 @@ export default function ReasonContent(props: IData) {
 
 	return (
 		<Box>
-			<Paper sx={{ backgroundColor: "primary.contrastText", mb: 1 }}>
+			<Paper sx={{ backgroundColor: "var(--app-surface)", mb: 1 }}>
 				{inFoUser.map((user) => (
 					<ListItem key={user.uid}>
 						<ListItemAvatar>

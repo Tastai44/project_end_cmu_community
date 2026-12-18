@@ -1,34 +1,41 @@
-import { useState, useEffect } from "react";
-import { Routes, Route } from "react-router-dom";
-import "./App.css";
-import Navigation from "./components/Navigation";
+import { useState, useEffect, lazy, Suspense, ReactNode } from "react";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { Box, Fab, Zoom } from "@mui/material";
+import { styled } from "@mui/material/styles";
+import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
 import HomeFeed from "./pages/HomeFeed";
-import Members from "./pages/Members";
-import Topics from "./pages/Topics";
-import Groups from "./pages/Group/Groups";
-import Events from "./pages/Events/Events";
-import Blog from "./pages/Profile/Blog";
-import AboutMe from "./pages/Profile/AboutMe";
-import Friends from "./pages/Profile/Friends";
-import Collections from "./pages/Profile/Collections";
-import EventDetail from "./pages/Events/EventDetail";
-import GroupDetails from "./pages/Group/GroupDetails";
-// import Login from "./pages/Login/Login";
-import Login from "./pages/Login";
-import ProtectedRoute from "./utils/ProtectedRoute";
-import { Box, Stack } from "@mui/material";
 import LeftSide from "./components/LeftSide";
 import RightContainer from "./components/RightSide/RightContainer";
+import { AppShell, FeedLayout, PageContainer } from "./components/Layout/AppShell";
+import ProfileLayout from "./components/Layout/ProfileLayout";
+import AdminOnly from "./components/Layout/AdminOnly";
+import { pageTitle } from "./helper/pageTitle";
+import { PageLoader } from "./components/ui";
 
-import ProCoverImage from "./components/Profile/ProCoverImage";
-import ProLeftside from "./components/Profile/ProLeftside";
-import { styled } from "@mui/material/styles";
-import ReportContent from "./pages/ReportContent";
-import { themeApp } from "./utils/Theme";
-import { IconButton } from "@mui/material";
-import ArrowCircleUpIcon from "@mui/icons-material/ArrowCircleUp";
-import OAuthRedirect from "./pages/OauthRedirect";
-import Hashtag from "./pages/Hashtag/Hashtag";
+// Home is where people land, so it ships in the main bundle; every other page downloads on first visit.
+const Members = lazy(() => import("./pages/Members"));
+const Topics = lazy(() => import("./pages/Topics"));
+const Groups = lazy(() => import("./pages/Group/Groups"));
+const Events = lazy(() => import("./pages/Events/Events"));
+const Blog = lazy(() => import("./pages/Profile/Blog"));
+const AboutMe = lazy(() => import("./pages/Profile/AboutMe"));
+const Friends = lazy(() => import("./pages/Profile/Friends"));
+const Collections = lazy(() => import("./pages/Profile/Collections"));
+const EventDetail = lazy(() => import("./pages/Events/EventDetail"));
+const GroupDetails = lazy(() => import("./pages/Group/GroupDetails"));
+const Login = lazy(() => import("./pages/Login"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const ReportContent = lazy(() => import("./pages/ReportContent"));
+const Hashtag = lazy(() => import("./pages/Hashtag/Hashtag"));
+const Saved = lazy(() => import("./pages/Saved"));
+const Memories = lazy(() => import("./pages/Memories"));
+const Notifications = lazy(() => import("./pages/Notifications"));
+const Messages = lazy(() => import("./pages/Messages"));
+const Search = lazy(() => import("./pages/Search"));
+const Settings = lazy(() => import("./pages/Settings"));
+
+/** Shows a loader in the content area (the top bar and sidebars stay) while a page's code downloads. */
+const Lazy = ({ children }: { children: ReactNode }) => <Suspense fallback={<PageLoader />}>{children}</Suspense>;
 
 export const Item = styled(Box)(({ theme }) => ({
 	...theme.typography.body2,
@@ -36,16 +43,17 @@ export const Item = styled(Box)(({ theme }) => ({
 	color: theme.palette.text.secondary,
 }));
 
-function App() {
+const publicPage = { mx: { xs: 2, lg: 5 } };
 
+function App() {
 	const [isVisible, setIsVisible] = useState(false);
+	const location = useLocation();
+	useEffect(() => {
+		document.title = pageTitle(location.pathname, location.search);
+	}, [location.pathname, location.search]);
 	useEffect(() => {
 		function handleScroll() {
-			if (window.scrollY > 100) {
-				setIsVisible(true);
-			} else {
-				setIsVisible(false);
-			}
+			setIsVisible(window.scrollY > 100);
 		}
 		window.addEventListener("scroll", handleScroll);
 		return () => {
@@ -54,459 +62,72 @@ function App() {
 	}, []);
 
 	const scrollUp = () => {
-		window.scroll({
-			top: -100,
-			behavior: "smooth",
-		});
+		window.scroll({ top: 0, behavior: "smooth" });
 	};
+
+	const feed = (page: JSX.Element, centerWidth?: number) => (
+		<AppShell>
+			<FeedLayout left={<LeftSide />} right={<RightContainer />} centerWidth={centerWidth}>
+				<Lazy>{page}</Lazy>
+			</FeedLayout>
+		</AppShell>
+	);
+	const profile = (page: JSX.Element) => (
+		<AppShell>
+			<ProfileLayout><Lazy>{page}</Lazy></ProfileLayout>
+		</AppShell>
+	);
+	const page = (content: JSX.Element) => (
+		<AppShell>
+			<PageContainer><Lazy>{content}</Lazy></PageContainer>
+		</AppShell>
+	);
+
 	return (
 		<>
-			<Box
-				sx={{
-					position: "fixed",
-					right: "10px",
-					bottom: 2,
-					display: isVisible ? "block" : "none",
-					zIndex: 100,
-				}}
-			>
-				<IconButton
+			<Zoom in={isVisible}>
+				<Fab
+					size="small"
+					color="primary"
+					aria-label="Back to top"
+					aria-hidden={!isVisible}
+					tabIndex={isVisible ? 0 : -1}
 					onClick={scrollUp}
-					sx={{
-						color: "white",
-						backgroundColor: "primary.main",
-						"&:hover": { backgroundColor: "grey" },
-					}}
+					sx={{ position: "fixed", right: 16, bottom: { xs: 72, md: 16 }, zIndex: 100 }}
 				>
-					<ArrowCircleUpIcon />
-				</IconButton>
-			</Box>
+					<KeyboardArrowUpIcon />
+				</Fab>
+			</Zoom>
 
 			<Routes>
-				<Route path={"/login"} element={
-					<Box sx={{
-						ml: 5, mr: 5, [themeApp.breakpoints.down("lg")]: {
-							ml: 2, mr: 2
-						}
-					}}>
-						<Login />
-					</Box>
-				} />
+				<Route path={"/login"} element={<Box sx={publicPage}><Lazy><Login /></Lazy></Box>} />
+				<Route path={"/reset-password"} element={<Box sx={publicPage}><Lazy><ResetPassword /></Lazy></Box>} />
 
-				<Route path={"/callback"} element={
-					<Box sx={{
-						ml: 5, mr: 5, [themeApp.breakpoints.down("lg")]: {
-							ml: 2, mr: 2
-						}
-					}}>
-						<OAuthRedirect />
-					</Box>
-				} />
+				<Route path={"/"} element={feed(<HomeFeed />)} />
+				<Route path={"/hashtag/:hashtag"} element={feed(<Hashtag />)} />
+				<Route path={"/topics"} element={feed(<Topics />, 760)} />
+				<Route path={"/groups"} element={feed(<Groups />, 760)} />
+				<Route path={"/saved"} element={feed(<Saved />)} />
+				<Route path={"/memories"} element={feed(<Memories />)} />
+				<Route path={"/notifications"} element={feed(<Notifications />, 680)} />
+				<Route path={"/messages"} element={feed(<Messages />, 680)} />
+				<Route path={"/search"} element={feed(<Search />)} />
+				<Route path={"/settings"} element={feed(<Settings />, 680)} />
 
+				<Route path={"/members"} element={page(<Members />)} />
+				<Route path={"/events"} element={page(<Events />)} />
+				<Route path={"/report"} element={page(<AdminOnly><ReportContent /></AdminOnly>)} />
 
-				<Route
-					path={"/"}
-					element={
-						<>
-							<ProtectedRoute>
-								<Navigation />
-								<Box sx={{
-									display: "flex", justifyContent: "center", mt: 11,
-									[themeApp.breakpoints.down("lg")]: {
-										mt: 8
-									}
-								}}>
-									<Box sx={{ width: "20%", position: "fixed", left: "0" }}>
-										<LeftSide />
-									</Box>
+				<Route path={"/profileBlog/:userId"} element={profile(<Blog />)} />
+				<Route path={"/aboutMe/:userId"} element={profile(<AboutMe />)} />
+				<Route path={"/friends/:userId"} element={profile(<Friends />)} />
+				<Route path={"/collections/:userId"} element={profile(<Collections />)} />
 
-									<Box sx={{
-										width: "45%",
-										[themeApp.breakpoints.down("lg")]: {
-											width: "100%",
-										}
-									}}>
-										<HomeFeed />
-									</Box>
+				<Route path={"/eventsDetail/:eventId"} element={<AppShell><Lazy><EventDetail /></Lazy></AppShell>} />
+				<Route path={"/groupDetail/:groupId"} element={<AppShell><Lazy><GroupDetails /></Lazy></AppShell>} />
 
-									<Box sx={{ width: "20%", position: "fixed", right: "0" }}>
-										<RightContainer />
-									</Box>
-								</Box>
-							</ProtectedRoute>
-						</>
-					}
-				/>
-				<Route
-					path={"/hashtag/:hashtag"}
-					element={
-						<>
-							<ProtectedRoute>
-								<Navigation />
-								<Box sx={{
-									display: "flex", justifyContent: "center", mt: 11,
-									[themeApp.breakpoints.down("lg")]: {
-										mt: 8
-									}
-								}}>
-									<Box sx={{ width: "20%", position: "fixed", left: "0" }}>
-										<LeftSide />
-									</Box>
-
-									<Box sx={{
-										width: "45%",
-										[themeApp.breakpoints.down("lg")]: {
-											width: "100%",
-										}
-									}}>
-										<Hashtag />
-									</Box>
-
-									<Box sx={{ width: "20%", position: "fixed", right: "0" }}>
-										<RightContainer />
-									</Box>
-								</Box>
-							</ProtectedRoute>
-						</>
-					}
-				/>
-				<Route
-					path={"/members"}
-					element={
-						<>
-							<ProtectedRoute>
-								<Navigation />
-								<Box sx={{
-									display: "flex", mt: 11, ml: 5, mr: 5, [themeApp.breakpoints.down("md")]: {
-										justifyContent: "center",
-										mt: 8
-									},
-								}}>
-									<Members />
-								</Box>
-
-							</ProtectedRoute>
-						</>
-					}
-				/>
-				<Route
-					path={"/topics"}
-					element={
-						<>
-							<ProtectedRoute>
-								<Navigation />
-								<Box sx={{
-									display: "flex", justifyContent: "center", mt: 11,
-									[themeApp.breakpoints.down("lg")]: {
-										mt: 8
-									}
-								}}>
-									<Box sx={{ width: "20%", position: "fixed", left: "0" }}>
-										<LeftSide />
-									</Box>
-
-									<Box sx={{
-										width: "55%",
-										[themeApp.breakpoints.down("lg")]: {
-											width: "100%",
-										}
-									}}>
-										<Topics />
-									</Box>
-
-									<Box sx={{ width: "20%", position: "fixed", right: "0" }}>
-										<RightContainer />
-									</Box>
-								</Box>
-							</ProtectedRoute>
-						</>
-					}
-				/>
-				{/* Profile */}
-				<Route
-					path={"/profileBlog/:userId"}
-					element={
-						<>
-							<ProtectedRoute>
-								<Navigation />
-								<Box sx={{
-									display: "flex", mt: 11, [themeApp.breakpoints.down("md")]: {
-										mt: 8
-									},
-								}}>
-									<Box sx={{ width: "20%", position: "fixed", left: "0", ml: 5 }}>
-										<ProLeftside />
-									</Box>
-
-									<Box sx={{
-										width: "80%",
-										ml: "20%",
-										mr: 5,
-										[themeApp.breakpoints.down("lg")]: {
-											width: "100%",
-											ml: "2px",
-											mr: "2px",
-										}
-									}}>
-										<Stack>
-											<Box sx={{ mb: 2 }}>
-												<ProCoverImage />
-											</Box>
-											<Box>
-												<Blog />
-											</Box>
-										</Stack>
-									</Box>
-								</Box>
-							</ProtectedRoute>
-						</>
-					}
-				/>
-				<Route
-					path={"/aboutMe/:userId"}
-					element={
-						<>
-							<ProtectedRoute>
-								<Navigation />
-								<Box sx={{
-									display: "flex", mt: 11, [themeApp.breakpoints.down("lg")]: {
-										mt: 8
-									}
-								}}>
-									<Box sx={{ width: "20%", position: "fixed", left: "0", ml: 5 }}>
-										<ProLeftside />
-									</Box>
-
-									<Box sx={{
-										width: "80%",
-										ml: "20%",
-										mr: 5,
-										[themeApp.breakpoints.down("lg")]: {
-											width: "100%",
-											ml: "2px",
-											mr: "2px",
-										}
-									}}>
-										<Stack>
-											<Box sx={{ mb: 2 }}>
-												<ProCoverImage />
-											</Box>
-											<Box sx={{
-												[themeApp.breakpoints.down("lg")]: {
-													ml: "5px",
-													mr: "5px",
-												}
-											}}>
-												<AboutMe />
-											</Box>
-										</Stack>
-									</Box>
-								</Box>
-							</ProtectedRoute>
-						</>
-					}
-				/>
-				<Route
-					path={"/friends/:userId"}
-					element={
-						<>
-							<ProtectedRoute>
-								<Navigation />
-								<Box sx={{
-									display: "flex", mt: 11, [themeApp.breakpoints.down("lg")]: {
-										mt: 8
-									}
-								}}>
-									<Box sx={{ width: "20%", position: "fixed", left: "0", ml: 5 }}>
-										<ProLeftside />
-									</Box>
-
-									<Box sx={{
-										width: "80%",
-										ml: "20%",
-										mr: 5,
-										[themeApp.breakpoints.down("lg")]: {
-											width: "100%",
-											ml: "2px",
-											mr: "2px",
-										}
-									}}>
-										<Stack>
-											<Box sx={{ mb: 2 }}>
-												<ProCoverImage />
-											</Box>
-											<Box sx={{
-												[themeApp.breakpoints.down("lg")]: {
-													ml: "5px",
-													mr: "5px",
-												}
-											}}>
-												<Friends />
-											</Box>
-										</Stack>
-									</Box>
-								</Box>
-							</ProtectedRoute>
-						</>
-					}
-				/>
-				<Route
-					path={"/collections/:userId"}
-					element={
-						<>
-							<ProtectedRoute>
-								<Navigation />
-								<Box sx={{
-									display: "flex", mt: 11, [themeApp.breakpoints.down("lg")]: {
-										mt: 8
-									}
-								}}>
-									<Box sx={{ width: "20%", position: "fixed", left: "0", ml: 5 }}>
-										<ProLeftside />
-									</Box>
-
-									<Box sx={{
-										width: "80%",
-										ml: "20%",
-										mr: 5,
-										[themeApp.breakpoints.down("lg")]: {
-											width: "100%",
-											ml: "2px",
-											mr: "2px",
-										}
-									}}>
-										<Stack>
-											<Box sx={{ mb: 2 }}>
-												<ProCoverImage />
-											</Box>
-											<Box sx={{
-												[themeApp.breakpoints.down("lg")]: {
-													ml: "5px",
-													mr: "5px",
-												}
-											}}>
-												<Collections />
-											</Box>
-										</Stack>
-									</Box>
-								</Box>
-							</ProtectedRoute>
-						</>
-					}
-				/>
-				{/* Profile */}
-
-				{/* Event */}
-				<Route
-					path={"/events"}
-					element={
-						<>
-							<ProtectedRoute>
-								<Navigation />
-								<Box sx={{
-									display: "flex", mt: 11, ml: 5, mr: 5, [themeApp.breakpoints.down("md")]: {
-										justifyContent: "center",
-										mt: 8
-									},
-								}}>
-									<Events />
-								</Box>
-							</ProtectedRoute>
-						</>
-					}
-				/>
-				<Route
-					path={"/eventsDetail/:eventId"}
-					element={
-						<>
-							<ProtectedRoute>
-								<Navigation />
-								<Box sx={{
-									[themeApp.breakpoints.down("lg")]: {
-										mt: 7
-									}
-								}}>
-									<EventDetail />
-								</Box>
-
-							</ProtectedRoute>
-						</>
-					}
-				/>
-				{/* Event */}
-
-				{/* Groups */}
-				<Route
-					path={"/groups"}
-					element={
-						<>
-							<ProtectedRoute>
-								<Navigation
-								/>
-								<Box sx={{
-									display: "flex", justifyContent: "center", mt: 11,
-									[themeApp.breakpoints.down("lg")]: {
-										mt: 8
-									}
-								}}>
-									<Box sx={{ width: "20%", position: "fixed", left: "0" }}>
-										<LeftSide />
-									</Box>
-
-									<Box sx={{
-										width: "55%",
-										[themeApp.breakpoints.down("lg")]: {
-											width: "100%",
-										}
-									}}>
-										<Groups />
-									</Box>
-
-									<Box sx={{ width: "20%", position: "fixed", right: "0" }}>
-										<RightContainer />
-									</Box>
-								</Box>
-
-							</ProtectedRoute>
-						</>
-					}
-				/>
-				<Route
-					path={"/groupDetail/:groupId"}
-					element={
-						<>
-							<ProtectedRoute>
-								<Navigation />
-								<Box sx={{
-									[themeApp.breakpoints.down("lg")]: {
-										mt: 7
-									}
-								}}>
-									<GroupDetails />
-								</Box>
-							</ProtectedRoute>
-						</>
-					}
-				/>
-				<Route
-					path={"/report"}
-					element={
-						<>
-							<ProtectedRoute>
-								<Navigation
-								/>
-								<Box sx={{
-									display: "flex", justifyContent: "center", [themeApp.breakpoints.down("lg")]: {
-										justifyContent: "center", mt: 8, mr: 1, ml: 1
-									},
-								}}>
-									<ReportContent />
-
-								</Box>
-							</ProtectedRoute>
-						</>
-					}
-				/>
+				{/* Unknown URLs go home instead of rendering a blank page. */}
+				<Route path="*" element={<Navigate to="/" replace />} />
 			</Routes>
 		</>
 	);

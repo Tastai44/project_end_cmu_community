@@ -9,24 +9,11 @@ import {
 	TextField,
 } from "@mui/material";
 import { styleBoxChat } from "../../utils/styleBox";
+import CloseIcon from "@mui/icons-material/Close";
 import CancelIcon from "@mui/icons-material/Cancel";
 import CameraAltOutlinedIcon from "@mui/icons-material/CameraAltOutlined";
 import EmojiEmotionsIcon from "@mui/icons-material/EmojiEmotions";
 import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
-import emojiData from "emoji-datasource-facebook";
-import "firebase/database";
-import { dbFireStore, storage } from "../../config/firebase";
-import {
-	collection,
-	query,
-	getDocs,
-	where,
-	doc,
-	setDoc,
-	onSnapshot,
-	serverTimestamp,
-	updateDoc,
-} from "firebase/firestore";
 import { Conversation, GroupMessage } from "../../interface/Chat";
 import Emoji from "../MContainer/Emoji";
 import Header from "./Header";
@@ -36,13 +23,14 @@ import { useState, useRef, ChangeEvent, useEffect } from "react";
 import { createGroupMessageNoti } from "../MessageNotification";
 import ArrowCircleDownIcon from '@mui/icons-material/ArrowCircleDown';
 import ArrowCircleUpIcon from '@mui/icons-material/ArrowCircleUp';
-import { uploadBytes, StorageReference, listAll, getDownloadURL, ref } from "firebase/storage";
-import heic2any from "heic2any";
+import { heic2any } from "../../helper/heic";
 import { removeSpacesBetweenWords } from "../Profile/ProfileInfo";
 import Loading from "../Loading";
 import { resizeImage } from "../Functions/ResizeImage";
 import { validExtensions } from "../../helper/ImageLastName";
 import PopupAlert from "../PopupAlert";
+import { api } from "../../data";
+import { emojiName } from "../../helper/emoji";
 
 interface IFunction {
 	handleClose: () => void;
@@ -72,18 +60,8 @@ export default function GroupChatBox
 	useEffect(() => {
 		const fetchData = async () => {
 			try {
-				const q = query(
-					collection(dbFireStore, "groups"),
-					where("gId", "==", props.groupId)
-				);
-				const querySnapshot = await getDocs(q);
-				const queriedData = querySnapshot.docs.map(
-					(doc) =>
-					({
-						gId: doc.id,
-						...doc.data(),
-					} as IGroup)
-				);
+				const item = await api.groups.get(props.groupId);
+				const queriedData = item ? [item] : [];
 				setGroupData(queriedData);
 			} catch (error) {
 				console.error("Error fetching data:", error);
@@ -93,16 +71,8 @@ export default function GroupChatBox
 	}, [props.groupId]);
 
 	useEffect(() => {
-		const messagesCollectionRef = query(
-			collection(dbFireStore, "groupMessages"),
-			where("receiverId", "==", props.groupId),
-			where("participants", "array-contains", userInfo.uid)
-		);
-
-		const unsubscribe = onSnapshot(messagesCollectionRef, (querySnapshot) => {
-			const messagesData = querySnapshot.docs.map(
-				(doc) => doc.data() as GroupMessage
-			);
+		const unsubscribe = api.groupMessages.watch({ groupId: props.groupId, participant: userInfo.uid }, (queriedData) => {
+			const messagesData = queriedData;
 			setMessages(messagesData);
 		});
 		return () => unsubscribe();
@@ -111,14 +81,7 @@ export default function GroupChatBox
 	useEffect(() => {
 		const fetchImages = async () => {
 			try {
-				const listRef: StorageReference = ref(storage, '/Images');
-				const res = await listAll(listRef);
-				const urls = await Promise.all(
-					res.items.map(async (itemRef) => {
-						const imageUrl = await getDownloadURL(itemRef);
-						return imageUrl;
-					})
-				);
+				const urls = await api.files.listUrls();
 				setImageUrls(urls);
 			} catch (error) {
 				console.error('Error fetching images:', error);
@@ -153,10 +116,7 @@ export default function GroupChatBox
 		setEmoji(e);
 	};
 
-	const convertEmojiCodeToName = (emojiCode: string): string | undefined => {
-		const emoji = emojiData.find((data) => data.unified === emojiCode);
-		return emoji ? emoji.name : undefined;
-	};
+	const convertEmojiCodeToName = emojiName;
 
 	const handleUploadClick = () => {
 		if (fileInputRef.current) {
@@ -168,8 +128,7 @@ export default function GroupChatBox
 		if (file == null) return;
 		const resizedImage = await resizeImage(file, 800, 600);
 		const fileName = removeSpacesBetweenWords(file.name);
-		const imageRef = ref(storage, `Images/groupChat_${userInfo.uid}${fileName}`);
-		uploadBytes(imageRef, resizedImage).then(() => {
+		api.files.upload(`groupChat_${userInfo.uid}${fileName}`, resizedImage).then(() => {
 			setImagePath((pre) => [...pre, `groupChat_${userInfo.uid}${fileName}`]);
 		});
 	};
@@ -198,6 +157,7 @@ export default function GroupChatBox
 				reader.readAsDataURL(convertedFile);
 			} catch (error) {
 				console.error(error);
+				PopupAlert("Couldn't read that photo. Try a JPG or PNG.", "error");
 			}
 		} else if (isExtensionValid) {
 			reader.onloadend = () => {
@@ -238,64 +198,28 @@ export default function GroupChatBox
 	};
 
 	const handleSendMessage = async () => {
-		const messagesCollection = collection(dbFireStore, "groupMessages");
-
-		const querySnapshot = await getDocs(messagesCollection);
-		let conversationId = "";
-		let newContentMessage: Conversation[] = [];
-
-		querySnapshot.forEach((doc) => {
-			const data = doc.data();
-			if (data.content && Array.isArray(data.content)) {
-				const content: Conversation[] = data.content;
-				const hasPropsUserAsReceiver = content.some((con) => con.receiverId === props.groupId);
-
-				if (hasPropsUserAsReceiver) {
-					conversationId = data.conversationId;
-					newContentMessage = data.content;
-				}
-			}
-		});
-
-		const newMessage = {
+		// Text for the message notification; emoji/photo messages have no text of their own.
+		const messagePreview = message || (emoji ? String.fromCodePoint(parseInt(emoji, 16)) : imagePath.length !== 0 ? "📷 Photo" : "");
+		const content: Conversation = {
+			message: message,
+			photoMessage: imagePath,
+			emoji: emoji,
+			senderId: userInfo.uid,
 			receiverId: props.groupId,
-			content: [{
-				message: message,
-				photoMessage: imagePath,
-				emoji: emoji,
-				senderId: userInfo.uid,
-				receiverId: props.groupId,
-			}],
-			participants: groupData.flatMap(member => member.members),
-			createAt: serverTimestamp(),
-			timestamp: new Date().toLocaleString(),
 		};
-		newContentMessage.push(newMessage.content[0]);
+		const members = groupData.flatMap(member => member.members);
 
 		try {
-			if (conversationId) {
-				const conversationDocRef = doc(messagesCollection, conversationId);
-				await updateDoc(conversationDocRef, {
-					content: newContentMessage,
-				});
-				createGroupMessageNoti(conversationId, userInfo.uid, props.groupId, groupData.flatMap(member => member.members), message);
-				clearState();
-			} else {
-				const docRef = doc(messagesCollection);
-				conversationId = docRef.id;
-				const updatedMessage = {
-					...newMessage,
-					conversationId: conversationId,
-				};
-				await setDoc(docRef, updatedMessage);
-				createGroupMessageNoti(conversationId, userInfo.uid, props.groupId, groupData.flatMap(member => member.members), message);
-				clearState();
-			}
+			const conversationId = await api.groupMessages.send(props.groupId, members, content);
+			createGroupMessageNoti(conversationId, userInfo.uid, props.groupId, members, messagePreview);
+			clearState();
 			setReFreshImage(pre => pre + 1);
 		} catch (error) {
 			console.error("Error sending message:", error);
+			PopupAlert("Couldn't send your message. Please try again.", "error");
 		}
 	};
+
 
 	return (
 		<div>
@@ -321,36 +245,40 @@ export default function GroupChatBox
 						display: "flex",
 						flexDirection: "column",
 						height: "100%",
-						justifyContent: "space-between",
-						color: "white",
+						color: "text.primary",
 					}}
 				>
 					<Box
 						sx={{
-							backgroundColor: "primary.main",
-							height: "15%",
+							flexShrink: 0,
 							display: "flex",
+							alignItems: "center",
 							justifyContent: "space-between",
 							pl: 0.5,
+							pr: 0.5,
+							boxShadow: "var(--app-shadow)",
+							borderBottom: "1px solid var(--app-divider)",
 						}}
 					>
 						<Header
 							groupData={groupData}
 							imageUrls={imageUrls}
 						/>
-						<Box sx={{ p: 0.2, display: "flex", flexDirection: "column" }}>
-							<IconButton size="small" onClick={props.handleClose} sx={{ p: 1 }}>
-								<CancelIcon sx={{ color: "white", fontSize: "20px" }} />
-							</IconButton>
-							<IconButton size="small" onClick={isDown ? scrollUp : scrollDown} sx={{ color: "white" }}>
+						<Box sx={{ display: "flex", alignItems: "center" }}>
+							<IconButton size="small" onClick={isDown ? scrollUp : scrollDown} sx={{ color: "primary.main" }} aria-label={isDown ? "Scroll to top" : "Scroll to latest"}>
 								{isDown ? <ArrowCircleUpIcon /> : <ArrowCircleDownIcon />}
+							</IconButton>
+							<IconButton size="small" onClick={props.handleClose} aria-label="Close chat">
+								<CloseIcon sx={{ color: "primary.main", fontSize: "22px" }} />
 							</IconButton>
 						</Box>
 					</Box>
 					<Box
 						sx={{
-							backgroundColor: "white",
-							height: "70%",
+							backgroundColor: "var(--app-paper)",
+							flex: 1,
+							minHeight: 0,
+							py: 1,
 							display: "flex",
 							flexDirection: "column",
 							overflowY: "auto",
@@ -367,7 +295,9 @@ export default function GroupChatBox
 					<Divider />
 					<Box
 						sx={{
-							height: "10%",
+							flexShrink: 0,
+							px: 0.5,
+							py: 0.75,
 							display: "flex",
 							justifyContent: "space-between",
 							alignItems: "center",
@@ -375,7 +305,7 @@ export default function GroupChatBox
 						}}
 					>
 						<Box sx={{ width: "auto", display: "flex" }}>
-							<IconButton size="large" onClick={handleUploadClick} disabled={emoji !== '' || message !== ''}>
+							<IconButton aria-label="Add photo" size="large" onClick={handleUploadClick} disabled={emoji !== '' || message !== ''}>
 								<input
 									type="file"
 									ref={fileInputRef}
@@ -388,7 +318,7 @@ export default function GroupChatBox
 									sx={{ color: "primary.main", fontSize: "20px" }}
 								/>
 							</IconButton>
-							<IconButton size="large" onClick={handletOpenEmoji} sx={{ mr: 1 }} disabled={message !== '' || previewImages.length !== 0}>
+							<IconButton aria-label="Add feeling" size="large" onClick={handletOpenEmoji} sx={{ mr: 1 }} disabled={message !== '' || previewImages.length !== 0}>
 								<EmojiEmotionsIcon
 									sx={{ color: "primary.main", fontSize: "20px" }}
 								/>
@@ -401,10 +331,10 @@ export default function GroupChatBox
 							multiline
 							maxRows={1}
 							sx={{
-								borderRadius: "10px",
-								height: "40px",
-								backgroundColor: "primary.contrastText",
-								overflow: "auto",
+								borderRadius: "18px",
+								height: "36px",
+								backgroundColor: "var(--app-surface)",
+								overflow: "hidden",
 								width: "100%",
 								"& .MuiOutlinedInput-root": {
 									"& fieldset": {
@@ -422,7 +352,7 @@ export default function GroupChatBox
 							value={message}
 							onChange={handleMessage}
 						/>
-						<IconButton
+						<IconButton aria-label="Send message"
 							onClick={handleSendMessage}
 							type="submit"
 						>
@@ -432,7 +362,7 @@ export default function GroupChatBox
 						</IconButton>
 					</Box>
 					{emoji !== "" && (
-						<Box sx={{ backgroundColor: "gray", pl: 1 }}>
+						<Box sx={{ backgroundColor: "var(--app-surface-strong)", pl: 1 }}>
 							Emoji: {String.fromCodePoint(parseInt(emoji, 16))}{" "}
 							{convertEmojiCodeToName(emoji)}
 						</Box>
@@ -440,7 +370,7 @@ export default function GroupChatBox
 					{previewImages.length !== 0 && (
 						<Box>
 							<Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-								<IconButton onClick={handleClearImage}>
+								<IconButton aria-label="Remove photo" onClick={handleClearImage}>
 									<CancelIcon />
 								</IconButton>
 							</Box>
@@ -455,7 +385,7 @@ export default function GroupChatBox
 							>
 								{previewImages.map((image, index) => (
 									<ImageListItem key={index}>
-										<img src={image} alt={`Preview ${index}`} loading="lazy" />
+										<img src={image} alt={`Selected photo ${index + 1}`} loading="lazy" />
 									</ImageListItem>
 								))}
 							</ImageList>

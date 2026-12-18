@@ -6,7 +6,7 @@ interface IData {
 }
 export default function EachGroup({ title }: IData) {
 	return (
-		<List sx={{ color: "black" }}>
+		<List sx={{ color: "var(--app-text)" }}>
 			<ListItem disablePadding>
 				<ListItemButton>
 					<ListItemIcon>

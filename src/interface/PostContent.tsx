@@ -5,6 +5,7 @@ export interface Comment {
 	text: string;
 	createdAt: string;
 	author: string;
+	updateAt?: string;
 }
 export interface Address {
 	latitude: number;
@@ -64,4 +65,7 @@ export interface Post {
 	groupId?: string;
 	shareUsers: ShareUser[];
 	reportPost: PostReport[];
+	/** ISO-8601 timestamp, used for feed ordering */
+	dateCreated?: string;
+	participants?: string[];
 }

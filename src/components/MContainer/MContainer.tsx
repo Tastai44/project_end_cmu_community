@@ -1,80 +1,71 @@
 import { useState, useEffect, MouseEvent } from "react";
-import {
-    Avatar,
-    Button,
-    CardActions,
-    CardContent,
-    Divider,
-    ImageList,
-    ImageListItem,
-    ListItem,
-    ListItemAvatar,
-    ListItemText,
-    Menu,
-    Typography,
-    MenuItem,
-    IconButton,
-    Modal,
-    Box,
-    Paper,
-    Stack,
-    styled,
-} from "@mui/material";
+import { Button, Divider, Menu, Typography, MenuItem, IconButton, Modal, Box, Paper, Tooltip, ListItemIcon, ListItemText } from "@mui/material";
 
-import ScreenShareIcon from "@mui/icons-material/ScreenShare";
-import CommentIcon from "@mui/icons-material/Comment";
+import ShareOutlinedIcon from "@mui/icons-material/ShareOutlined";
+import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutline";
+import ThumbUpOutlinedIcon from "@mui/icons-material/ThumbUpOutlined";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import BorderColorOutlinedIcon from "@mui/icons-material/BorderColorOutlined";
 import ThumbUpIcon from "@mui/icons-material/ThumbUp";
+import BookmarkBorderIcon from "@mui/icons-material/BookmarkBorder";
+import BookmarkIcon from "@mui/icons-material/Bookmark";
 
 import LockIcon from "@mui/icons-material/Lock";
 import GroupIcon from "@mui/icons-material/Group";
 import PublicIcon from "@mui/icons-material/Public";
-import emojiData from "emoji-datasource-facebook";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
 import Content from "./Content";
 import EditPost from "./EditPost";
+import PhotoGrid from "./PhotoGrid";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
 
-import "firebase/database";
-import { dbFireStore, storage } from "../../config/firebase";
-import {
-    collection,
-    query,
-    getDocs,
-    updateDoc,
-    doc,
-    where,
-    arrayUnion,
-    deleteDoc,
-    getDoc,
-    onSnapshot,
-} from "firebase/firestore";
-import { Like, Post, ShareUser } from "../../interface/PostContent";
+import { Like, ShareUser } from "../../interface/PostContent";
 import { styleBoxPop } from "../../utils/styleBox";
 import { User } from "../../interface/User";
 import { NavLink } from "react-router-dom";
-import { themeApp } from "../../utils/Theme";
 import PopupAlert from "../PopupAlert";
 import ReportCard from "../Report/ReportCard";
-import ShareCard from "./ShareCard";
-import { StorageReference, listAll, getDownloadURL, ref } from "firebase/storage";
+import ShareCard from "./LazyShareCard";
 import { createNoti } from "../Functions/NotificationFunction";
+import { api } from "../../data";
+import AskPopup from "../AskPopup";
+import { hashtagPath } from "../../helper/textMatch";
+import { timeLabel } from "../../helper/time";
+import { useImageUrls } from "../../hooks/useImageUrls";
+import { UserAvatar } from "../ui";
+import { emojiName } from "../../helper/emoji";
 
-export const Item = styled(Paper)(({ theme }) => ({
-    backgroundColor: theme.palette.mode === "dark" ? "#1A2027" : "#fff",
-    ...theme.typography.body2,
-    padding: theme.spacing(1),
-    textAlign: "center",
-    color: theme.palette.text.secondary,
-}));
+const actionSx = {
+    flex: 1,
+    color: "text.secondary",
+    fontSize: 15,
+    py: 0.75,
+    "&:hover": { bgcolor: "var(--app-surface-hover)" },
+};
+
+const countLinkSx = {
+    border: 0,
+    p: 0,
+    minHeight: 24,
+    bgcolor: "transparent",
+    color: "inherit",
+    font: "inherit",
+    cursor: "pointer",
+    "&:hover": { textDecoration: "underline" },
+};
+
+/** Captions longer than this (or with more lines) are collapsed behind "See more". */
+const CAPTION_CHARS = 300;
+const CAPTION_LINES = 5;
 
 interface Idata {
     caption: string;
     hashTagTopic: string;
     status: string;
     createAt?: string;
+    /** ISO creation time; preferred over `createAt` for the time label. */
+    dateCreated?: string;
     photoPost: string[];
     emoji?: string;
     likeNumber: number;
@@ -86,64 +77,36 @@ interface Idata {
     groupName?: string;
     groupId?: string;
     location?: string;
+    /** The signed-in user (as a one-item array). */
     userInfo: User[];
 }
 
 export default function MContainer(props: Idata) {
+    const [openAskDelete, setOpenAskDelete] = useState(false);
     const [anchorElUser, setAnchorElUser] = useState<null | HTMLElement>(null);
     const [openPost, setOpenPost] = useState(false);
     const [openEditPost, setOpenEditPost] = useState(false);
     const [openReportPost, setOpenReportPost] = useState(false);
+    const [captionExpanded, setCaptionExpanded] = useState(false);
     const userInfo = JSON.parse(localStorage.getItem("user") || "null");
     const isLike = props.likes.some((f) => f.likeBy === userInfo.uid);
+    const isOwner = props.owner === userInfo.uid;
+    const me = props.userInfo[0];
+    const isSaved = me?.savedPosts?.some((saved) => saved.postId === props.postId) ?? false;
     const [inFoUser, setInFoUser] = useState<User[]>([]);
     const [openShare, setOpenShare] = useState(false);
-    const [imageUrls, setImageUrls] = useState<string[]>([]);
-    const [refreshImage, setRefreshImage] = useState(0);
+    // Image URLs stay current on their own (api.files.watchUrls), so child "refresh" callbacks are no-ops.
+    const { urls: imageUrls } = useImageUrls();
+    const refreshImages = () => undefined;
 
     useEffect(() => {
-        const queryData = query(
-            collection(dbFireStore, "users"),
-            where("uid", "==", props.owner)
-        );
-        const unsubscribe = onSnapshot(
-            queryData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-                setInFoUser(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data: ", error);
-            }
-        );
-        return () => {
-            unsubscribe();
-        };
+        const unsubscribe = api.users.watchOne(props.owner, (user) => setInFoUser(user ? [user] : []));
+		return () => {
+			unsubscribe();
+		};
     }, [props.owner]);
 
-    useEffect(() => {
-        const fetchImages = async () => {
-            try {
-                const listRef: StorageReference = ref(storage, '/Images');
-                const res = await listAll(listRef);
-                const urls = await Promise.all(
-                    res.items.map(async (itemRef) => {
-                        const imageUrl = await getDownloadURL(itemRef);
-                        return imageUrl;
-                    })
-                );
-                setImageUrls(urls);
-            } catch (error) {
-                console.error('Error fetching images:', error);
-            }
-        };
-        fetchImages();
-    }, [refreshImage]);
-
-    const convertEmojiCodeToName = (emojiCode: string): string | undefined => {
-        const emoji = emojiData.find((data) => data.unified === emojiCode);
-        return emoji ? emoji.name : undefined;
-    };
+    const convertEmojiCodeToName = emojiName;
 
     const handleOpenUserMenu = (event: MouseEvent<HTMLElement>) => {
         setAnchorElUser(event.currentTarget);
@@ -169,36 +132,43 @@ export default function MContainer(props: Idata) {
     };
     const handleCloseReport = () => setOpenReportPost(false);
 
+    const handleToggleSave = async () => {
+        handleCloseUserMenu();
+        try {
+            if (isSaved) {
+                await api.users.unsavePost(userInfo.uid, props.postId);
+                PopupAlert("Removed from your saved posts", "info");
+            } else {
+                await api.users.savePost(userInfo.uid, props.postId);
+                PopupAlert("Saved. Find it under Saved in the menu.", "success");
+            }
+        } catch (error) {
+            console.error("Error saving post: ", error);
+            PopupAlert("Couldn't update your saved posts. Please try again.", "error");
+        }
+    };
+
     const handleDeleteNoti = async (pId: string) => {
         try {
-            const notiData = await getDocs(
-                query(collection(dbFireStore, "notifications"), where("contentId", "==", pId))
-            );
-
-            if (!notiData.empty) {
-                const docSnap = notiData.docs[0];
-                await deleteDoc(docSnap.ref);
-                console.log("Delete noti successfully");
-            } else {
-                console.log("Notification not found for the given contentId");
-            }
+            await api.notifications.removeByContent(pId);
+			console.log("Delete noti successfully");
         } catch (error) {
             console.error("Error handling delete notification: ", error);
         }
     };
 
     const handleDelete = (pId: string) => {
-        const postRef = doc(dbFireStore, "posts", pId);
-        getDoc(postRef)
+        api.posts.get(pId)
             .then((docSnap) => {
-                if (docSnap.exists() && docSnap.data().owner === userInfo.uid) {
-                    deleteDoc(postRef)
+                if (docSnap && docSnap.owner === userInfo.uid) {
+                    api.posts.remove(pId)
                         .then(() => {
                             PopupAlert("Post deleted successfully", "success");
                             handleDeleteNoti(pId);
                         })
                         .catch((error) => {
                             console.error("Error deleting post: ", error);
+                            PopupAlert("Couldn't delete the post. Please try again.", "error");
                         });
                 } else {
                     PopupAlert(
@@ -210,20 +180,17 @@ export default function MContainer(props: Idata) {
             })
             .catch((error) => {
                 console.error("Error fetching post: ", error);
+                PopupAlert("Couldn't delete the post. Please try again.", "error");
             });
     };
 
     const increaseLike = async () => {
-        const postsCollection = collection(dbFireStore, "posts");
         const updateLike = {
             likeBy: userInfo.uid,
             createdAt: new Date().toLocaleString(),
         };
         try {
-            const postRef = doc(postsCollection, props.postId);
-            await updateDoc(postRef, {
-                likes: arrayUnion(updateLike),
-            });
+            await api.posts.addLike(props.postId, updateLike);
             createNoti(
                 props.postId, `liked ${props.caption}`, userInfo.uid, props.status,
                 [
@@ -232,43 +199,50 @@ export default function MContainer(props: Idata) {
             );
         } catch (err) {
             console.error("Like error: ", err);
+            PopupAlert("Couldn't update your like. Please try again.", "error");
         }
     };
 
     const decreaseLike = async (id: string) => {
-        const IndexLike = props.likes.findIndex((f) => f.likeBy === userInfo.uid);
         try {
-            const q = query(collection(dbFireStore, "posts"), where("id", "==", id));
-            const querySnapshot = await getDocs(q);
-
-            const doc = querySnapshot.docs[0];
-            if (doc.exists()) {
-                const postData = { id: doc.id, ...doc.data() } as Post;
-                const updatedLike = [...postData.likes];
-                updatedLike.splice(IndexLike, 1);
-                const updatedData = { ...postData, likes: updatedLike };
-                await updateDoc(doc.ref, updatedData);
-            } else {
-                console.log("No post found with the specified ID");
-            }
+            await api.posts.removeLike(id, userInfo.uid);
         } catch (error) {
             console.error("Error dislike:", error);
+            PopupAlert("Couldn't update your like. Please try again.", "error");
         }
     };
 
     const handleOpenShare = () => setOpenShare(true);
     const handleCloseShare = () => setOpenShare(false);
 
+    const time = timeLabel(props.dateCreated, props.createAt);
+    const caption = props.caption ?? "";
+    const captionIsLong = caption.length > CAPTION_CHARS || caption.split("\n").length > CAPTION_LINES;
+    const tag = props.hashTagTopic ? (props.hashTagTopic.startsWith("#") ? props.hashTagTopic : `#${props.hashTagTopic}`) : "";
+    const likeSummary = isLike
+        ? props.likeNumber > 1
+            ? `You and ${props.likeNumber - 1} other${props.likeNumber - 1 > 1 ? "s" : ""}`
+            : "You"
+        : String(props.likeNumber);
+
     return (
         <Box>
-            {inFoUser.map((u) => (
+            <Modal open={openAskDelete} onClose={() => setOpenAskDelete(false)}>
+                <Box>
+                    <AskPopup
+                        handleCloseAsk={() => setOpenAskDelete(false)}
+                        handleDelete={() => {
+                            setOpenAskDelete(false);
+                            handleDelete(props.postId);
+                        }}
+                    />
+                </Box>
+            </Modal>
+            {inFoUser.map((u) => {
+                const authorName = `${u.firstName} ${u.lastName}`;
+                return (
                 <Box key={u.uid}>
-                    <Modal
-                        open={openPost}
-                        onClose={handleClosePost}
-                        aria-labelledby="modal-modal-title"
-                        aria-describedby="modal-modal-description"
-                    >
+                    <Modal open={openPost} onClose={handleClosePost} aria-label={`Post by ${authorName}`}>
                         <Box>
                             <Paper sx={styleBoxPop}>
                                 <Content
@@ -281,18 +255,13 @@ export default function MContainer(props: Idata) {
                                     friendList={u.friendList}
                                     caption={props.caption}
                                     imageUrls={imageUrls}
-                                    handleRefreshImage={() => setRefreshImage(pre => pre + 1)}
+                                    handleRefreshImage={refreshImages}
                                 />
                             </Paper>
                         </Box>
                     </Modal>
 
-                    <Modal
-                        open={openEditPost}
-                        onClose={handleCloseEditPost}
-                        aria-labelledby="modal-modal-title"
-                        aria-describedby="modal-modal-description"
-                    >
+                    <Modal open={openEditPost} onClose={handleCloseEditPost} aria-label="Edit post">
                         <Box>
                             <EditPost
                                 handleCloseEditPost={handleCloseEditPost}
@@ -304,17 +273,12 @@ export default function MContainer(props: Idata) {
                                 postId={props.postId}
                                 location={props.location}
                                 imageUrls={imageUrls}
-                                handleRefreshImage={() => setRefreshImage(pre => pre + 1)}
+                                handleRefreshImage={refreshImages}
                             />
                         </Box>
                     </Modal>
 
-                    <Modal
-                        open={openReportPost}
-                        onClose={handleCloseReport}
-                        aria-labelledby="modal-modal-title"
-                        aria-describedby="modal-modal-description"
-                    >
+                    <Modal open={openReportPost} onClose={handleCloseReport} aria-label="Report post">
                         <Box>
                             <ReportCard
                                 handleCloseReport={handleCloseReport}
@@ -323,336 +287,259 @@ export default function MContainer(props: Idata) {
                         </Box>
                     </Modal>
 
-                    <Box sx={{ width: "100%" }}>
-                        <Stack spacing={2}>
-                            <Item sx={{ display: "flex", flexDirection: "column", borderRadius: "10px" }}>
-                                <ListItem>
-                                    <ListItemAvatar>
-                                        <Avatar
-                                            src={imageUrls.find(item => item.includes(u.profilePhoto ?? ""))}
-                                            sx={{
-                                                width: "60px",
-                                                height: "60px",
-                                                marginRight: "10px",
-                                            }}
-                                        />
-                                    </ListItemAvatar>
-                                    <ListItemText
-                                        primary={
-                                            <Box sx={{ fontSize: "16px" }}>
-                                                <b>
-                                                    <NavLink
-                                                        to={`/profileBlog/${u.uid}`}
-                                                        style={{ color: "black", fontWeight: "bold" }}
-                                                    >
-                                                        {`${u.firstName} ${u.lastName}`}
-                                                    </NavLink>
-                                                    <NavLink
-                                                        to={`/groupDetail/${props.groupId}`}
-                                                        style={{ color: themeApp.palette.primary.main }}
-                                                    >
-                                                        {props.groupName ? ` (${props.groupName}) ` : ""}
-                                                    </NavLink>
-                                                </b>
-                                                {props.emoji && (
-                                                    <>
-                                                        {" "}
-                                                        is feeling{" "}
-                                                        {String.fromCodePoint(
-                                                            parseInt(props.emoji, 16)
-                                                        )}{" "}
-                                                        {convertEmojiCodeToName(
-                                                            props.emoji
-                                                        )?.toLocaleLowerCase()}
-                                                    </>
-                                                )}
+                    <Paper component="article" aria-label={`Post by ${authorName}`} sx={{ width: "100%", pt: 1.5, overflow: "hidden" }}>
+                        {/* Header */}
+                        <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1, px: 2 }}>
+                            <NavLink to={`/profileBlog/${u.uid}`} aria-label={authorName} style={{ borderRadius: "50%" }}>
+                                <UserAvatar name={authorName} photo={u.profilePhoto} size={40} />
+                            </NavLink>
+                            <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                                <Box sx={{ fontSize: 15, color: "text.primary", lineHeight: 1.33 }}>
+                                    <Box component={NavLink} to={`/profileBlog/${u.uid}`} sx={{ fontWeight: 600, "&:hover": { textDecoration: "underline" } }}>
+                                        {authorName}
+                                    </Box>
+                                    {props.groupName && (
+                                        <>
+                                            {" "}
+                                            <Box component="span" aria-label="in" sx={{ color: "text.secondary" }}>▸</Box>{" "}
+                                            <Box component={NavLink} to={`/groupDetail/${props.groupId}`} sx={{ fontWeight: 600, "&:hover": { textDecoration: "underline" } }}>
+                                                {props.groupName}
                                             </Box>
-                                        }
-                                        secondary={
-                                            <Typography
-                                                sx={{
-                                                    display: "flex",
-                                                    alignItems: "center",
-                                                    gap: 0.5,
-                                                    fontSize: "14px",
-                                                    [themeApp.breakpoints.down("md")]: {
-                                                        flexWrap: "wrap",
-                                                    },
-                                                }}
+                                        </>
+                                    )}
+                                    {props.emoji && (
+                                        <Box component="span" sx={{ color: "text.secondary" }}>
+                                            {" "}
+                                            is feeling{" "}
+                                            {String.fromCodePoint(
+                                                parseInt(props.emoji, 16)
+                                            )}{" "}
+                                            {convertEmojiCodeToName(
+                                                props.emoji
+                                            )?.toLocaleLowerCase()}
+                                        </Box>
+                                    )}
+                                </Box>
+                                <Typography
+                                    component="div"
+                                    variant="body2"
+                                    color="text.secondary"
+                                    sx={{
+                                        display: "flex",
+                                        alignItems: "center",
+                                        flexWrap: "wrap",
+                                        gap: 0.5,
+                                        "& svg": { fontSize: 14 },
+                                    }}
+                                >
+                                    <Tooltip title={time.full}>
+                                        <Box component="time" dateTime={props.dateCreated} sx={{ cursor: "default" }}>
+                                            {time.short}
+                                        </Box>
+                                    </Tooltip>
+                                    <span aria-hidden>·</span>
+                                    {props.status === "Private" && <LockIcon titleAccess="Only me" />}
+                                    {props.status === "Friend" && <GroupIcon titleAccess="Friends" />}
+                                    {props.status === "Public" && <PublicIcon titleAccess="Public" />}
+                                    {props.location && (
+                                        <>
+                                            <span aria-hidden>·</span>
+                                            <LocationOnIcon sx={{ color: "error.main" }} />
+                                            <Box
+                                                component="a"
+                                                href={`https://www.google.com/search?q=${encodeURIComponent(`${props.location} Chiang Mai University`)}`}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                sx={{ color: "inherit", display: "inline-flex", alignItems: "center", minHeight: 24, "&:hover": { textDecoration: "underline" } }}
                                             >
-                                                {props.createAt}
-                                                {props.status === "Private" && <LockIcon />}
-                                                {props.status === "Friend" && <GroupIcon />}
-                                                {props.status === "Public" && <PublicIcon />}
-                                                {props.status}
-                                                {props.location && (
-                                                    <>
-                                                        <LocationOnIcon color="error" />
-                                                        <NavLink
-                                                            to={`https://www.google.com/search?q=${props.location} Chiang Mai University`}
-                                                            target="_blank"
-                                                        >
-                                                            {props.location}
-                                                        </NavLink>
-                                                    </>
-                                                )}
-                                            </Typography>
-                                        }
-                                    />
-                                    <ListItemAvatar>
-                                        <IconButton onClick={handleOpenUserMenu}>
-                                            <MoreHorizIcon />
-                                        </IconButton>
-                                        <Menu
-                                            sx={{ mt: "30px" }}
-                                            id="menu-appbar"
-                                            anchorEl={anchorElUser}
-                                            anchorOrigin={{
-                                                vertical: "top",
-                                                horizontal: "right",
-                                            }}
-                                            keepMounted
-                                            transformOrigin={{
-                                                vertical: "top",
-                                                horizontal: "right",
-                                            }}
-                                            open={Boolean(anchorElUser)}
-                                            onClose={handleCloseUserMenu}
-                                        >
-                                            <MenuItem
-                                                disabled={props.owner !== userInfo.uid}
-                                                onClick={handletOpenEditPost}
-                                            >
-                                                <Typography
-                                                    textAlign="center"
-                                                    sx={{
-                                                        display: "flex",
-                                                        gap: 1,
-                                                        alignItems: "start",
-                                                        fontSize: "18px",
-                                                    }}
-                                                >
-                                                    <BorderColorOutlinedIcon /> Edit
-                                                </Typography>
-                                            </MenuItem>
-                                            <MenuItem
-                                                disabled={props.owner !== userInfo.uid}
-                                                onClick={() => handleDelete(props.postId)}
-                                            >
-                                                <Typography
-                                                    textAlign="center"
-                                                    sx={{
-                                                        display: "flex",
-                                                        gap: 1,
-                                                        alignItems: "start",
-                                                        fontSize: "18px",
-                                                    }}
-                                                >
-                                                    <DeleteOutlineOutlinedIcon /> Delete
-                                                </Typography>
-                                            </MenuItem>
+                                                {props.location}
+                                            </Box>
+                                        </>
+                                    )}
+                                </Typography>
+                            </Box>
+                            <Box>
+                                <IconButton
+                                    onClick={handleOpenUserMenu}
+                                    aria-label="Post options"
+                                    aria-haspopup="menu"
+                                    aria-expanded={Boolean(anchorElUser)}
+                                    sx={{ color: "text.secondary" }}
+                                >
+                                    <MoreHorizIcon />
+                                </IconButton>
+                                <Menu
+                                    anchorEl={anchorElUser}
+                                    anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+                                    transformOrigin={{ vertical: "top", horizontal: "right" }}
+                                    open={Boolean(anchorElUser)}
+                                    onClose={handleCloseUserMenu}
+                                    PaperProps={{ sx: { minWidth: 220 } }}
+                                >
+                                    <MenuItem onClick={handleToggleSave}>
+                                        <ListItemIcon>{isSaved ? <BookmarkIcon /> : <BookmarkBorderIcon />}</ListItemIcon>
+                                        <ListItemText primary={isSaved ? "Unsave post" : "Save post"} secondary={isSaved ? undefined : "Add this to your saved posts"} />
+                                    </MenuItem>
+                                    {isOwner && <Divider />}
+                                    {isOwner && (
+                                        <MenuItem onClick={handletOpenEditPost}>
+                                            <ListItemIcon><BorderColorOutlinedIcon /></ListItemIcon>
+                                            <ListItemText primary="Edit post" />
+                                        </MenuItem>
+                                    )}
+                                    {isOwner && (
+                                        <MenuItem onClick={() => { handleCloseUserMenu(); setOpenAskDelete(true); }}>
+                                            <ListItemIcon><DeleteOutlineOutlinedIcon /></ListItemIcon>
+                                            <ListItemText primary="Delete post" />
+                                        </MenuItem>
+                                    )}
+                                    {!isOwner && <Divider />}
+                                    {!isOwner && (
+                                        <MenuItem onClick={handletOpenReport}>
+                                            <ListItemIcon><FlagOutlinedIcon /></ListItemIcon>
+                                            <ListItemText primary="Report post" />
+                                        </MenuItem>
+                                    )}
+                                </Menu>
+                            </Box>
+                        </Box>
 
-                                            <MenuItem onClick={handletOpenReport}>
-                                                <Typography
-                                                    textAlign="center"
-                                                    sx={{
-                                                        display: "flex",
-                                                        gap: 1,
-                                                        alignItems: "start",
-                                                        fontSize: "18px",
-                                                    }}
-                                                >
-                                                    <FlagOutlinedIcon /> Report
-                                                </Typography>
-                                            </MenuItem>
-                                        </Menu>
-                                    </ListItemAvatar>
-                                </ListItem>
-
-                                <CardContent>
+                        {/* Caption */}
+                        {(caption || tag) && (
+                            <Box sx={{ px: 2, pt: 1, pb: 1.5 }}>
+                                {caption && (
                                     <Typography
-                                        variant="body1"
-                                        color="text.secondary"
                                         sx={{
-                                            textAlign: "justify",
-                                            overflow: "hidden",
-                                            textOverflow: "ellipsis",
+                                            fontSize: 15,
+                                            color: "text.primary",
                                             whiteSpace: "pre-wrap",
                                             wordWrap: "break-word",
+                                            ...(captionIsLong && !captionExpanded
+                                                ? { display: "-webkit-box", WebkitLineClamp: CAPTION_LINES, WebkitBoxOrient: "vertical", overflow: "hidden" }
+                                                : {}),
                                         }}
                                     >
-                                        {props.caption}
+                                        {caption}
                                     </Typography>
-                                    <NavLink to={`/hashtag/${props.hashTagTopic}`}>
-                                        <Typography
-                                            sx={{
-                                                textAlign: "justify",
-                                                overflow: "hidden",
-                                                textOverflow: "ellipsis",
-                                                whiteSpace: "pre-wrap",
-                                                wordWrap: "break-word",
-                                            }}
-                                        >
-                                            {props.hashTagTopic.startsWith("#")
-                                                ? props.hashTagTopic
-                                                : `#${props.hashTagTopic}`}
-                                        </Typography>
-                                    </NavLink>
-                                </CardContent>
-
-                                {props.photoPost.length == 1 ? (
-                                    <ImageList
-                                        cols={1}
-                                        onClick={handletOpenPost}
-                                    >
-                                        {props.photoPost.map((image, index) => (
-                                            <ImageListItem key={index} sx={{ cursor: "pointer" }}>
-                                                <img
-                                                    src={imageUrls.find((item) => item.includes(image))}
-                                                    alt={`Preview ${index}`}
-                                                    loading="lazy"
-                                                    style={{
-                                                        display: "flex",
-                                                        flexDirection: "column",
-                                                        alignItems: "center",
-                                                        width: "100%",
-                                                        minHeight: "300px",
-                                                        maxHeight: "300px",
-                                                        justifyContent: "center",
-                                                        cursor: "pointer",
-                                                        borderRadius: "20px",
-                                                        overflow: "hidden",
-                                                    }}
-                                                />
-                                            </ImageListItem>
-                                        ))}
-                                    </ImageList>
-                                ) : (
-                                    <ImageList
-                                        variant="masonry"
-                                        cols={2}
-                                        gap={2}
-                                        onClick={handletOpenPost}
-                                        sx={{ borderRadius: "20px" }}
-                                    >
-                                        {props.photoPost.map((image, index) => (
-                                            <ImageListItem key={index} sx={{ cursor: "pointer" }}>
-                                                <img
-                                                    src={imageUrls.find((item) => item.includes(image))}
-                                                    alt={`Preview ${index}`}
-                                                    loading="lazy"
-                                                />
-                                            </ImageListItem>
-                                        ))}
-                                    </ImageList>
                                 )}
-                                <Divider style={{ background: "#EAEAEA" }} />
-                                <CardActions
-                                    disableSpacing
-                                    sx={{ display: "flex", justifyContent: "space-evenly" }}
-                                >
-                                    <Button
-                                        aria-label="add to favorites"
-                                        sx={{
-                                            color: isLike ? "purple" : !isLike ? "black" : "black",
-                                        }}
-                                        onClick={
-                                            isLike
-                                                ? () => decreaseLike(props.postId)
-                                                : () => increaseLike()
-                                        }
-                                    >
-                                        <ThumbUpIcon sx={{ marginRight: 1 }} />
-                                        Like
-                                    </Button>
-                                    <Button
-                                        onClick={handletOpenPost}
-                                        aria-label="add to favorites"
-                                        sx={{ color: "black" }}
-                                    >
-                                        <CommentIcon sx={{ marginRight: 1 }} /> Comment
-                                    </Button>
-                                    <Button
-                                        onClick={handleOpenShare}
-                                        sx={{ color: "black" }}
-                                        aria-label="share"
-                                    >
-                                        <ScreenShareIcon sx={{ marginRight: 1 }} /> Share
-                                    </Button>
-                                </CardActions>
-                                <Divider style={{ background: "#EAEAEA", marginBottom: 10 }} />
-
-                                <CardActions
-                                    disableSpacing
-                                    sx={{ display: "flex", justifyContent: "space-between" }}
-                                >
-                                    <Button aria-label="add to favorites" sx={{ color: "grey" }}>
-                                        {props.likeNumber} Likes
-                                    </Button>
-                                    <Box>
-                                        <Button
-                                            onClick={handletOpenPost}
-                                            aria-label="add to favorites"
-                                            sx={{ color: "grey" }}
-                                        >
-                                            {props.commentNumber} Comments
-                                        </Button>
-                                        <Button
-                                            aria-label="add to favorites"
-                                            sx={{ color: "grey" }}
-                                        >
-                                            {props.shareUsers.length} Shares
-                                        </Button>
-                                    </Box>
-                                </CardActions>
-                                <Divider style={{ background: "#EAEAEA", marginBottom: 10 }} />
-                                {props.userInfo.map((user) => (
+                                {captionIsLong && (
                                     <Box
-                                        key={user.uid}
-                                        sx={{
-                                            display: "flex",
-                                            alignItems: "center",
-                                            justifyContent: "space-evenly",
-                                            mb: 1,
-                                            gap: "10px",
-                                        }}
+                                        component="button"
+                                        type="button"
+                                        onClick={() => setCaptionExpanded((value) => !value)}
+                                        aria-expanded={captionExpanded}
+                                        sx={{ ...countLinkSx, fontWeight: 600, fontSize: 15, color: "text.primary" }}
                                     >
-                                        <ShareCard
-                                            openShare={openShare}
-                                            handleCloseShare={handleCloseShare}
-                                            friendList={user.friendList ?? []}
-                                            postId={props.postId}
-                                            postCaption={props.caption ?? ""}
-                                            imageUrls={imageUrls}
-                                            owner={props.owner}
-                                        />
-                                        <Avatar
-                                            alt="User"
-                                            src={imageUrls.find((item) => item.includes(user.profilePhoto ?? ""))}
-                                            sx={{ width: "40px", height: "40px" }}
-                                        />
-                                        <Box style={{ width: "98%" }}>
-                                            <Button
-                                                onClick={handletOpenPost}
-                                                variant="outlined"
-                                                sx={{
-                                                    borderRadius: '20px',
-                                                    width: "99%", '& fieldset': {
-                                                        borderRadius: '20px',
-                                                    },
-                                                    border: "1px solid black",
-                                                    color: "black"
-                                                }}>
-                                                Comment something...
-                                            </Button>
-                                        </Box>
+                                        {captionExpanded ? "See less" : "See more"}
                                     </Box>
-                                ))}
-                            </Item>
-                        </Stack>
-                    </Box>
+                                )}
+                                {tag && (
+                                    <Box
+                                        component={NavLink}
+                                        to={hashtagPath(props.hashTagTopic)}
+                                        sx={{ display: "flex", alignItems: "center", minHeight: 24, width: "fit-content", fontSize: 15, fontWeight: 600, color: "primary.main", wordWrap: "break-word", "&:hover": { textDecoration: "underline" } }}
+                                    >
+                                        {tag}
+                                    </Box>
+                                )}
+                            </Box>
+                        )}
+
+                        {/* Photos */}
+                        <PhotoGrid photos={props.photoPost} onOpen={handletOpenPost} />
+
+                        {/* Counts */}
+                        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, px: 2, py: 1.25, fontSize: 15, color: "text.secondary" }}>
+                            <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0 }}>
+                                {props.likeNumber > 0 && (
+                                    <>
+                                        <Box aria-hidden sx={{ width: 18, height: 18, flexShrink: 0, borderRadius: "50%", bgcolor: "primary.main", color: "primary.contrastText", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                                            <ThumbUpIcon sx={{ fontSize: 11 }} />
+                                        </Box>
+                                        <Box component="span" sx={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} aria-label={`${props.likeNumber} like${props.likeNumber > 1 ? "s" : ""}`}>
+                                            {likeSummary}
+                                        </Box>
+                                    </>
+                                )}
+                            </Box>
+                            <Box sx={{ display: "flex", gap: 1.5, flexShrink: 0 }}>
+                                {props.commentNumber > 0 && (
+                                    <Box component="button" type="button" onClick={handletOpenPost} sx={countLinkSx}>
+                                        {props.commentNumber} {props.commentNumber === 1 ? "comment" : "comments"}
+                                    </Box>
+                                )}
+                                {props.shareUsers.length > 0 && (
+                                    <Box component="span">
+                                        {props.shareUsers.length} {props.shareUsers.length === 1 ? "share" : "shares"}
+                                    </Box>
+                                )}
+                            </Box>
+                        </Box>
+
+                        {/* Actions */}
+                        <Divider sx={{ mx: 2 }} />
+                        <Box sx={{ display: "flex", gap: 0.5, px: 1, py: 0.5 }}>
+                            <Button
+                                aria-pressed={isLike}
+                                startIcon={isLike ? <ThumbUpIcon /> : <ThumbUpOutlinedIcon />}
+                                sx={{ ...actionSx, color: isLike ? "primary.main" : "text.secondary" }}
+                                onClick={
+                                    isLike
+                                        ? () => decreaseLike(props.postId)
+                                        : () => increaseLike()
+                                }
+                            >
+                                Like
+                            </Button>
+                            <Button onClick={handletOpenPost} startIcon={<ChatBubbleOutlineIcon />} sx={actionSx}>
+                                Comment
+                            </Button>
+                            <Button onClick={handleOpenShare} startIcon={<ShareOutlinedIcon />} sx={actionSx}>
+                                Share
+                            </Button>
+                        </Box>
+                        <Divider sx={{ mx: 2 }} />
+
+                        {/* Comment shortcut */}
+                        {props.userInfo.map((user) => (
+                            <Box key={user.uid} sx={{ display: "flex", alignItems: "center", gap: 1, px: 2, py: 1 }}>
+                                <ShareCard
+                                    openShare={openShare}
+                                    handleCloseShare={handleCloseShare}
+                                    friendList={user.friendList ?? []}
+                                    postId={props.postId}
+                                    postCaption={props.caption ?? ""}
+                                    imageUrls={imageUrls}
+                                    owner={props.owner}
+                                />
+                                <UserAvatar name={`${user.firstName} ${user.lastName}`} photo={user.profilePhoto} size={32} />
+                                <Box
+                                    component="button"
+                                    type="button"
+                                    onClick={handletOpenPost}
+                                    sx={{
+                                        flexGrow: 1,
+                                        height: 36,
+                                        px: 1.5,
+                                        border: 0,
+                                        borderRadius: "999px",
+                                        textAlign: "left",
+                                        font: "inherit",
+                                        fontSize: 15,
+                                        cursor: "pointer",
+                                        color: "text.secondary",
+                                        bgcolor: "var(--app-surface)",
+                                        "&:hover": { bgcolor: "var(--app-surface-strong)" },
+                                    }}
+                                >
+                                    Write a comment…
+                                </Box>
+                            </Box>
+                        ))}
+                    </Paper>
                 </Box>
-            ))}
+                );
+            })}
         </Box>
     );
 }

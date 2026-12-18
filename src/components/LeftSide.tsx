@@ -1,263 +1,77 @@
-import { useState, useEffect } from "react";
-import {
-	styled,
-	Paper,
-	Box,
-	Avatar,
-	List,
-	ListItem,
-	ListItemButton,
-	ListItemIcon,
-	ListItemText,
-} from "@mui/material";
-import FlagIcon from "@mui/icons-material/Flag";
-import HomeIcon from "@mui/icons-material/Home";
-import PeopleAltIcon from "@mui/icons-material/PeopleAlt";
-import GroupsIcon from "@mui/icons-material/Groups";
-import DateRangeIcon from "@mui/icons-material/DateRange";
-import TagIcon from "@mui/icons-material/Tag";
-import Diversity3Icon from "@mui/icons-material/Diversity3";
-import { NavLink } from "react-router-dom";
-import { User } from "../interface/User";
-import { collection, query, where, onSnapshot } from "firebase/firestore";
-import { dbFireStore, storage } from "../config/firebase";
-import { StorageReference, listAll, getDownloadURL, ref } from "firebase/storage";
+import { useEffect, useState } from "react";
+import { Box, Divider, List, Typography } from "@mui/material";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import ExpandLessIcon from "@mui/icons-material/ExpandLess";
+import { IGroup } from "../interface/Group";
+import { api } from "../data";
+import { useCurrentUser } from "../hooks/useCurrentUser";
+import { mainNavItems } from "./Layout/navItems";
+import { NavRow, UserAvatar } from "./ui";
 
-const Item = styled(Paper)(({ theme }) => ({
-	backgroundColor: theme.palette.mode === "dark" ? "#1A2027" : "#fff",
-	...theme.typography.body2,
-	padding: theme.spacing(1),
-	textAlign: "center",
-	color: theme.palette.text.secondary,
-}));
+/** How many of your groups are listed before "See more". */
+const GROUPS_PREVIEW = 5;
 
+/** Left column of the feed layout (lg and up): your profile, main destinations and your groups. */
 export default function LeftSide() {
-	const userInfo = JSON.parse(localStorage.getItem("user") || "null");
-	const [inFoUser, setInFoUser] = useState<User[]>([]);
-	const IsAdmin = inFoUser.some((user) => user.userRole === "admin");
-	const [imageUrls, setImageUrls] = useState<string[]>([]);
+	const { user, uid, isAdmin } = useCurrentUser();
+	const [groups, setGroups] = useState<IGroup[]>([]);
+	const [showAllGroups, setShowAllGroups] = useState(false);
 
 	useEffect(() => {
-		const queryData = query(
-			collection(dbFireStore, "users"),
-			where("uid", "==", userInfo.uid)
-		);
-		const unsubscribe = onSnapshot(
-			queryData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-				setInFoUser(queriedData);
-			},
-			(error) => {
-				console.error("Error fetching data: ", error);
-			}
-		);
-		return () => {
-			unsubscribe();
-		};
-	}, [userInfo.uid]);
+		if (!uid) return;
+		return api.groups.watch({ member: uid }, setGroups);
+	}, [uid]);
 
-	useEffect(() => {
-		const fetchImages = async () => {
-			try {
-				const listRef: StorageReference = ref(storage, '/Images');
-				const res = await listAll(listRef);
-				const urls = await Promise.all(
-					res.items.map(async (itemRef) => {
-						const imageUrl = await getDownloadURL(itemRef);
-						return imageUrl;
-					})
-				);
-				setImageUrls(urls);
-			} catch (error) {
-				console.error('Error fetching images:', error);
-			}
-		};
-		fetchImages();
-	}, []);
+	const fullName = user ? `${user.firstName} ${user.lastName}` : "";
+	const shownGroups = showAllGroups ? groups : groups.slice(0, GROUPS_PREVIEW);
 
 	return (
-		<Box sx={{ width: "100%", display: { xs: "none", lg: "flex" } }}>
-			<Box sx={{ width: "100%", flexDirection: "column", ml: 5 }}>
-				<NavLink to={`/profileBlog/${userInfo.uid}`}>
-					{inFoUser.map((user) => (
-						<Item
-							key={user.uid}
-							sx={{
-								display: "flex",
-								alignItems: "center",
-								gap: "10px",
-								fontWeight: "bold",
-								borderRadius: "10px",
-								"&:hover": { backgroundColor: "#F1F1F1" }
-							}}
-						>
-							<Avatar alt="Remy Sharp" src={imageUrls.find((item) => item.includes(user.profilePhoto ?? ""))} />
-							{user.firstName} {user.lastName}
-						</Item>
-					))}
-				</NavLink>
+		<Box component="nav" aria-label="Shortcuts" sx={{ pr: 1 }}>
+			<List disablePadding>
+				{user && (
+					<NavRow
+						to={`/profileBlog/${uid}`}
+						label={fullName}
+						rawIcon
+						icon={<UserAvatar name={fullName} photo={user.profilePhoto} size={36} />}
+					/>
+				)}
+				{mainNavItems(uid, isAdmin).map((item) => (
+					<NavRow key={item.key} to={item.to} end={item.end} label={item.label} icon={<item.activeIcon fontSize="small" />} iconColor={item.color} />
+				))}
+			</List>
 
-				<Paper sx={{ backgroundColor: "#FFF", mt: 1, p: 1, borderRadius: "10px" }}>
-					<List>
-						<ListItem disablePadding>
-							<NavLink
-								to="/"
-								style={({ isActive, isPending }) => {
-									return {
-										fontWeight: isPending ? "bold" : "",
-										color: isActive ? "black" : "grey",
-										backgroundColor: isActive ? "#F1F1F1" : "",
-										width: isActive ? "100%" : "100%",
-										borderRadius: "10px",
-									};
-								}}
-							>
-								<ListItemButton sx={{ "&:hover": { borderRadius: "10px" } }}>
-									<ListItemIcon>
-										<HomeIcon />
-									</ListItemIcon>
-									<ListItemText primary="Home" />
-								</ListItemButton>
-							</NavLink>
-						</ListItem>
-
-						<ListItem disablePadding>
-							<NavLink
-								to={`/friends/${userInfo.uid}`}
-								style={({ isActive, isPending }) => {
-									return {
-										fontWeight: isPending ? "bold" : "",
-										color: isActive ? "black" : "grey",
-										backgroundColor: isActive ? "#F1F1F1" : "",
-										width: isActive ? "100%" : "100%",
-										borderRadius: "10px",
-									};
-								}}
-							>
-								<ListItemButton sx={{ "&:hover": { borderRadius: "10px" } }}>
-									<ListItemIcon>
-										<PeopleAltIcon />
-									</ListItemIcon>
-									<ListItemText primary="Friends" />
-								</ListItemButton>
-							</NavLink>
-						</ListItem>
-
-						<ListItem disablePadding>
-							<NavLink
-								to="/members"
-								style={({ isActive, isPending }) => {
-									return {
-										fontWeight: isPending ? "bold" : "",
-										color: isActive ? "black" : "grey",
-										backgroundColor: isActive ? "#F1F1F1" : "",
-										width: isActive ? "100%" : "100%",
-										borderRadius: "10px",
-									};
-								}}
-							>
-								<ListItemButton sx={{ "&:hover": { borderRadius: "10px" } }}>
-									<ListItemIcon>
-										<GroupsIcon />
-									</ListItemIcon>
-									<ListItemText primary="Members" />
-								</ListItemButton>
-							</NavLink>
-						</ListItem>
-
-						<ListItem disablePadding>
-							<NavLink
-								to="/events"
-								style={({ isActive, isPending }) => {
-									return {
-										fontWeight: isPending ? "bold" : "",
-										color: isActive ? "black" : "grey",
-										backgroundColor: isActive ? "#F1F1F1" : "",
-										width: isActive ? "100%" : "100%",
-										borderRadius: "10px",
-									};
-								}}
-							>
-								<ListItemButton sx={{ "&:hover": { borderRadius: "10px" } }}>
-									<ListItemIcon>
-										<DateRangeIcon />
-									</ListItemIcon>
-									<ListItemText primary="Events" />
-								</ListItemButton>
-							</NavLink>
-						</ListItem>
-
-						<ListItem disablePadding>
-							<NavLink
-								to="/topics"
-								style={({ isActive, isPending }) => {
-									return {
-										fontWeight: isPending ? "bold" : "",
-										color: isActive ? "black" : "grey",
-										backgroundColor: isActive ? "#F1F1F1" : "",
-										width: isActive ? "100%" : "100%",
-										borderRadius: "10px",
-									};
-								}}
-							>
-								<ListItemButton sx={{ "&:hover": { borderRadius: "10px" } }}>
-									<ListItemIcon>
-										<TagIcon />
-									</ListItemIcon>
-									<ListItemText primary="Topics" />
-								</ListItemButton>
-							</NavLink>
-						</ListItem>
-						<ListItem disablePadding>
-							<NavLink
-								to="/groups"
-								style={({ isActive, isPending }) => {
-									return {
-										fontWeight: isPending ? "bold" : "",
-										color: isActive ? "black" : "grey",
-										backgroundColor: isActive ? "#F1F1F1" : "",
-										width: isActive ? "100%" : "100%",
-										borderRadius: "10px",
-									};
-								}}
-							>
-								<ListItemButton sx={{ "&:hover": { borderRadius: "10px" } }}>
-									<ListItemIcon>
-										<Diversity3Icon />
-									</ListItemIcon>
-									<ListItemText primary="Groups" />
-								</ListItemButton>
-							</NavLink>
-						</ListItem>
-
-						{IsAdmin && (
-							<ListItem disablePadding>
-								<NavLink
-									to="/Report"
-									style={({ isActive, isPending }) => {
-										return {
-											fontWeight: isPending ? "bold" : "",
-											color: isActive ? "black" : "grey",
-											backgroundColor: isActive ? "#F1F1F1" : "",
-											width: isActive ? "100%" : "100%",
-											borderRadius: "10px",
-										};
-									}}
-								>
-									<ListItemButton sx={{ "&:hover": { borderRadius: "10px" } }}>
-										<ListItemIcon>
-											<FlagIcon />
-										</ListItemIcon>
-										<ListItemText primary="Reports" />
-									</ListItemButton>
-								</NavLink>
-							</ListItem>
+			{groups.length > 0 && (
+				<>
+					<Divider sx={{ my: 1, mx: 1 }} />
+					<Typography variant="subtitle1" component="h2" color="text.secondary" sx={{ px: 1, py: 0.5 }}>
+						Your groups
+					</Typography>
+					<List disablePadding>
+						{shownGroups.map((group) => (
+							<NavRow
+								key={group.gId}
+								to={`/groupDetail/${group.gId}`}
+								label={group.groupName}
+								rawIcon
+								icon={<UserAvatar name={group.groupName} photo={group.coverPhoto} size={36} variant="rounded" />}
+							/>
+						))}
+						{groups.length > GROUPS_PREVIEW && (
+							<NavRow
+								onClick={() => setShowAllGroups((value) => !value)}
+								label={showAllGroups ? "See less" : `See more (${groups.length - GROUPS_PREVIEW})`}
+								icon={showAllGroups ? <ExpandLessIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />}
+							/>
 						)}
-
 					</List>
-				</Paper>
-			</Box>
-		</Box >
+				</>
+			)}
+
+			<Divider sx={{ my: 1, mx: 1 }} />
+			<Typography variant="caption" color="text.secondary" sx={{ px: 1 }}>
+				CMU Explore
+			</Typography>
+		</Box>
 	);
 }

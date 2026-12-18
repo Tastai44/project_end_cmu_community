@@ -1,59 +1,46 @@
-import { Box } from '@mui/material';
+import { Box, Divider } from '@mui/material';
 import { NavLink } from 'react-router-dom';
 
 interface IData {
     userId: string;
 }
 
+/** Facebook-style profile tabs (Posts / About / Friends / Collections) shown under the profile header. */
 export default function TabLink(props: IData) {
+    const tabs = [
+        { to: `/profileBlog/${props.userId}`, label: "Posts" },
+        { to: `/aboutMe/${props.userId}`, label: "About" },
+        { to: `/friends/${props.userId}`, label: "Friends" },
+        { to: `/collections/${props.userId}`, label: "Collections" },
+    ];
     return (
-        <Box sx={{ borderBottom: 2, borderColor: 'divider', mb: 2, display: { xs: "block", lg: "none" } }}>
-            <Box sx={{ display: "flex", fontSize: "18px", gap: 5, ml: 1, color: "black", fontFamily: "-moz-initial" }}>
-                <NavLink to={`/profileBlog/${props.userId}`}
-                    style={({ isActive, isPending }) => {
-                        return {
-                            color: !isActive ? "black" : "#8E51E2",
-                            fontWeight: isPending ? "bold" : "",
-                            borderBlockEnd: isActive ? "2px solid #8E51E2" : "",
-                        };
-                    }}
-                >
-                    Blog
-                </NavLink>
-                <NavLink to={`/aboutMe/${props.userId}`}
-                    style={({ isActive, isPending }) => {
-                        return {
-                            color: !isActive ? "black" : "#8E51E2",
-                            fontWeight: isPending ? "bold" : "",
-                            borderBlockEnd: isActive ? "2px solid #8E51E2" : "",
-                        };
-                    }}
-                >
-                    AM
-                </NavLink>
-                <NavLink to={`/friends/${props.userId}`}
-                    style={({ isActive, isPending }) => {
-                        return {
-                            color: !isActive ? "black" : "#8E51E2",
-                            fontWeight: isPending ? "bold" : "",
-                            borderBlockEnd: isActive ? "2px solid #8E51E2" : "",
-                        };
-                    }}
-                >
-                    Friends
-                </NavLink>
-                <NavLink to={`/collections/${props.userId}`}
-                    style={({ isActive, isPending }) => {
-                        return {
-                            color: !isActive ? "black" : "#8E51E2",
-                            fontWeight: isPending ? "bold" : "",
-                            borderBlockEnd: isActive ? "2px solid #8E51E2" : "",
-                        };
-                    }}
-                >
-                    Collections
-                </NavLink>
+        <>
+            <Divider sx={{ mx: { xs: 2, md: 2 } }} />
+            <Box component="nav" aria-label="Profile sections" sx={{ display: "flex", px: { xs: 1, md: 2 }, overflowX: "auto" }}>
+                {tabs.map((tab) => (
+                    <NavLink key={tab.to} to={tab.to} style={{ display: "flex" }}>
+                        {({ isActive }) => (
+                            <Box
+                                sx={{
+                                    position: "relative",
+                                    py: 0.5,
+                                    color: isActive ? "primary.main" : "text.secondary",
+                                    fontWeight: 600,
+                                    fontSize: 15,
+                                    whiteSpace: "nowrap",
+                                    "&::after": isActive
+                                        ? { content: '""', position: "absolute", left: 0, right: 0, bottom: 0, height: 3, bgcolor: "primary.main", borderRadius: "3px 3px 0 0" }
+                                        : undefined,
+                                }}
+                            >
+                                <Box sx={{ px: 2, py: 1.5, borderRadius: 2, "&:hover": isActive ? undefined : { bgcolor: "var(--app-surface-hover)" } }}>
+                                    {tab.label}
+                                </Box>
+                            </Box>
+                        )}
+                    </NavLink>
+                ))}
             </Box>
-        </Box>
+        </>
     );
 }

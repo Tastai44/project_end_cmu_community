@@ -1,26 +1,19 @@
 import { useState, SyntheticEvent, ChangeEvent, useEffect } from "react";
 import { Box, Modal, IconButton, Typography, TextField } from "@mui/material";
 import Tab from "@mui/material/Tab";
-import TabContext from "@mui/lab/TabContext";
-import TabList from "@mui/lab/TabList";
-import TabPanel from "@mui/lab/TabPanel";
+import Tabs from "@mui/material/Tabs";
 import CancelIcon from "@mui/icons-material/Cancel";
 import SearchIcon from "@mui/icons-material/Search";
 import { styleChatList } from "../../utils/styleBox";
 import { User } from "../../interface/User";
-import {
-    collection,
-    where,
-    onSnapshot,
-    orderBy,
-    query,
-} from "firebase/firestore";
-import { dbFireStore } from "../../config/firebase";
 import { IGroup } from "../../interface/Group";
 import UserCard from "../RightSide/UserCard";
 import { themeApp } from "../../utils/Theme";
 import ChatBox from "../Chat/ChatBox";
 import GroupChatBox from "../GroupChat/GroupChatBox";
+import { api } from "../../data";
+import { containsText } from "../../helper/textMatch";
+import { clickableProps } from "../../helper/a11y";
 
 interface IData {
     openChatList: boolean;
@@ -40,62 +33,18 @@ export default function ChatLists(props: IData) {
     const [openGroupChat, setOpenGroupChat] = useState(false);
 
     useEffect(() => {
-        const fetchData = async () => {
-            try {
-                const q = query(
-                    collection(dbFireStore, "users"),
-                    where("uid", "==", userInfo.uid)
-                );
-                onSnapshot(q, (querySnapshot) => {
-                    const queriedData = querySnapshot.docs.map(
-                        (doc) =>
-                        ({
-                            uid: doc.id,
-                            ...doc.data(),
-                        } as User)
-                    );
-                    setInFoUser(queriedData);
-                });
-            } catch (error) {
-                console.error("Error fetching data:", error);
-            }
+        const unsubscribeUser = api.users.watchOne(userInfo.uid, (item) => setInFoUser(item ? [item] : []));
+        const unsubscribeGroups = api.groups.watch({}, setGroupData);
+        return () => {
+            unsubscribeUser();
+            unsubscribeGroups();
         };
-
-        const fetchGroupData = async () => {
-            try {
-                const q = query(collection(dbFireStore, "groups"));
-                onSnapshot(q, (querySnapshot) => {
-                    const queriedData = querySnapshot.docs.map(
-                        (doc) => doc.data() as IGroup
-                    );
-                    setGroupData(queriedData);
-                });
-            } catch (error) {
-                console.error("Error fetching data:", error);
-            }
-        };
-
-        fetchGroupData();
-        fetchData();
     }, [userInfo.uid]);
 
     useEffect(() => {
-        const fetchMemberData = query(
-            collection(dbFireStore, "users"),
-            where("uid", "!=", userInfo.uid),
-            orderBy("uid"),
-            orderBy("firstName", "desc")
-        );
-        const unsubscribeOther = onSnapshot(
-            fetchMemberData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as User);
+        const unsubscribeOther = api.users.watch({ excludeUid: userInfo.uid, sortByFirstNameDesc: true }, (queriedData) => {
                 setOtherMembers(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data: ", error);
-            }
-        );
+            });
         return () => {
             unsubscribeOther();
         };
@@ -146,12 +95,12 @@ export default function ChatLists(props: IData) {
             <Modal open={props.openChatList} onClose={props.handleCloseChatList}>
                 <Box sx={styleChatList}>
                     <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-                        <IconButton onClick={props.handleCloseChatList}>
+                        <IconButton aria-label="Close" onClick={props.handleCloseChatList}>
                             <CancelIcon />
                         </IconButton>
                     </Box>
 
-                    <TabContext value={value}>
+                    <>
                         <Box
                             sx={{
                                 borderBottom: 1,
@@ -164,7 +113,7 @@ export default function ChatLists(props: IData) {
                                 },
                             }}
                         >
-                            <TabList onChange={handleChange} aria-label="lab API tabs example">
+                            <Tabs value={value} onChange={handleChange} aria-label="Chat list tabs">
                                 <Tab
                                     label="Friends"
                                     value="1"
@@ -179,7 +128,7 @@ export default function ChatLists(props: IData) {
                                         fontSize: "20px",
                                     }}
                                 />
-                            </TabList>
+                            </Tabs>
                             <Box sx={{
                                 display: "flex", justifyContent: "center"
                             }}>
@@ -187,20 +136,20 @@ export default function ChatLists(props: IData) {
                                     id="outlined-size-small"
                                     size="small"
                                     sx={{
-                                        m: 1, width: "25vh", [themeApp.breakpoints.down("md")]: {
-                                            width: "90%",
-                                        },
+                                        m: 1, width: { xs: "calc(100% - 16px)", md: 240 },
                                     }}
                                     InputProps={{
                                         startAdornment: <SearchIcon />,
                                     }}
-                                    placeholder="Search for chating"
+                                    placeholder="Search chats"
+                                    inputProps={{ "aria-label": "Search chats" }}
                                     onChange={handleSearch}
                                     value={searchValue}
                                 />
                             </Box>
                         </Box>
-                        <TabPanel value="1">
+                        {value === "1" && (
+                        <Box role="tabpanel" sx={{ p: 3 }}>
                             <Box sx={{ minheight: "200px", maxHeight: "400px", overflow: "auto" }}>
                                 {inFoUser.some((user) => user.friendList?.length !== 0) ? (
                                     <Box>
@@ -211,7 +160,7 @@ export default function ChatLists(props: IData) {
                                                         ? otherMembers.some(
                                                             (other) =>
                                                                 other.uid == item.friendId &&
-                                                                other.firstName.includes(searchValue)
+                                                                containsText(other.firstName, searchValue)
                                                         )
                                                         : otherMembers.some(
                                                             (other) => other.uid == item.friendId
@@ -219,8 +168,8 @@ export default function ChatLists(props: IData) {
                                                 )
                                                 .map((friend) => (
                                                     <Box
-                                                        onClick={() => handleOpenChat(friend.friendId)}
-                                                        sx={{ cursor: "pointer" }}
+                                                        {...clickableProps(() => handleOpenChat(friend.friendId))}
+                                                        sx={{ cursor: "pointer", borderRadius: 2 }}
                                                         key={friend.friendId}
                                                     >
                                                         <UserCard userId={friend.friendId} />
@@ -232,8 +181,10 @@ export default function ChatLists(props: IData) {
                                     <Typography sx={{ p: 1 }}>You have no friend</Typography>
                                 )}
                             </Box>
-                        </TabPanel>
-                        <TabPanel value="2">
+                        </Box>
+                        )}
+                        {value === "2" && (
+                        <Box role="tabpanel" sx={{ p: 3 }}>
                             <Box sx={{ minheight: "200px", maxHeight: "400px", overflow: "auto" }}>
                                 {groupData.some(
                                     (group) =>
@@ -248,15 +199,15 @@ export default function ChatLists(props: IData) {
                                                         (member) => member == userInfo.uid
                                                     ) ||
                                                         item.hostId == userInfo.uid) &&
-                                                    item.groupName.includes(searchValue)
+                                                    containsText(item.groupName, searchValue)
                                                     : item.members.some(
                                                         (member) => member == userInfo.uid
                                                     ) || item.hostId == userInfo.uid
                                             )
                                             .map((group) => (
                                                 <Box
-                                                    onClick={() => handleOpenGroupChat(group.gId)}
-                                                    sx={{ cursor: "pointer" }}
+                                                    {...clickableProps(() => handleOpenGroupChat(group.gId), `Open ${group.groupName} chat`)}
+                                                    sx={{ cursor: "pointer", borderRadius: 2 }}
                                                     key={group.gId}
                                                 >
                                                     <UserCard
@@ -271,8 +222,9 @@ export default function ChatLists(props: IData) {
                                     <Typography sx={{ p: 1 }}>You have no group</Typography>
                                 )}
                             </Box>
-                        </TabPanel>
-                    </TabContext>
+                        </Box>
+                        )}
+                    </>
                 </Box>
             </Modal>
         </>

@@ -2,19 +2,10 @@ import { ChangeEvent, useEffect, useState } from "react";
 import { DataGrid, GridColDef, GridRowId } from "@mui/x-data-grid";
 import { styleTable } from "../../utils/styleBox";
 import { Avatar, Button, Typography, Divider, Box } from "@mui/material";
-import "firebase/database";
-import { dbFireStore } from "../../config/firebase";
-import {
-	collection,
-	updateDoc,
-	doc,
-	query,
-	onSnapshot,
-	where,
-} from "firebase/firestore";
 import PopupAlert from "../PopupAlert";
 import SearchBar from "../../helper/SearchBar";
 import { User } from "../../interface/User";
+import { api } from "../../data";
 
 const columns: GridColDef[] = [
 	{ field: "id", headerName: "ID", flex: 1 },
@@ -44,6 +35,8 @@ interface IData {
 	members: string[];
 	imageUrls: string[];
 	gId: string;
+	/** The host can't remove themselves, so they aren't listed. */
+	hostId: string;
 }
 interface IFunction {
 	handleCloseDelete: () => void;
@@ -52,7 +45,7 @@ interface IFunction {
 export default function DeleteMember(props: IData & IFunction) {
 	const [searchValue, setValue] = useState("");
 	const [inFoUser, setInFoUser] = useState<User[]>([]);
-	const rows = props.members.map((row, index) => {
+	const rows = props.members.filter((uid) => uid !== props.hostId).map((row, index) => {
 		const matchingUser = inFoUser.find((user) => user.uid === row);
 		const username = matchingUser ? `${matchingUser.firstName} ${matchingUser.lastName}` : '';
 		const profilePhoto = props.imageUrls.find((item) => item.includes(matchingUser?.profilePhoto ?? ''));
@@ -68,20 +61,9 @@ export default function DeleteMember(props: IData & IFunction) {
 	const [selectedRows, setSelectedRows] = useState<GridRowId[]>([]);
 
 	useEffect(() => {
-		const queryData = query(
-			collection(dbFireStore, "users"),
-			where("uid", "in", props.members)
-		);
-		const unsubscribe = onSnapshot(
-			queryData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as User);
+		const unsubscribe = api.users.watch({ uids: props.members }, (queriedData) => {
 				setInFoUser(queriedData);
-			},
-			(error) => {
-				console.error("Error fetching data: ", error);
-			}
-		);
+			});
 		return () => {
 			unsubscribe();
 		};
@@ -92,17 +74,16 @@ export default function DeleteMember(props: IData & IFunction) {
 	};
 
 	const DeleteMember = () => {
-		const postsCollection = collection(dbFireStore, "groups");
 		const filteredData = rows.filter((row) => !selectedRows.includes(row.id));
-		const groupRef = doc(postsCollection, props.gId);
-		updateDoc(groupRef, {
-			members: filteredData.map((m) => m.uid),
+		api.groups.update(props.gId, {
+			members: [props.hostId, ...filteredData.map((m) => m.uid)],
 		})
 			.then(() => {
 				PopupAlert("Deleted member(s) successfully", "success");
 			})
 			.catch((error) => {
 				console.error("Error adding likes: ", error);
+				PopupAlert("Couldn't remove members. Please try again.", "error");
 			});
 	};
 
@@ -115,23 +96,24 @@ export default function DeleteMember(props: IData & IFunction) {
 		<Box sx={styleTable}>
 			<Box
 				sx={{
-					color: "black",
+					color: "var(--app-text)",
 					display: "flex",
 					justifyContent: "space-between",
 					alignItems: "center",
 					mb: 1
 				}}
 			>
-				<Typography id="modal-modal-title" variant="h5" sx={{ color: "black" }}>
+				<Typography id="modal-modal-title" variant="h5" sx={{ color: "var(--app-text)" }}>
 					Delete Members
 				</Typography>
 				<SearchBar
 					searchValue={searchValue}
 					handleSearch={handleSearch}
-					backgroupColor={'#F1F1F1'}
+					label="Search members"
+					backgroupColor={'var(--app-surface)'}
 				/>
 			</Box>
-			<Divider sx={{ background: "grey", mb: 1 }} />
+			<Divider sx={{ background: "var(--app-divider)", mb: 1 }} />
 			<DataGrid
 				rows={rows}
 				columns={columns}
@@ -157,12 +139,9 @@ export default function DeleteMember(props: IData & IFunction) {
 			<Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1, mt: 1 }}>
 				<Button
 					sx={{
-						backgroundColor: "grey",
-						color: "white",
-						"&:hover": {
-							color: "black",
-							backgroundColor: "#E1E1E1",
-						},
+						backgroundColor: "var(--app-surface-strong)",
+						color: "var(--app-text)",
+						"&:hover": { backgroundColor: "var(--app-divider)" },
 					}}
 					onClick={props.handleCloseDelete}
 				>
@@ -171,12 +150,9 @@ export default function DeleteMember(props: IData & IFunction) {
 				<Button
 					onClick={DeleteMember}
 					sx={{
-						backgroundColor: "#8E51E2",
-						color: "white",
-						"&:hover": {
-							color: "black",
-							backgroundColor: "#E1E1E1",
-						},
+						backgroundColor: "primary.main",
+						color: "primary.contrastText",
+						"&:hover": { backgroundColor: "primary.dark" },
 					}}
 				>
 					Delete

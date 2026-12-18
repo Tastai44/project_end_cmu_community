@@ -22,19 +22,18 @@ export default function LocationCard(props: IData) {
         >
             <Box sx={styleTable}>
                 <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-                    <IconButton onClick={props.handleCloseLocation}>
+                    <IconButton aria-label="Close" onClick={props.handleCloseLocation}>
                         <CancelIcon />
                     </IconButton>
                 </Box>
-                <Typography id="modal-modal-title" variant="h5" sx={{ color: "black" }}>
+                <Typography id="modal-modal-title" variant="h5" sx={{ color: "var(--app-text)" }}>
                     Choose location
                 </Typography>
-                <Divider sx={{ background: "grey" }} />
+                <Divider sx={{ background: "var(--app-divider)" }} />
                 <Autocomplete
                     disablePortal
-                    id="combo-box-demo"
                     options={locations}
-                    value={props.location}
+                    value={props.location || null}
                     onChange={props.handleChangeLocation}
                     isOptionEqualToValue={(option, value) => option === value}
                     sx={{ width: "100%", mt: 2 }}
@@ -45,12 +44,9 @@ export default function LocationCard(props: IData) {
                 >
                     <Button
                         sx={{
-                            backgroundColor: "grey",
-                            color: "white",
-                            "&:hover": {
-                                color: "black",
-                                backgroundColor: "#E1E1E1",
-                            },
+                            backgroundColor: "var(--app-surface-strong)",
+                            color: "var(--app-text)",
+                            "&:hover": { backgroundColor: "var(--app-divider)" },
                         }}
                         onClick={props.handleCloseLocation}
                     >
@@ -59,12 +55,9 @@ export default function LocationCard(props: IData) {
                     <Button
                         onClick={props.handletSaveLocation}
                         sx={{
-                            backgroundColor: "#8E51E2",
-                            color: "white",
-                            "&:hover": {
-                                color: "black",
-                                backgroundColor: "#E1E1E1",
-                            },
+                            backgroundColor: "primary.main",
+                            color: "primary.contrastText",
+                            "&:hover": { backgroundColor: "primary.dark" },
                         }}
                     >
                         Save

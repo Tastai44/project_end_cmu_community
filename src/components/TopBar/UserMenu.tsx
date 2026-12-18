@@ -1,7 +1,10 @@
+import { ReactNode } from 'react';
 import { Logout } from '@mui/icons-material';
-import { Menu, MenuItem, Avatar, Typography, Divider, ListItemIcon } from '@mui/material';
+import DarkModeIcon from '@mui/icons-material/DarkMode';
+import { Menu, MenuItem, Avatar, Typography, Divider, Box, Paper, Switch } from '@mui/material';
 import { NavLink } from 'react-router-dom';
 import { User } from '../../interface/User';
+import { useColorMode } from '../../utils/ColorModeContext';
 
 interface IData {
     anchorEl: null | HTMLElement;
@@ -14,73 +17,83 @@ interface IData {
     handleLogout: () => void;
 }
 
+function RoundIcon({ children }: { children: ReactNode }) {
+    return (
+        <Box
+            sx={{
+                width: 36,
+                height: 36,
+                borderRadius: "50%",
+                bgcolor: "var(--app-surface-strong)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+            }}
+        >
+            {children}
+        </Box>
+    );
+}
+
+const rowSx = { gap: 1.5, py: 1, px: 1, mx: 1, borderRadius: 2, fontSize: 15, fontWeight: 500 };
+
+/** Account menu: profile shortcut, dark mode switch and logout. */
 export default function UserMenu(props: IData) {
+    const { mode, toggleColorMode } = useColorMode();
+
     return (
         <Menu
             anchorEl={props.anchorEl}
             id={props.menuId}
             open={props.isMenuOpen}
             onClose={props.handleMenuClose}
-            onClick={props.handleMenuClose}
-            PaperProps={{
-                elevation: 0,
-                sx: {
-                    overflow: "visible",
-                    filter: "drop-shadow(0px 2px 8px rgba(0,0,0,0.32))",
-                    mt: 1.5,
-                    "& .MuiAvatar-root": {
-                        width: 32,
-                        height: 32,
-                        ml: -0.5,
-                        mr: 1,
-                    },
-                    background: "#B885FF",
-                    "&:before": {
-                        content: '""',
-                        display: "block",
-                        position: "absolute",
-                        top: 0,
-                        right: 14,
-                        width: 10,
-                        height: 10,
-                        bgcolor: "background.paper",
-                        transform: "translateY(-50%) rotate(45deg)",
-                        zIndex: 0,
-                    },
-                },
-            }}
+            PaperProps={{ sx: { mt: 1, width: 340, maxWidth: "calc(100vw - 16px)", py: 1 } }}
+            MenuListProps={{ sx: { py: 0 } }}
             transformOrigin={{ horizontal: "right", vertical: "top" }}
             anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
         >
-            <NavLink to={`/profileBlog/${props.userId}`}>
+            <Paper sx={{ mx: 1.5, mb: 1.5, p: 0.5, boxShadow: "var(--app-shadow-menu)" }}>
                 {props.inFoUser.map((m) => (
                     <MenuItem
                         key={m.uid}
+                        component={NavLink}
+                        to={`/profileBlog/${props.userId}`}
                         onClick={props.handleMenuClose}
-                        sx={{
-                            color: "black",
-                            padding: "10px",
-                            gap: "10px",
-                            margin: 1,
-                            backgroundColor: "white",
-                            borderRadius: "10px",
-                            "&:hover": {
-                                color: "white",
-                                backgroundColor: "grey",
-                            },
-                        }}
+                        sx={{ gap: 1.5, borderRadius: 2, py: 1 }}
                     >
                         <Avatar src={props.imageUrls.find((item) => item.includes(m.profilePhoto ?? ""))} />
-                        <Typography>{`${m.firstName} ${m.lastName}`}</Typography>
+                        <Box>
+                            <Typography sx={{ fontWeight: 600, fontSize: 17 }}>{`${m.firstName} ${m.lastName}`}</Typography>
+                            <Typography sx={{ fontSize: 13, color: "text.secondary" }}>See your profile</Typography>
+                        </Box>
                     </MenuItem>
                 ))}
-            </NavLink>
-            <Divider style={{ background: "white" }} />
-            <MenuItem onClick={props.handleLogout} sx={{ padding: "20px", color: "white" }}>
-                <ListItemIcon>
-                    <Logout fontSize="small" style={{ color: "white" }} />
-                </ListItemIcon>
-                Logout
+            </Paper>
+            <MenuItem onClick={toggleColorMode} sx={rowSx}>
+                <RoundIcon>
+                    <DarkModeIcon fontSize="small" />
+                </RoundIcon>
+                <Box sx={{ flexGrow: 1 }}>Dark mode</Box>
+                <Switch
+                    edge="end"
+                    checked={mode === "dark"}
+                    inputProps={{ "aria-label": "Dark mode" }}
+                    tabIndex={-1}
+                />
+            </MenuItem>
+            <Divider sx={{ my: 1, mx: 2 }} />
+            <MenuItem
+                onClick={() => {
+                    props.handleMenuClose();
+                    props.handleLogout();
+                }}
+                sx={rowSx}
+            >
+                <RoundIcon>
+                    <Logout fontSize="small" />
+                </RoundIcon>
+                Log out
             </MenuItem>
         </Menu>
     );

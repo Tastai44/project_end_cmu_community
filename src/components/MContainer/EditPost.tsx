@@ -25,22 +25,21 @@ import LockIcon from "@mui/icons-material/Lock";
 import GroupIcon from "@mui/icons-material/Group";
 import PublicIcon from "@mui/icons-material/Public";
 import Emoji from "./Emoji";
-import emojiData from "emoji-datasource-facebook";
 
-import "firebase/database";
-import { dbFireStore, storage } from "../../config/firebase";
 import { Post } from "../../interface/PostContent";
-import { doc, updateDoc, collection, getDoc, onSnapshot, query, where } from "firebase/firestore";
 import PopupAlert from "../PopupAlert";
 import LocationCard from "./LocationCard";
 import { User } from "../../interface/User";
 import { styleCreatePost } from "../../utils/styleBox";
-import { uploadBytes, ref } from "firebase/storage";
-import heic2any from "heic2any";
+import { heic2any } from "../../helper/heic";
 import { removeSpacesBetweenWords } from "../Profile/ProfileInfo";
 import Loading from "../Loading";
 import { resizeImage } from "../Functions/ResizeImage";
 import { validExtensions } from "../../helper/ImageLastName";
+import { api } from "../../data";
+import { FormHeader } from "../ui";
+import { composerAccents } from "../../utils/accents";
+import { emojiName } from "../../helper/emoji";
 
 interface IHandle {
 	handleCloseEditPost: () => void;
@@ -88,20 +87,7 @@ export default function EditPost(props: IHandle & Idata) {
 	const [post, setPost] = useState<Post>(initialState);
 
 	useEffect(() => {
-		const queryData = query(
-			collection(dbFireStore, "users"),
-			where("uid", "==", userInfo.uid)
-		);
-		const unsubscribe = onSnapshot(
-			queryData,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as User);
-				setInFoUser(queriedData);
-			},
-			(error) => {
-				console.error("Error fetching data: ", error);
-			}
-		);
+		const unsubscribe = api.users.watchOne(userInfo.uid, (user) => setInFoUser(user ? [user] : []));
 		return () => {
 			unsubscribe();
 		};
@@ -142,8 +128,7 @@ export default function EditPost(props: IHandle & Idata) {
 		if (file == null) return;
 		const resizedImage = await resizeImage(file, 800, 600);
 		const fileName = removeSpacesBetweenWords(file.name);
-		const imageRef = ref(storage, `Images/post_${userInfo.uid}${fileName}`);
-		uploadBytes(imageRef, resizedImage).then(() => {
+		api.files.upload(`post_${userInfo.uid}${fileName}`, resizedImage).then(() => {
 			setImagePath((pre) => [...pre, `post_${userInfo.uid}${fileName}`]);
 		});
 	};
@@ -172,6 +157,7 @@ export default function EditPost(props: IHandle & Idata) {
 				reader.readAsDataURL(convertedFile);
 			} catch (error) {
 				console.error(error);
+				PopupAlert("Couldn't read that photo. Try a JPG or PNG.", "error");
 			}
 		} else if (isExtensionValid) {
 			reader.onloadend = () => {
@@ -217,7 +203,6 @@ export default function EditPost(props: IHandle & Idata) {
 	};
 
 	const updatePost = async () => {
-		const postCollection = collection(dbFireStore, "posts");
 		const updatedPost = {
 			caption: post.caption,
 			hashTagTopic: post.hashTagTopic,
@@ -229,11 +214,10 @@ export default function EditPost(props: IHandle & Idata) {
 		};
 
 		try {
-			const docRef = doc(postCollection, props.postId);
-			getDoc(docRef)
+			api.posts.get(props.postId)
 				.then(async (docSnap) => {
-					if (docSnap.exists() && docSnap.data().owner === userInfo.uid) {
-						await updateDoc(docRef, updatedPost);
+					if (docSnap && docSnap.owner === userInfo.uid) {
+						await api.posts.update(props.postId, updatedPost);
 						clearState();
 						props.handleCloseEditPost();
 						PopupAlert("Post has edited successfully", "success");
@@ -244,16 +228,15 @@ export default function EditPost(props: IHandle & Idata) {
 				})
 				.catch((error) => {
 					console.error("Error fetching post: ", error);
+					PopupAlert("Couldn't save your changes. Please try again.", "error");
 				});
 		} catch (error) {
 			console.error("Error updating post: ", error);
+			PopupAlert("Couldn't save your changes. Please try again.", "error");
 		}
 	};
 
-	const convertEmojiCodeToName = (emojiCode: string): string | undefined => {
-		const emoji = emojiData.find((data) => data.unified === emojiCode);
-		return emoji ? emoji.name : undefined;
-	};
+	const convertEmojiCodeToName = emojiName;
 
 	return (
 		<div>
@@ -280,20 +263,8 @@ export default function EditPost(props: IHandle & Idata) {
 			<Loading
 				openLoading={openLoading}
 			/>
-			<Box sx={styleCreatePost}>
-				<Box sx={{ display: "flex", justifyContent: "space-between" }}>
-					<Box
-						id="modal-modal-title"
-						sx={{ fontSize: "25px", fontWeight: "500" }}
-					>
-						Edit The Post
-					</Box>
-					<Box>
-						<IconButton onClick={props.handleCloseEditPost}>
-							<CancelIcon />
-						</IconButton>
-					</Box>
-				</Box>
+			<Box sx={styleCreatePost} role="dialog" aria-labelledby="edit-post-title">
+				<FormHeader id="edit-post-title" title="Edit post" onClose={props.handleCloseEditPost} />
 				<Box>
 					{inFoUser.map((user) => (
 						<ListItem key={user.uid}>
@@ -365,10 +336,11 @@ export default function EditPost(props: IHandle & Idata) {
 						</ListItem>
 					))}
 
-					<Typography sx={{ color: "grey", ml: 2, mb: 1 }}>{location ? `Location: ${location}` : ""}</Typography>
+					<Typography sx={{ color: "var(--app-text-secondary)", ml: 2, mb: 1 }}>{location ? `Location: ${location}` : ""}</Typography>
 					<TextField
 						name="caption"
-						label="What is in your mind?"
+						label="What's on your mind?"
+						required
 						size="small"
 						variant="outlined"
 						multiline
@@ -392,8 +364,8 @@ export default function EditPost(props: IHandle & Idata) {
 					/>
 					<TextField
 						name="hashTagTopic"
-						id="outlined-basic"
-						label="#hashtag"
+						label="Hashtag (without #)"
+						required
 						variant="outlined"
 						maxRows={4}
 						sx={{
@@ -417,7 +389,7 @@ export default function EditPost(props: IHandle & Idata) {
 					<Box sx={{ display: "flex", justifyContent: "space-between" }}>
 						<Box sx={{ display: "flex", gap: 1 }}>
 							<Box onClick={handleUploadClick}>
-								<IconButton size="large">
+								<IconButton size="large" aria-label="Add photos">
 									<input
 										type="file"
 										ref={fileInputRef}
@@ -426,14 +398,14 @@ export default function EditPost(props: IHandle & Idata) {
 										hidden
 										accept="*"
 									/>
-									<InsertPhotoIcon sx={{ color: "green" }} />
+									<InsertPhotoIcon sx={{ color: composerAccents.photo }} />
 								</IconButton>
 							</Box>
-							<IconButton size="large" onClick={handletOpenLocation}>
-								<LocationOnIcon color="error" />
+							<IconButton size="large" aria-label="Add location" onClick={handletOpenLocation}>
+								<LocationOnIcon sx={{ color: composerAccents.location }} />
 							</IconButton>
-							<IconButton onClick={handletOpenEmoji} size="large">
-								<EmojiEmotionsIcon sx={{ color: "#FCE205" }} />
+							<IconButton size="large" aria-label="Add feeling" onClick={handletOpenEmoji}>
+								<EmojiEmotionsIcon sx={{ color: composerAccents.feeling }} />
 							</IconButton>
 						</Box>
 						<Box>
@@ -441,12 +413,9 @@ export default function EditPost(props: IHandle & Idata) {
 								variant="contained"
 								onClick={updatePost}
 								sx={{
-									backgroundColor: "#8E51E2",
-									color: "white",
-									"&:hover": {
-										color: "black",
-										backgroundColor: "#E1E1E1",
-									},
+									backgroundColor: "primary.main",
+									color: "primary.contrastText",
+									"&:hover": { backgroundColor: "primary.dark" },
 								}}
 								type="submit"
 							>
@@ -457,7 +426,7 @@ export default function EditPost(props: IHandle & Idata) {
 					{previewImages.length !== 0 && (
 						<Box>
 							<Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-								<IconButton onClick={handleClearImage}>
+								<IconButton aria-label="Remove photos" onClick={handleClearImage}>
 									<CancelIcon />
 								</IconButton>
 							</Box>
@@ -468,7 +437,7 @@ export default function EditPost(props: IHandle & Idata) {
 							>
 								{previewImages.map((image, index) => (
 									<ImageListItem key={index}>
-										<img src={image} alt={`Preview ${index}`} loading="lazy" />
+										<img src={image} alt={`Selected photo ${index + 1}`} loading="lazy" />
 									</ImageListItem>
 								))}
 							</ImageList>

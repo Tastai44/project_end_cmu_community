@@ -20,7 +20,6 @@ import {
 } from "@mui/material";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
-import emojiData from "emoji-datasource-facebook";
 import LockIcon from "@mui/icons-material/Lock";
 import GroupIcon from "@mui/icons-material/Group";
 import PublicIcon from "@mui/icons-material/Public";
@@ -28,29 +27,17 @@ import CancelIcon from "@mui/icons-material/Cancel";
 import Divider from "@mui/material/Divider";
 import AddTaskIcon from "@mui/icons-material/AddTask";
 import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
-import "firebase/database";
 import { Post, PostReport } from "../../interface/PostContent";
 
-import { dbFireStore } from "../../config/firebase";
-import {
-	collection,
-	query,
-	getDocs,
-	doc,
-	where,
-	getDoc,
-	deleteDoc,
-	updateDoc,
-	onSnapshot,
-	orderBy
-} from "firebase/firestore";
 import PopupAlert from "../PopupAlert";
 import { styleBoxPop } from "../../utils/styleBox";
 import ReasonContent from "./ReasonContent";
 import { User } from "../../interface/User";
+import { api } from "../../data";
+import { emojiName } from "../../helper/emoji";
 
 const Item = styled(Box)(({ theme }) => ({
-	backgroundColor: theme.palette.mode === "dark" ? "#1A2027" : "#fff",
+	backgroundColor: theme.palette.background.paper,
 	...theme.typography.body2,
 	padding: theme.spacing(1),
 	color: theme.palette.text.secondary,
@@ -75,22 +62,11 @@ export default function ReasonContainer(props: IData & IFunction) {
 	const [inFoUser, setInFoUser] = useState<User[]>([]);
 
 	useEffect(() => {
-		const q = query(
-			collection(dbFireStore, "posts"),
-			where("id", "==", props.postId),
-			orderBy("createAt", "desc")
-		);
-
-		const unsubscribe = onSnapshot(
-			q,
-			(snapshot) => {
-				const queriedData = snapshot.docs.map((doc) => doc.data() as Post);
+		const unsubscribe = api.posts.watchOne(props.postId, (item) => {
+			const queriedData = item ? [item] : [];
+				
 				setPostData(queriedData);
-			},
-			(error) => {
-				console.error("Error fetching data:", error);
-			}
-		);
+			});
 
 		return () => {
 			unsubscribe();
@@ -100,19 +76,8 @@ export default function ReasonContainer(props: IData & IFunction) {
 	useEffect(() => {
 		const fetchData = async () => {
 			try {
-				const q = query(
-					collection(dbFireStore, "users"),
-					where("uid", "==", props.owner)
-				);
-				const querySnapshot = await getDocs(q);
-				const queriedData = querySnapshot.docs.map(
-					(doc) =>
-					({
-						uid: doc.id,
-						...doc.data(),
-					} as User)
-				);
-				setInFoUser(queriedData);
+				const queriedData = await api.users.get(props.owner);
+				setInFoUser(queriedData ? [queriedData] : []);
 			} catch (error) {
 				console.error("Error fetching data:", error);
 			}
@@ -127,33 +92,20 @@ export default function ReasonContainer(props: IData & IFunction) {
 		setAnchorElUser(null);
 	};
 
-	const convertEmojiCodeToName = (emojiCode: string): string | undefined => {
-		const emoji = emojiData.find((data) => data.unified === emojiCode);
-		return emoji ? emoji.name : undefined;
-	};
+	const convertEmojiCodeToName = emojiName;
 
 	const handleDeleteNoti = async (pId: string) => {
 		try {
-			const notiData = await getDocs(
-				query(collection(dbFireStore, "notifications"), where("contentId", "==", pId))
-			);
-
-			if (!notiData.empty) {
-				const docSnap = notiData.docs[0];
-				await deleteDoc(docSnap.ref);
-				console.log("Delete noti successfully");
-			} else {
-				console.log("Notification not found for the given contentId");
-			}
+			await api.notifications.removeByContent(pId);
+			console.log("Delete noti successfully");
 		} catch (error) {
 			console.error("Error handling delete notification: ", error);
 		}
 	};
 
 	const handleDelete = (pId: string) => {
-		const postRef = doc(dbFireStore, "posts", pId);
-		getDoc(postRef);
-		deleteDoc(postRef)
+		api.posts.get(pId);
+		api.posts.remove(pId)
 			.then(() => {
 				PopupAlert("Post deleted successfully", "success");
 				handleDeleteNoti(pId);
@@ -166,22 +118,20 @@ export default function ReasonContainer(props: IData & IFunction) {
 	const handleApprove = async (id: string) => {
 		const IndexReport = props.reportPost.findIndex((index) => index.postId === props.postId);
 		try {
-			const queryPost = query(collection(dbFireStore, "posts"), where("id", "==", id));
-			const querySnapshot = await getDocs(queryPost);
-
-			const doc = querySnapshot.docs[0];
-			if (doc.exists()) {
-				const postData = { id: doc.id, ...doc.data() } as Post;
+			const doc = await api.posts.get(id);
+			if (doc) {
+				const postData = { ...doc } as Post;
 				const updateReport = [...postData.reportPost];
 				updateReport.splice(IndexReport, 1);
 				const updatedData = { ...postData, reportPost: updateReport };
-				await updateDoc(doc.ref, updatedData);
+				await api.posts.update(id, updatedData);
 				PopupAlert("Report approved successfully", "success");
 			} else {
 				PopupAlert("No post found with the specified ID", "error");
 			}
 		} catch (error) {
 			console.error("Error approving report:", error);
+			PopupAlert("Couldn't update the report. Please try again.", "error");
 		}
 	};
 
@@ -193,8 +143,8 @@ export default function ReasonContainer(props: IData & IFunction) {
 				aria-labelledby="modal-modal-title"
 				aria-describedby="modal-modal-description"
 			>
-				<Box sx={styleBoxPop}>
-					<IconButton onClick={props.handleCloseReason}>
+				<Box sx={{ ...styleBoxPop, p: { xs: 2, md: 4 } }}>
+					<IconButton aria-label="Close" onClick={props.handleCloseReason}>
 						<CancelIcon />
 					</IconButton>
 					{postData
@@ -288,7 +238,7 @@ export default function ReasonContainer(props: IData & IFunction) {
 																}
 															/>
 															<ListItemAvatar>
-																<IconButton onClick={handleOpenUserMenu}>
+																<IconButton aria-label="More options" onClick={handleOpenUserMenu}>
 																	<MoreHorizIcon />
 																</IconButton>
 																<Menu
@@ -363,7 +313,7 @@ export default function ReasonContainer(props: IData & IFunction) {
 													</Box>
 												</Box>
 												<Divider
-													style={{ background: "#EAEAEA", marginBottom: 10 }}
+													style={{ background: "var(--app-divider)", marginBottom: 10 }}
 												/>
 												<CardActions
 													disableSpacing
@@ -374,21 +324,21 @@ export default function ReasonContainer(props: IData & IFunction) {
 												>
 													<Button
 														aria-label="add to favorites"
-														sx={{ color: "grey" }}
+														sx={{ color: "var(--app-text-secondary)" }}
 													>
 														<FlagOutlinedIcon />
 													</Button>
 													<Box>
 														<Button
 															aria-label="add to favorites"
-															sx={{ color: "grey" }}
+															sx={{ color: "var(--app-text-secondary)" }}
 														>
 															{props.reportPost.length} Reports
 														</Button>
 													</Box>
 												</CardActions>
 												<Divider
-													style={{ background: "#EAEAEA", marginBottom: 10 }}
+													style={{ background: "var(--app-divider)", marginBottom: 10 }}
 												/>
 												<Box
 													sx={{

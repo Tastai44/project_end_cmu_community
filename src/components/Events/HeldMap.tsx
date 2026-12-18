@@ -18,7 +18,7 @@ export default function HeldMap() {
                     sx={{
                         textAlign: "left",
                         padding: "10px",
-                        color: "#727272",
+                        color: "var(--app-text-secondary)",
                     }}
                 >
                     Angkaew Reservoir RX42+535 ซอย สุโขทัย 5 Tambon Su Thep, Mueang Chiang
@@ -41,7 +41,7 @@ export default function HeldMap() {
                     sx={{
                         textAlign: "left",
                         padding: "10px",
-                        color: "#727272",
+                        color: "var(--app-text-secondary)",
                     }}
                 >
                     <CardMedia

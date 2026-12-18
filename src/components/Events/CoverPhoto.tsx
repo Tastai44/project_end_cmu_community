@@ -2,38 +2,29 @@ import { useState } from "react";
 import {
     Box,
     Button,
-    Card,
-    CardMedia,
+    Chip,
     Divider,
-    IconButton,
+    Link,
     Modal,
+    Paper,
+    Typography,
 } from "@mui/material";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
 import FavoriteIcon from "@mui/icons-material/Favorite";
 import ShareIcon from "@mui/icons-material/Share";
 import DateRangeIcon from "@mui/icons-material/DateRange";
 
-import "firebase/database";
-import { dbFireStore } from "../../config/firebase";
-import {
-    collection,
-    query,
-    getDocs,
-    updateDoc,
-    doc,
-    where,
-    arrayUnion,
-    deleteDoc,
-    getDoc,
-} from "firebase/firestore";
 import { EventPost, Interest } from "../../interface/Event";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import BorderColorOutlinedIcon from "@mui/icons-material/BorderColorOutlined";
 import { NavLink, useNavigate } from "react-router-dom";
 import EditEvent from "./EditEvent";
 import PopupAlert from "../PopupAlert";
-import { themeApp } from "../../utils/Theme";
+import { eventDate } from "../../helper/eventDate";
+import { useImageUrls } from "../../hooks/useImageUrls";
 import AskPopDeleteEvent from "./AskPopDeleteEvent";
+import { api } from "../../data";
+import { hashtagPath } from "../../helper/textMatch";
 
 interface IData {
     eventId: string;
@@ -62,6 +53,15 @@ export default function ProCoverImage(props: IData & IFunction) {
     const userInfo = JSON.parse(localStorage.getItem("user") || "null");
     const IsOwner = userInfo.uid === props.owner;
     const isInterest = props.interest.some((f) => f.interestBy === userInfo.uid);
+    const { urlFor } = useImageUrls();
+    const cover = urlFor(props.coverPhoto);
+    const start = eventDate(props.startDate);
+    const end = eventDate(props.endDate);
+    const day = (date: Date) => date.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+    const when = start
+        ? `${day(start)}${props.startTime ? `, ${props.startTime}` : ""} – ${end && end.toDateString() !== start.toDateString() ? `${day(end)}, ` : ""}${props.endTime ?? ""}`
+        : `${props.startDate} ${props.startTime}`;
+    const secondarySx = { bgcolor: "var(--app-surface-strong)", color: "var(--app-text)", "&:hover": { bgcolor: "var(--app-divider)" } };
     const [open, setOpen] = useState(false);
     const [openAskPop, setOpenAskPop] = useState(false);
 
@@ -70,52 +70,44 @@ export default function ProCoverImage(props: IData & IFunction) {
 
     const navigate = useNavigate();
     const increaseInterest = async () => {
-        const eventtsCollection = collection(dbFireStore, "events");
         const updateInterest = {
             interestBy: userInfo.uid,
             createdAt: new Date().toLocaleString(),
         };
-        const postRef = doc(eventtsCollection, props.eventId);
-        await updateDoc(postRef, {
-            interest: arrayUnion(updateInterest),
-        });
+        await api.events.addInterest(props.eventId, updateInterest);
     };
 
     const decreaseInterest = async (id: string) => {
         const IndexLike = props.interest.findIndex((f) => f.interestBy === userInfo.uid);
         try {
-            const q = query(
-                collection(dbFireStore, "events"),
-                where("eventId", "==", id)
-            );
-            const querySnapshot = await getDocs(q);
-            const doc = querySnapshot.docs[0];
-            if (doc.exists()) {
-                const eventData = { eventId: doc.id, ...doc.data() } as EventPost;
+            const doc = await api.events.get(id);
+            if (doc) {
+                const eventData = { ...doc } as EventPost;
                 const updatedLike = [...eventData.interest];
                 updatedLike.splice(IndexLike, 1);
                 const updatedData = { ...eventData, interest: updatedLike };
-                await updateDoc(doc.ref, updatedData);
+                await api.events.update(id, updatedData);
             } else {
                 console.log("No event found with the specified ID");
             }
         } catch (error) {
             console.error("Error deleting interest:", error);
+            PopupAlert("Couldn't update your interest. Please try again.", "error");
         }
     };
 
     const handleDelete = (eId: string) => {
-        const postRef = doc(dbFireStore, "events", eId);
-        getDoc(postRef)
+        api.events.get(eId)
             .then((docSnap) => {
-                if (docSnap.exists() && docSnap.data().owner === userInfo.uid) {
-                    deleteDoc(postRef)
+                if (docSnap && docSnap.owner === userInfo.uid) {
+                    api.events.remove(eId)
                         .then(() => {
                             navigate("/events");
                             PopupAlert("Deleted an event successfully", "success");
                         })
                         .catch((error) => {
                             console.error("Error deleting Event: ", error);
+                            PopupAlert("Couldn't delete the event. Please try again.", "error");
                         });
                 } else {
                     console.log("You don't have permission to delete this Event");
@@ -123,6 +115,7 @@ export default function ProCoverImage(props: IData & IFunction) {
             })
             .catch((error) => {
                 console.error("Error fetching Event: ", error);
+                PopupAlert("Couldn't delete the event. Please try again.", "error");
             });
     };
 
@@ -166,181 +159,69 @@ export default function ProCoverImage(props: IData & IFunction) {
                 </Box>
             </Modal>
 
-            <Card sx={{
-                maxWidth: "100%"
-            }}>
-                <CardMedia
-                    sx={{ height: 300, borderRadius: "10px" }}
-                    image={props.imageUrls.find((item) => item.includes(props.coverPhoto ?? ""))}
-                    title="green iguana"
-                />
-            </Card>
             <Box
+                role={cover ? "img" : undefined}
+                aria-label={cover ? `Cover photo of ${props.title}` : undefined}
                 sx={{
-                    display: "flex",
-                    justifyContent: "center",
-                    marginTop: "-50px"
+                    height: { xs: 180, sm: 240, md: 300 },
+                    borderRadius: { xs: 0, md: "0 0 12px 12px" },
+                    bgcolor: "var(--app-primary-soft)",
+                    backgroundImage: cover ? `url("${cover}")` : "none",
+                    backgroundSize: "cover",
+                    backgroundPosition: "center",
                 }}
-            >
-                <Card sx={{
-                    borderRadius: "10px", width: "95%", backgroundColor: "white", display: "flex", [themeApp.breakpoints.down("md")]: {
-                        background: "linear-gradient(to bottom, rgba(0, 0, 0, 1), rgba(255, 255, 255, 1))",
-                        width: "100%",
-                    }
-                }}>
-                    <Box sx={{
-                        display: "flex", flexDirection: "column", width: "100%",
-                        [themeApp.breakpoints.down("lg")]: {
-                            textAlign: "center"
-                        }
-                    }}>
-                        <Box
-                            sx={{
-                                mt: 1,
-                                ml: 1,
-                                display: "flex",
-                                justifyContent: "flex-start",
-                                fontSize: "25px",
-                                [themeApp.breakpoints.down("md")]: {
-                                    justifyContent: "center",
-                                    color: "white",
-                                    fontWeight: "bold",
-                                }
-                            }}
-                        >
-                            {props.title}
-                        </Box>
-                        <Box
-                            sx={{
-                                display: "flex",
-                                justifyContent: "space-between",
-                                alignItems: "center",
-                                width: "100%",
-                                [themeApp.breakpoints.down("md")]: {
-                                    flexWrap: "wrap",
-                                    justifyContent: "center",
-                                }
-                            }}
-                        >
-                            <Box sx={{ ml: 1 }}>
-                                <NavLink
-                                    to={`https://www.google.com/search?q=${props.location}`}
-                                    target="_blank"
-                                >
-                                    <Button startIcon={<LocationOnIcon />}>
-                                        {props.location}
-                                    </Button>
-                                </NavLink>
-                            </Box>
-                            <Box
-                                sx={{ display: "flex", gap: 0.5, m: 1, alignItems: "center" }}
-                            >
-                                <IconButton size="large" onClick={props.handleOpenShare}>
-                                    <ShareIcon />
-                                </IconButton>
-                                <Button
-                                    size="small"
-                                    variant="outlined"
-                                    sx={{
-                                        fontSize: "16px",
-                                        backgroundColor: isInterest
-                                            ? "primary.main"
-                                            : !isInterest
-                                                ? "white"
-                                                : "white",
-                                        color: isInterest
-                                            ? "white"
-                                            : !isInterest
-                                                ? "black"
-                                                : "black",
-                                        border: "1px solid #8E51E2",
-                                        "&:hover": {
-                                            color: "white",
-                                            border: "1px solid",
-                                            backgroundColor: "primary.main",
-                                        },
-                                    }}
-                                    onClick={
-                                        isInterest
-                                            ? () => decreaseInterest(props.eventId)
-                                            : () => increaseInterest()
-                                    }
-                                    startIcon={<FavoriteIcon sx={{ width: "16px" }} />}
-                                >
-                                    {isInterest ? "Interested" : "Interest"}
-                                </Button>
-                                {IsOwner ? (
-                                    <>
-                                        <Button
-                                            onClick={handleOpen}
-                                            size="small"
-                                            variant="text"
-                                            sx={{
-                                                fontSize: "16px",
-                                                backgroundColor: "primary.main",
-                                                color: "white",
-                                                "&:hover": {
-                                                    color: "white",
-                                                    backgroundColor: "grey",
-                                                },
-                                            }}
-                                            startIcon={
-                                                <BorderColorOutlinedIcon sx={{ width: "16px" }} />
-                                            }
-                                        >
-                                            Edit
-                                        </Button>
-                                        <Button
-                                            onClick={() => setOpenAskPop(true)}
-                                            size="small"
-                                            variant="text"
-                                            sx={{
-                                                fontSize: "16px",
-                                                backgroundColor: "grey",
-                                                color: "white",
-                                                "&:hover": {
-                                                    color: "black",
-                                                    backgroundColor: "primary.contrastText",
-                                                },
-                                            }}
-                                            startIcon={
-                                                <DeleteOutlineOutlinedIcon sx={{ width: "16px" }} />
-                                            }
-                                        >
-                                            Delete
-                                        </Button>
-                                    </>
-                                ) : null}
-                            </Box>
-                        </Box>
-                        <Divider light sx={{ mb: 1 }} />
-                        <Box sx={{
-                            display: "flex", justifyContent: "space-between",
-                            [themeApp.breakpoints.down("lg")]: {
-                                flexWrap: "wrap"
-                            }
-                        }}>
-                            <Box sx={{ display: "flex", gap: 1, m: 1, alignItems: "center" }}>
-                                <DateRangeIcon />
-                                <div>
-                                    <b>Start:</b> {props.startDate}, {props.startTime} | <b>End:</b> {props.endDate}
-                                    , {props.endTime}
-                                </div>
-                            </Box>
-
-                            <Box sx={{ display: "flex", gap: 1, m: 1, alignItems: "center" }}>
-                                {/* <TagIcon /> */}
-                                <div>
-                                    <NavLink to={`/hashtag/${props.topic}`}>
-                                        {props.topic}
-                                    </NavLink> | {props.ageRage}+ | {props.status}
-                                </div>
-                            </Box>
-
-                        </Box>
-                    </Box>
-                </Card>
-            </Box>
+            />
+            <Paper sx={{ mx: { xs: 1, md: 3 }, mt: { xs: -4, md: -6 }, position: "relative", p: { xs: 2, md: 2.5 } }}>
+                <Typography sx={{ color: "error.main", fontWeight: 700, fontSize: 15, display: "flex", alignItems: "center", gap: 0.75 }}>
+                    <DateRangeIcon sx={{ fontSize: 18 }} aria-hidden />
+                    {when}
+                </Typography>
+                <Typography variant="h1" sx={{ fontSize: { xs: 22, md: 28 }, mt: 0.5, overflowWrap: "anywhere" }}>
+                    {props.title}
+                </Typography>
+                {props.location && (
+                    <Link
+                        href={`https://www.google.com/search?q=${encodeURIComponent(props.location)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        underline="hover"
+                        sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, mt: 0.5, minHeight: 24, fontWeight: 600 }}
+                    >
+                        <LocationOnIcon sx={{ fontSize: 18 }} aria-hidden />
+                        {props.location}
+                    </Link>
+                )}
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 1.5 }}>
+                    {props.topic && <Chip size="small" label={props.topic} component={NavLink} to={hashtagPath(props.topic)} clickable />}
+                    {!!props.ageRage && <Chip size="small" label={`Ages ${props.ageRage}+`} />}
+                    {props.status && <Chip size="small" label={props.status} />}
+                    <Chip size="small" label={`${props.interest.length} interested`} />
+                </Box>
+                <Divider sx={{ my: 1.5 }} />
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+                    <Button
+                        variant={isInterest ? "contained" : "outlined"}
+                        startIcon={<FavoriteIcon />}
+                        aria-pressed={isInterest}
+                        onClick={isInterest ? () => decreaseInterest(props.eventId) : () => increaseInterest()}
+                    >
+                        {isInterest ? "Interested" : "Interested?"}
+                    </Button>
+                    <Button startIcon={<ShareIcon />} onClick={props.handleOpenShare} sx={secondarySx}>
+                        Share
+                    </Button>
+                    {IsOwner && (
+                        <>
+                            <Button startIcon={<BorderColorOutlinedIcon />} onClick={handleOpen} sx={secondarySx}>
+                                Edit
+                            </Button>
+                            <Button startIcon={<DeleteOutlineOutlinedIcon />} onClick={() => setOpenAskPop(true)} sx={secondarySx}>
+                                Delete
+                            </Button>
+                        </>
+                    )}
+                </Box>
+            </Paper>
         </div>
     );
 }

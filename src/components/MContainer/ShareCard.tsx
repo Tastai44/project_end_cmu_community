@@ -5,7 +5,9 @@ import {
     Avatar,
     Button,
     Typography,
-    Divider,
+    IconButton,
+    ListItemIcon,
+    ListItemText,
     Modal,
     FormControl,
     InputLabel,
@@ -18,16 +20,13 @@ import { IFriendList, User } from "../../interface/User";
 import LockIcon from "@mui/icons-material/Lock";
 import GroupIcon from "@mui/icons-material/Group";
 import PublicIcon from "@mui/icons-material/Public";
-import "firebase/database";
-import { dbFireStore } from "../../config/firebase";
-import { collection, updateDoc, doc, arrayUnion, getDoc, onSnapshot, orderBy, query, where } from "firebase/firestore";
 import PopupAlert from "../PopupAlert";
 import SearchBar from "../../helper/SearchBar";
 import { createNoti } from "../Functions/NotificationFunction";
-import { Post } from "../../interface/PostContent";
 import Diversity3Icon from "@mui/icons-material/Diversity3";
 import { IGroup, IShare } from "../../interface/Group";
-import { themeApp } from "../../utils/Theme";
+import CloseIcon from "@mui/icons-material/Close";
+import { api } from "../../data";
 
 const columns: GridColDef[] = [
     { field: "id", headerName: "ID", flex: 1 },
@@ -76,40 +75,18 @@ export default function ShareCard(props: IData & IFunction) {
     const [selectedRows, setSelectedRows] = useState<GridRowId[]>([]);
 
     useEffect(() => {
-        const fetchData = query(
-            collection(dbFireStore, "groups"),
-            where("members", "array-contains", userInfo.uid),
-            orderBy("createAt", "desc")
-        );
-        const unsubscribe = onSnapshot(
-            fetchData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as IGroup);
+        const unsubscribe = api.groups.watch({ member: userInfo.uid }, (queriedData) => {
                 setGroupData(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data", error);
-            }
-        );
+            });
         return () => {
             unsubscribe();
         };
     }, [userInfo.uid]);
 
     useEffect(() => {
-        const queryData = query(
-            collection(dbFireStore, "users"),
-        );
-        const unsubscribe = onSnapshot(
-            queryData,
-            (snapshot) => {
-                const queriedData = snapshot.docs.map((doc) => doc.data() as User);
+        const unsubscribe = api.users.watch({}, (queriedData) => {
                 setInFoUser(queriedData);
-            },
-            (error) => {
-                console.error("Error fetching data: ", error);
-            }
-        );
+            });
         return () => {
             unsubscribe();
         };
@@ -145,22 +122,21 @@ export default function ShareCard(props: IData & IFunction) {
 
     const handleShare = async () => {
         try {
-            const postsCollection = collection(dbFireStore, "posts");
-            const postRef = doc(postsCollection, props.postId);
             const getRowsId = selectedRows.map((rowId) => rowId);
             const filterRowsData = rows.filter((row) =>
                 getRowsId.includes(row.id ? row.id : "")
             );
 
-            const postSnapshot = await getDoc(postRef);
-            const postExists = postSnapshot.exists();
+            const postSnapshot = await api.posts.get(props.postId ?? "");
+            const postExists = !!postSnapshot;
 
             if (!postExists) {
                 console.error("Post not found");
+                PopupAlert("Couldn't share the post. Please try again.", "error");
                 return;
             }
 
-            const post = postSnapshot.data() as Post;
+            const post = postSnapshot;
 
             const existingShareIndex = post.shareUsers.some((share) => (
                 (share.shareBy === userInfo.uid && share.shareTo === userInfo.uid) &&
@@ -187,16 +163,14 @@ export default function ShareCard(props: IData & IFunction) {
                         createNoti(
                             (props.postId ?? ""), ` shared ${props.postCaption}`, userInfo.uid, status, [filterRowsData[i].uid], filterRowsData[i].uid
                         );
-                        await updateDoc(postRef, {
-                            participants: arrayUnion(filterRowsData[i].uid),
-                            shareUsers: arrayUnion(updateShare),
-                        });
+                        await api.posts.addShare(props.postId ?? "", updateShare, filterRowsData[i].uid);
                     }
                     props.handleCloseShare();
                     setSelectedRows([]);
                     PopupAlert("Share successfully", "success");
                 } catch (error) {
                     console.error("Error share", error);
+                    PopupAlert("Couldn't share the post. Please try again.", "error");
                 }
             } else {
                 const updateShare = {
@@ -205,10 +179,7 @@ export default function ShareCard(props: IData & IFunction) {
                     status: status,
                     createdAt: new Date().toLocaleString(),
                 };
-                await updateDoc(postRef, {
-                    participants: arrayUnion(userInfo.uid),
-                    shareUsers: arrayUnion(updateShare),
-                });
+                await api.posts.addShare(props.postId ?? "", updateShare, userInfo.uid);
                 createNoti(
                     (props.postId ?? ""), ` shared ${props.postCaption}`, userInfo.uid, status,
                     [
@@ -220,28 +191,28 @@ export default function ShareCard(props: IData & IFunction) {
             }
         } catch (error) {
             console.error("Error sharing:", error);
+            PopupAlert("Couldn't share the post. Please try again.", "error");
         }
     };
 
 
     const handleShareEvent = async () => {
         try {
-            const eventCollection = collection(dbFireStore, "events");
             const getRowsId = selectedRows.map((rowId) => rowId);
-            const eventRef = doc(eventCollection, props.eventId);
             const filterRowsData = rows.filter((row) =>
                 getRowsId.includes(row.id ? row.id : "")
             );
 
-            const eventSnapshot = await getDoc(eventRef);
-            const eventExists = eventSnapshot.exists();
+            const eventSnapshot = await api.events.get(props.eventId ?? "");
+            const eventExists = !!eventSnapshot;
 
             if (!eventExists) {
                 console.error("Post not found");
+                PopupAlert("Couldn't share the event. Please try again.", "error");
                 return;
             }
 
-            const event = eventSnapshot.data() as Post;
+            const event = eventSnapshot;
 
             const existingShareIndex = event.shareUsers.some((share) => (
                 (share.shareBy === userInfo.uid && share.shareTo === userInfo.uid) &&
@@ -266,16 +237,13 @@ export default function ShareCard(props: IData & IFunction) {
                             status: status,
                             createdAt: new Date().toLocaleString(),
                         };
-                        const eventRef = doc(eventCollection, props.eventId);
-                        await updateDoc(eventRef, {
-                            participants: arrayUnion(filterRowsData[i].uid),
-                            shareUsers: arrayUnion(updatedEvent),
-                        });
+                        await api.events.addShare(props.eventId ?? "", updatedEvent, filterRowsData[i].uid);
                     }
                     props.handleCloseShare();
                     PopupAlert("Share successfully", "success");
                 } catch (error) {
                     console.error("Error share", error);
+                    PopupAlert("Couldn't share the event. Please try again.", "error");
                 }
             } else {
                 const updatedEvent = {
@@ -284,16 +252,13 @@ export default function ShareCard(props: IData & IFunction) {
                     status: status,
                     createdAt: new Date().toLocaleString(),
                 };
-                const eventRef = doc(eventCollection, props.eventId);
-                await updateDoc(eventRef, {
-                    participants: arrayUnion(userInfo.uid),
-                    shareUsers: arrayUnion(updatedEvent),
-                });
+                await api.events.addShare(props.eventId ?? "", updatedEvent, userInfo.uid);
                 props.handleCloseShare();
                 PopupAlert("Share successfully", "success");
             }
         } catch (error) {
             console.error(error);
+            PopupAlert("Couldn't share the event. Please try again.", "error");
         }
     };
 
@@ -303,112 +268,59 @@ export default function ShareCard(props: IData & IFunction) {
     };
 
     return (
-        <Modal open={props.openShare} onClose={props.handleCloseShare}>
+        <Modal open={props.openShare} onClose={props.handleCloseShare} aria-labelledby="share-dialog-title">
             <Box sx={styleTable}>
-                <Box
-                    sx={{
-                        color: "black",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        mb: 1,
-                    }}
-                >
-                    <Typography
-                        id="modal-modal-title"
-                        variant="h5"
-                        sx={{
-                            color: "black", [themeApp.breakpoints.down("md")]: {
-                                fontSize: "16px"
-                            },
-                        }}
-                    >
-                        Share Lists
+                <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1.5 }}>
+                    <Typography id="share-dialog-title" variant="h3" component="h2">
+                        Share
                     </Typography>
-                    <Box sx={{ display: "flex", alignItems: "center", }}>
-                        <FormControl size="small" sx={{ width: "120px" }}>
-                            <InputLabel id="demo-simple-select">Status</InputLabel>
-                            <Select
-                                label="Status"
-                                labelId="demo-simple-select-label"
-                                id="demo-simple-select"
-                                value={status}
-                                onChange={handleChange}
-                            >
-                                <MenuItem value={"Private"}>
-                                    <Box
-                                        sx={{
-                                            display: "flex",
-                                            alignContent: "end",
-                                            gap: 0.5,
-                                            [themeApp.breakpoints.down("md")]: {
-                                                fontSize: "14px",
-                                                display: "flex",
-                                                alignItems: "center"
-                                            },
-                                        }}
-                                    >
-                                        <LockIcon sx={{
-                                            [themeApp.breakpoints.down("md")]: {
-                                                fontSize: "14px"
-                                            },
-                                        }} /> Private
-                                    </Box>
-                                </MenuItem>
-                                <MenuItem value={"Friend"}>
-                                    <Box
-                                        sx={{
-                                            display: "flex",
-                                            alignContent: "end",
-                                            gap: 0.5,
-                                        }}
-                                    >
-                                        <GroupIcon /> Friend
-                                    </Box>
-                                </MenuItem>
-                                <MenuItem value={"Group"}>
-                                    <Box
-                                        sx={{
-                                            display: "flex",
-                                            alignContent: "end",
-                                            gap: 0.5,
-                                        }}
-                                    >
-                                        <Diversity3Icon /> Group
-                                    </Box>
-                                </MenuItem>
-                                <MenuItem value={"Public"}>
-                                    <Box
-                                        sx={{
-                                            display: "flex",
-                                            alignContent: "end",
-                                            gap: 0.5,
-                                        }}
-                                    >
-                                        <PublicIcon /> Public
-                                    </Box>
-                                </MenuItem>
-                            </Select>
-                        </FormControl>
-                        <Box sx={{
-                            [themeApp.breakpoints.down("md")]: {
-                                width: "100px"
-                            },
-                        }}>
+                    <IconButton onClick={props.handleCloseShare} aria-label="Close" sx={{ bgcolor: "var(--app-surface-strong)" }}>
+                        <CloseIcon />
+                    </IconButton>
+                </Box>
+                <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1, mb: 1 }}>
+                    <FormControl size="small" sx={{ minWidth: 160 }}>
+                        <InputLabel id="share-to-label">Share to</InputLabel>
+                        <Select
+                            label="Share to"
+                            labelId="share-to-label"
+                            value={status}
+                            onChange={handleChange}
+                            renderValue={(value) => ({ Private: "Only me", Friend: "Friends", Group: "Groups", Public: "Public" } as Record<string, string>)[value] ?? value}
+                        >
+                            <MenuItem value={"Public"}>
+                                <ListItemIcon sx={{ minWidth: 32 }}><PublicIcon fontSize="small" /></ListItemIcon>
+                                <ListItemText primary="Public" secondary="Anyone on CMU Explore" />
+                            </MenuItem>
+                            <MenuItem value={"Friend"}>
+                                <ListItemIcon sx={{ minWidth: 32 }}><GroupIcon fontSize="small" /></ListItemIcon>
+                                <ListItemText primary="Friends" secondary="Choose friends to send it to" />
+                            </MenuItem>
+                            <MenuItem value={"Group"}>
+                                <ListItemIcon sx={{ minWidth: 32 }}><Diversity3Icon fontSize="small" /></ListItemIcon>
+                                <ListItemText primary="Groups" secondary="Choose groups to post it in" />
+                            </MenuItem>
+                            <MenuItem value={"Private"}>
+                                <ListItemIcon sx={{ minWidth: 32 }}><LockIcon fontSize="small" /></ListItemIcon>
+                                <ListItemText primary="Only me" secondary="Shows only on your profile" />
+                            </MenuItem>
+                        </Select>
+                    </FormControl>
+                    {(status === "Friend" || status === "Group") && (
+                        <Box sx={{ flex: "1 1 160px" }}>
                             <SearchBar
                                 searchValue={searchValue}
                                 handleSearch={handleSearch}
-                                backgroupColor={'#F1F1F1'}
+                                label="Search where to share"
+                                backgroupColor={"var(--app-surface)"}
                             />
                         </Box>
-
-                    </Box>
+                    )}
                 </Box>
-                <Divider sx={{ background: "grey", mb: 1 }} />
 
                 {status === "Public" || status === "Private" ? (
-                    <Typography sx={{ color: "black" }}>
-                        {status == "Private" ? `This content will present only on your feed` : `This content will present on public feed`}
+                    <Typography variant="body1" color="text.secondary" sx={{ py: 2 }}>
+                        {status == "Private" ? "This will show only on your own profile." : "This will show in everyone's feed."}
                     </Typography>
                 ) : status === "Friend" ? (
                     <Box
@@ -471,12 +383,9 @@ export default function ShareCard(props: IData & IFunction) {
                 >
                     <Button
                         sx={{
-                            backgroundColor: "grey",
-                            color: "white",
-                            "&:hover": {
-                                color: "black",
-                                backgroundColor: "#E1E1E1",
-                            },
+                            backgroundColor: "var(--app-surface-strong)",
+                            color: "var(--app-text)",
+                            "&:hover": { backgroundColor: "var(--app-divider)" },
                         }}
                         onClick={props.handleCloseShare}
                     >
@@ -487,12 +396,9 @@ export default function ShareCard(props: IData & IFunction) {
                             props.postId ? () => handleShare() : () => handleShareEvent()
                         }
                         sx={{
-                            backgroundColor: "#8E51E2",
-                            color: "white",
-                            "&:hover": {
-                                color: "black",
-                                backgroundColor: "#E1E1E1",
-                            },
+                            backgroundColor: "primary.main",
+                            color: "primary.contrastText",
+                            "&:hover": { backgroundColor: "primary.dark" },
                         }}
                     >
                         Share

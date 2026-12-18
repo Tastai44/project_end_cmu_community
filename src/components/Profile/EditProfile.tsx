@@ -1,278 +1,201 @@
-import { useState, ChangeEvent } from "react";
+import { useState, ChangeEvent, FormEvent } from "react";
 import {
-    Button,
-    Divider,
-    FormControl,
-    InputLabel,
-    MenuItem,
-    Select,
-    SelectChangeEvent,
-    TextField,
+    Autocomplete,
     Box,
-    Typography,
-    Autocomplete
+    Button,
+    Dialog,
+    DialogActions,
+    DialogContent,
+    DialogTitle,
+    IconButton,
+    InputAdornment,
+    MenuItem,
+    TextField,
+    useMediaQuery,
+    useTheme,
 } from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
 import { User } from "../../interface/User";
-import "firebase/database";
-import { dbFireStore } from "../../config/firebase";
-import {
-    updateDoc,
-    collection,
-    query,
-    where,
-    getDocs,
-} from "firebase/firestore";
-import { styleEditProfile } from "../../utils/styleBox";
-import { themeApp } from "../../utils/Theme";
 import PopupAlert from "../PopupAlert";
 import { faculties } from "../../helper/Faculties";
+import { api } from "../../data";
 
-interface Ihandle {
-    closeEdit: () => void;
+const ABOUT_MAX = 300;
+const YEARS = ["1", "2", "3", "4", "5", "6"];
+const STATUSES = [
+    { value: "Single", label: "Single" },
+    { value: "In relationship", label: "In a relationship" },
+    { value: "Undefined", label: "Prefer not to say" },
+];
+
+interface EditProfileProps {
+    open: boolean;
+    onClose: () => void;
+    user: User;
 }
-interface IData {
-    userId?: string;
-    username: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-    aboutMe: string;
-    faculty: string;
-    instagram: string;
-    statusDefault?: string;
-    yearDefault?: string;
-}
 
-export default function BasicModal(props: Ihandle & IData) {
-    const initialState = {
-        uid: "",
-        username: props.username,
-        firstName: props.firstName,
-        lastName: props.lastName,
-        email: props.email,
-        profilePhoto: "",
-        coverPhoto: "",
-        year: "",
-        aboutMe: props.aboutMe,
-        faculty: props.faculty,
-        instagram: props.instagram,
-    };
+function EditProfileForm({ onClose, user }: Omit<EditProfileProps, "open">) {
+    const [form, setForm] = useState({
+        firstName: user.firstName ?? "",
+        lastName: user.lastName ?? "",
+        username: user.username ?? "",
+        aboutMe: user.aboutMe ?? "",
+        instagram: (user.instagram ?? "").replace(/^@/, ""),
+        year: user.year ?? "",
+        status: user.status ?? "",
+    });
+    const [faculty, setFaculty] = useState(user.faculty ?? "");
+    const [touched, setTouched] = useState(false);
+    const [saving, setSaving] = useState(false);
 
-    const [profile, setProfile] = useState<User>(initialState);
-    const [year, setYear] = useState(props.yearDefault);
-    const [status, setStatus] = useState(props.statusDefault);
-    const [faculty, setFaculty] = useState(props.faculty);
+    const firstNameError = touched && form.firstName.trim() === "";
+    const lastNameError = touched && form.lastName.trim() === "";
 
-    const clearState = () => {
-        setProfile({ ...initialState });
-    };
-
-    const handleChangeProfile = (
-        event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-    ) => {
+    const handleChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = event.target;
-        setProfile((prevPost) => ({
-            ...prevPost,
-            [name]: value,
-        }));
+        setForm((previous) => ({ ...previous, [name]: value }));
     };
 
-    const handleChangeYear = (event: SelectChangeEvent) => {
-        setYear(event.target.value as string);
-    };
-
-    const handleChangeStatus = (event: SelectChangeEvent) => {
-        setStatus(event.target.value as string);
-    };
-
-    const handleEditProfile = async () => {
-        const updatedProfile = {
-            username: profile.username ?? "",
-            firstName: profile.firstName ?? "",
-            lastName: profile.lastName ?? "",
-            email: profile.email ?? "",
-            aboutMe: profile.aboutMe ?? "",
-            faculty: faculty ?? "",
-            instagram: profile.instagram ?? "",
-            status: status ?? "",
-            year: year ?? 0,
-        };
-        console.log(props.userId, updatedProfile);
+    const handleSubmit = async (event: FormEvent) => {
+        event.preventDefault();
+        setTouched(true);
+        if (form.firstName.trim() === "" || form.lastName.trim() === "") return;
+        setSaving(true);
         try {
-            const q = query(
-                collection(dbFireStore, "users"),
-                where("uid", "==", props.userId)
-            );
-            const querySnapshot = await getDocs(q);
-            const doc = querySnapshot.docs[0];
-
-            if (doc.exists()) {
-                await updateDoc(doc.ref, updatedProfile);
-                clearState();
-                props.closeEdit();
-                PopupAlert("Edited profile successfully", "success");
-            } else {
-                console.log("Profile does not exist");
-            }
+            await api.users.update(user.uid, {
+                username: form.username.trim(),
+                firstName: form.firstName.trim(),
+                lastName: form.lastName.trim(),
+                email: user.email ?? "",
+                aboutMe: form.aboutMe.trim(),
+                faculty: faculty ?? "",
+                instagram: form.instagram.trim(),
+                status: form.status,
+                year: form.year,
+            });
+            onClose();
+            PopupAlert("Profile updated", "success");
         } catch (error) {
             console.error("Error updating profile: ", error);
-        }
-    };
-
-    const handleChangeFaclty = (
-        _event: ChangeEvent<unknown>,
-        newValue: string | null
-    ) => {
-        if (newValue) {
-            setFaculty(newValue);
+            PopupAlert("Couldn't save your profile. Please try again.", "error");
+        } finally {
+            setSaving(false);
         }
     };
 
     return (
-        <div style={{ color: "black" }}>
-            <Box sx={styleEditProfile}>
-                <Typography id="modal-modal-title" variant="h5">
-                    Edit Profile
-                </Typography>
-                <Divider sx={{ background: "grey" }} />
-                <Box sx={{ mt: 1 }}>
-                    <Box sx={{ display: "flex", gap: 1 }}>
-                        <TextField
-                            sx={{ width: 400, mb: 1 }}
-                            id="outlined-basic"
-                            label="FirstName"
-                            variant="outlined"
-                            name="firstName"
-                            onChange={handleChangeProfile}
-                            value={profile.firstName}
-                        />
-                        <TextField
-                            sx={{ width: 400, mb: 1 }}
-                            id="outlined-basic"
-                            label="LastName"
-                            variant="outlined"
-                            name="lastName"
-                            onChange={handleChangeProfile}
-                            value={profile.lastName}
-                        />
-                    </Box>
+        <Box component="form" onSubmit={handleSubmit} noValidate sx={{ display: "contents" }}>
+            <DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                <Box sx={{ display: "flex", gap: 2, flexDirection: { xs: "column", sm: "row" } }}>
                     <TextField
-                        sx={{
-                            width: 400, mb: 1, [themeApp.breakpoints.down("md")]: {
-                                width: 300,
-                            },
-                        }}
-                        id="outlined-basic"
-                        label="Username"
-                        variant="outlined"
-                        name="username"
-                        onChange={handleChangeProfile}
-                        value={profile.username}
+                        fullWidth
+                        required
+                        autoFocus
+                        label="First name"
+                        name="firstName"
+                        autoComplete="given-name"
+                        value={form.firstName}
+                        onChange={handleChange}
+                        error={firstNameError}
+                        helperText={firstNameError ? "Enter your first name" : undefined}
                     />
-                    <Box sx={{ display: "flex", gap: 1 }}>
-                        <FormControl fullWidth>
-                            <InputLabel id="demo-simple-select-label">Year</InputLabel>
-                            <Select
-                                labelId="demo-simple-select-label"
-                                id="demo-simple-select"
-                                label="Age"
-                                value={year}
-                                onChange={handleChangeYear}
-                            >
-                                <MenuItem value={1}>1</MenuItem>
-                                <MenuItem value={2}>2</MenuItem>
-                                <MenuItem value={3}>3</MenuItem>
-                                <MenuItem value={4}>4</MenuItem>
-                                <MenuItem value={5}>5</MenuItem>
-                                <MenuItem value={6}>6</MenuItem>
-                            </Select>
-                        </FormControl>
+                    <TextField
+                        fullWidth
+                        required
+                        label="Last name"
+                        name="lastName"
+                        autoComplete="family-name"
+                        value={form.lastName}
+                        onChange={handleChange}
+                        error={lastNameError}
+                        helperText={lastNameError ? "Enter your last name" : undefined}
+                    />
+                </Box>
+                <TextField
+                    fullWidth
+                    label="Username"
+                    name="username"
+                    autoComplete="username"
+                    value={form.username}
+                    onChange={handleChange}
+                    InputProps={{ startAdornment: <InputAdornment position="start">@</InputAdornment> }}
+                />
+                <TextField
+                    fullWidth
+                    multiline
+                    minRows={3}
+                    maxRows={8}
+                    label="About me"
+                    name="aboutMe"
+                    value={form.aboutMe}
+                    onChange={handleChange}
+                    inputProps={{ maxLength: ABOUT_MAX }}
+                    helperText={`${form.aboutMe.length}/${ABOUT_MAX}`}
+                    FormHelperTextProps={{ sx: { textAlign: "right" } }}
+                />
+                <Autocomplete
+                    options={faculties}
+                    value={faculty || null}
+                    onChange={(_event, value) => setFaculty(value ?? "")}
+                    isOptionEqualToValue={(option, value) => option === value}
+                    renderInput={(params) => <TextField {...params} label="Faculty" />}
+                />
+                <Box sx={{ display: "flex", gap: 2 }}>
+                    <TextField select fullWidth label="Year" name="year" value={YEARS.includes(form.year) ? form.year : ""} onChange={handleChange}>
+                        <MenuItem value="">Not set</MenuItem>
+                        {YEARS.map((year) => (
+                            <MenuItem key={year} value={year}>Year {year}</MenuItem>
+                        ))}
+                    </TextField>
+                    <TextField
+                        select
+                        fullWidth
+                        label="Relationship"
+                        name="status"
+                        value={STATUSES.some((status) => status.value === form.status) ? form.status : ""}
+                        onChange={handleChange}
+                    >
+                        <MenuItem value="">Not set</MenuItem>
+                        {STATUSES.map((status) => (
+                            <MenuItem key={status.value} value={status.value}>{status.label}</MenuItem>
+                        ))}
+                    </TextField>
+                </Box>
+                <TextField
+                    fullWidth
+                    label="Instagram"
+                    name="instagram"
+                    placeholder="username"
+                    value={form.instagram}
+                    onChange={handleChange}
+                    InputProps={{ startAdornment: <InputAdornment position="start">@</InputAdornment> }}
+                />
+            </DialogContent>
+            <DialogActions sx={{ px: 3, py: 2 }}>
+                <Button onClick={onClose} sx={{ bgcolor: "var(--app-surface-strong)", color: "var(--app-text)", "&:hover": { bgcolor: "var(--app-divider)" } }}>
+                    Cancel
+                </Button>
+                <Button type="submit" variant="contained" disabled={saving}>
+                    {saving ? "Saving…" : "Save"}
+                </Button>
+            </DialogActions>
+        </Box>
+    );
+}
 
-                        <FormControl fullWidth>
-                            <InputLabel id="demo-simple-select-label">Status</InputLabel>
-                            <Select
-                                labelId="demo-simple-select-label"
-                                id="demo-simple-select"
-                                value={status}
-                                label="Age"
-                                onChange={handleChangeStatus}
-                            >
-                                <MenuItem value={"Single"}>Single</MenuItem>
-                                <MenuItem value={"In relationship"}>In relationship</MenuItem>
-                                <MenuItem value={"Undefined"}>Undefined</MenuItem>
-                            </Select>
-                        </FormControl>
-                    </Box>
-                    <Autocomplete
-                        disablePortal
-                        id="combo-box-demo"
-                        options={faculties}
-                        value={faculty}
-                        onChange={handleChangeFaclty}
-                        isOptionEqualToValue={(option, value) => option === value}
-                        sx={{ width: "100%", mt: 1, mb: 1 }}
-                        renderInput={(params) => <TextField {...params} label="Faclties" />}
-                    />
-                    <TextField
-                        multiline
-                        sx={{
-                            width: 400, mb: 1, [themeApp.breakpoints.down("md")]: {
-                                width: 300,
-                            }
-                        }}
-                        id="outlined-basic"
-                        label="About me"
-                        variant="outlined"
-                        name="aboutMe"
-                        onChange={handleChangeProfile}
-                        value={profile.aboutMe}
-                    />
-                    <TextField
-                        sx={{
-                            width: 400, mb: 1, [themeApp.breakpoints.down("md")]: {
-                                width: 300,
-                            }
-                        }}
-                        id="outlined-basic"
-                        label="IG"
-                        variant="outlined"
-                        name="instagram"
-                        onChange={handleChangeProfile}
-                        value={profile.instagram}
-                    />
-                </Box>
-                <Box
-                    sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}
-                >
-                    <Button
-                        sx={{
-                            backgroundColor: "grey",
-                            color: "white",
-                            "&:hover": {
-                                color: "black",
-                                backgroundColor: "#E1E1E1",
-                            },
-                        }}
-                        onClick={props.closeEdit}
-                    >
-                        Cancel
-                    </Button>
-                    <Button
-                        sx={{
-                            backgroundColor: "#8E51E2",
-                            color: "white",
-                            "&:hover": {
-                                color: "black",
-                                backgroundColor: "#E1E1E1",
-                            },
-                        }}
-                        onClick={handleEditProfile}
-                        type="submit"
-                    >
-                        Save
-                    </Button>
-                </Box>
-            </Box>
-        </div>
+/** "Edit profile" dialog (full screen on phones). The form resets each time it opens. */
+export default function EditProfile({ open, onClose, user }: EditProfileProps) {
+    const theme = useTheme();
+    const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
+    return (
+        <Dialog open={open} onClose={onClose} fullScreen={fullScreen} fullWidth maxWidth="sm" aria-labelledby="edit-profile-title">
+            <DialogTitle id="edit-profile-title" sx={{ pr: 6 }}>
+                Edit profile
+                <IconButton aria-label="Close" onClick={onClose} sx={{ position: "absolute", right: 12, top: 12 }}>
+                    <CloseIcon />
+                </IconButton>
+            </DialogTitle>
+            {open && <EditProfileForm onClose={onClose} user={user} />}
+        </Dialog>
     );
 }

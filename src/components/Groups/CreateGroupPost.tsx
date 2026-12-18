@@ -23,25 +23,23 @@ import EmojiEmotionsIcon from "@mui/icons-material/EmojiEmotions";
 import CancelIcon from "@mui/icons-material/Cancel";
 import LockIcon from "@mui/icons-material/Lock";
 import PublicIcon from "@mui/icons-material/Public";
-import emojiData from "emoji-datasource-facebook";
 
-import "firebase/database";
-import { dbFireStore, storage } from "../../config/firebase";
 import { Post } from "../../interface/PostContent";
-import { doc, serverTimestamp } from "firebase/firestore";
 import Emoji from "../MContainer/Emoji";
 import { User } from "../../interface/User";
-import { collection, query, getDocs, where, setDoc } from "firebase/firestore";
 import PopupAlert from "../PopupAlert";
 import { createNoti } from "../Functions/NotificationFunction";
 import LocationCard from "../MContainer/LocationCard";
 import { styleCreatePost } from "../../utils/styleBox";
-import { StorageReference, listAll, getDownloadURL, ref, uploadBytes } from "firebase/storage";
-import heic2any from "heic2any";
+import { heic2any } from "../../helper/heic";
 import Loading from "../Loading";
 import { removeSpacesBetweenWords } from "../Profile/ProfileInfo";
 import { validExtensions } from "../../helper/ImageLastName";
 import { resizeImage } from "../Functions/ResizeImage";
+import { api, newId } from "../../data";
+import { FormHeader } from "../ui";
+import { composerAccents } from "../../utils/accents";
+import { emojiName } from "../../helper/emoji";
 
 interface IHandle {
     handleCloseCratePost: () => void;
@@ -85,19 +83,8 @@ export default function CreateGroupPost(props: IHandle & IData) {
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const q = query(
-                    collection(dbFireStore, "users"),
-                    where("uid", "==", userInfo.uid)
-                );
-                const querySnapshot = await getDocs(q);
-                const queriedData = querySnapshot.docs.map(
-                    (doc) =>
-                    ({
-                        uid: doc.id,
-                        ...doc.data(),
-                    } as User)
-                );
-                setInFoUser(queriedData);
+                const queriedData = await api.users.get(userInfo.uid);
+				setInFoUser(queriedData ? [queriedData] : []);
             } catch (error) {
                 console.error("Error fetching data:", error);
             }
@@ -108,14 +95,7 @@ export default function CreateGroupPost(props: IHandle & IData) {
     useEffect(() => {
         const fetchImages = async () => {
             try {
-                const listRef: StorageReference = ref(storage, '/Images');
-                const res = await listAll(listRef);
-                const urls = await Promise.all(
-                    res.items.map(async (itemRef) => {
-                        const imageUrl = await getDownloadURL(itemRef);
-                        return imageUrl;
-                    })
-                );
+                const urls = await api.files.listUrls();
                 setImageUrls(urls);
             } catch (error) {
                 console.error('Error fetching images:', error);
@@ -150,8 +130,7 @@ export default function CreateGroupPost(props: IHandle & IData) {
         if (file == null) return;
         const resizedImage = await resizeImage(file, 800, 600);
         const fileName = removeSpacesBetweenWords(file.name);
-        const imageRef = ref(storage, `Images/post_${userInfo.uid}${fileName}`);
-        uploadBytes(imageRef, resizedImage).then(() => {
+        api.files.upload(`post_${userInfo.uid}${fileName}`, resizedImage).then(() => {
             setImagePath((pre) => [...pre, `post_${userInfo.uid}${fileName}`]);
         });
     };
@@ -180,6 +159,7 @@ export default function CreateGroupPost(props: IHandle & IData) {
                 reader.readAsDataURL(convertedFile);
             } catch (error) {
                 console.error(error);
+                PopupAlert("Couldn't read that photo. Try a JPG or PNG.", "error");
             }
         } else if (isExtensionValid) {
             reader.onloadend = () => {
@@ -225,7 +205,6 @@ export default function CreateGroupPost(props: IHandle & IData) {
     };
 
     const createPost = async () => {
-        const postCollection = collection(dbFireStore, "posts");
         if (!post.hashTagTopic.includes("#")) {
             const newPost = {
                 id: "",
@@ -235,7 +214,7 @@ export default function CreateGroupPost(props: IHandle & IData) {
                 photoPost: imagePath,
                 likes: [],
                 createAt: new Date().toLocaleString(),
-                dateCreated: serverTimestamp(),
+                dateCreated: new Date().toISOString(),
                 date: new Date().toLocaleDateString("en-US"),
                 emoji: emoji,
                 owner: userInfo.uid,
@@ -247,10 +226,9 @@ export default function CreateGroupPost(props: IHandle & IData) {
             };
 
             try {
-                const docRef = doc(postCollection);
-                const postId = docRef.id;
+                const postId = newId();
                 const updatedPost = { ...newPost, id: postId };
-                await setDoc(docRef, updatedPost);
+                await api.posts.create( updatedPost);
 
                 if (inFoUser.flatMap((user) => user.friendList).length !== 0) {
                     createNoti(
@@ -270,16 +248,14 @@ export default function CreateGroupPost(props: IHandle & IData) {
                 setIsHashtag(false);
             } catch (error) {
                 console.error("Error adding post: ", error);
+                PopupAlert("Couldn't publish your post. Please try again.", "error");
             }
         } else {
             setIsHashtag(true);
         }
     };
 
-    const convertEmojiCodeToName = (emojiCode: string): string | undefined => {
-        const emoji = emojiData.find((data) => data.unified === emojiCode);
-        return emoji ? emoji.name : undefined;
-    };
+    const convertEmojiCodeToName = emojiName;
 
     const handleChangeLocation = (
         _event: ChangeEvent<unknown>,
@@ -315,20 +291,8 @@ export default function CreateGroupPost(props: IHandle & IData) {
             <Loading
                 openLoading={openLoading}
             />
-            <Box sx={styleCreatePost}>
-                <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                    <Box
-                        id="modal-modal-title"
-                        sx={{ fontSize: "25px", fontWeight: "500" }}
-                    >
-                        Create A Post
-                    </Box>
-                    <Box>
-                        <IconButton onClick={props.handleCloseCratePost}>
-                            <CancelIcon />
-                        </IconButton>
-                    </Box>
-                </Box>
+            <Box sx={styleCreatePost} role="dialog" aria-labelledby="create-group-post-title">
+                <FormHeader id="create-group-post-title" title="Create group post" onClose={props.handleCloseCratePost} />
                 <Box>
                     {inFoUser.map((u) => (
                         <ListItem key={u.uid}>
@@ -390,7 +354,8 @@ export default function CreateGroupPost(props: IHandle & IData) {
                     ))}
                     <TextField
                         name="caption"
-                        label="*What is in your mind?"
+                        label="What's on your mind?"
+						required
                         variant="outlined"
                         size="small"
                         multiline
@@ -412,13 +377,13 @@ export default function CreateGroupPost(props: IHandle & IData) {
                         value={post.caption}
                         onChange={handleChangePost}
                     />
-                    <Typography sx={{ color: "grey", ml: 2, mb: 1 }}>
+                    <Typography sx={{ color: "var(--app-text-secondary)", ml: 2, mb: 1 }}>
                         {location ? <><b>Location:</b> {location}</> : ""}
                     </Typography>
                     <TextField
                         name="hashTagTopic"
-                        id="outlined-basic"
-                        label="*hashtag"
+                        label="Hashtag (without #)"
+						required
                         variant="outlined"
                         maxRows={4}
                         sx={{
@@ -439,15 +404,15 @@ export default function CreateGroupPost(props: IHandle & IData) {
                         onChange={handleChangePost}
                     />
                     {isHashtag && (
-                        <Typography color={"error"} sx={{ ml: 2, fontSize: "14px" }}>Do not need to type #</Typography>
+                        <Typography color="error" variant="body2" role="alert" sx={{ ml: 2 }}>Leave out the # — it's added for you.</Typography>
                     )}
                     {!(post.caption && post.hashTagTopic) && (
-                        <Typography color={"error"} sx={{ ml: 2, fontSize: "12px" }}>Please type all *require before post</Typography>
+                        <Typography color="text.secondary" variant="body2" role="status" sx={{ ml: 2 }}>Add {[!post.caption && "some text", !post.hashTagTopic && "a hashtag"].filter(Boolean).join(" and ")} to post.</Typography>
                     )}
                     <Box sx={{ display: "flex", justifyContent: "space-between" }}>
                         <Box sx={{ display: "flex", gap: 1 }}>
                             <Box onClick={handleUploadClick}>
-                                <IconButton size="large">
+                                <IconButton size="large" aria-label="Add photos">
                                     <input
                                         type="file"
                                         ref={fileInputRef}
@@ -456,14 +421,14 @@ export default function CreateGroupPost(props: IHandle & IData) {
                                         hidden
                                         accept="*"
                                     />
-                                    <InsertPhotoIcon sx={{ color: "green" }} />
+                                    <InsertPhotoIcon sx={{ color: composerAccents.photo }} />
                                 </IconButton>
                             </Box>
-                            <IconButton onClick={handletOpenLocation} size="large">
-                                <LocationOnIcon color="error" />
+                            <IconButton size="large" aria-label="Add location" onClick={handletOpenLocation}>
+                                <LocationOnIcon sx={{ color: composerAccents.location }} />
                             </IconButton>
-                            <IconButton onClick={handletOpenEmoji} size="large">
-                                <EmojiEmotionsIcon sx={{ color: "#FCE205" }} />
+                            <IconButton size="large" aria-label="Add feeling" onClick={handletOpenEmoji}>
+                                <EmojiEmotionsIcon sx={{ color: composerAccents.feeling }} />
                             </IconButton>
                         </Box>
                         <Box>
@@ -471,12 +436,9 @@ export default function CreateGroupPost(props: IHandle & IData) {
                                 variant="contained"
                                 onClick={createPost}
                                 sx={{
-                                    backgroundColor: "#8E51E2",
-                                    color: "white",
-                                    "&:hover": {
-                                        color: "black",
-                                        backgroundColor: "#E1E1E1",
-                                    },
+                                    backgroundColor: "primary.main",
+                                    color: "primary.contrastText",
+                                    "&:hover": { backgroundColor: "primary.dark" },
                                 }}
                                 type="submit"
                                 disabled={!post.caption || !post.hashTagTopic || !status}
@@ -488,7 +450,7 @@ export default function CreateGroupPost(props: IHandle & IData) {
                     {previewImages.length !== 0 && (
                         <Box>
                             <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-                                <IconButton onClick={handleClearImage}>
+                                <IconButton aria-label="Remove photos" onClick={handleClearImage}>
                                     <CancelIcon />
                                 </IconButton>
                             </Box>
@@ -499,7 +461,7 @@ export default function CreateGroupPost(props: IHandle & IData) {
                             >
                                 {previewImages.map((image, index) => (
                                     <ImageListItem key={index}>
-                                        <img src={image} alt={`Preview ${index}`} loading="lazy" />
+                                        <img src={image} alt={`Selected photo ${index + 1}`} loading="lazy" />
                                     </ImageListItem>
                                 ))}
                             </ImageList>

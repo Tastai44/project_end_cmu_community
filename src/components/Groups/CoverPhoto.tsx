@@ -1,19 +1,17 @@
 import { useState } from "react";
-import { Box, Button, Card, CardMedia, Divider, Modal } from "@mui/material";
+import { Box, Button, Divider, Modal, Paper, Tooltip, Typography } from "@mui/material";
+import PublicIcon from "@mui/icons-material/Public";
+import LockIcon from "@mui/icons-material/Lock";
+import { useImageUrls } from "../../hooks/useImageUrls";
 import MessageIcon from "@mui/icons-material/Message";
-import DateRangeIcon from "@mui/icons-material/DateRange";
-import GroupsIcon from "@mui/icons-material/Groups";
 import BorderColorOutlinedIcon from "@mui/icons-material/BorderColorOutlined";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
-import "firebase/database";
-import { dbFireStore } from "../../config/firebase";
-import { doc, deleteDoc, getDoc } from "firebase/firestore";
 import { useNavigate } from "react-router-dom";
 import EditGroup from "./EditGroup";
 import GroupChatBox from "../GroupChat/GroupChatBox";
 import PopupAlert from "../PopupAlert";
-import { themeApp } from "../../utils/Theme";
 import AskPopup from "../AskPopup";
+import { api } from "../../data";
 
 
 interface IData {
@@ -36,6 +34,11 @@ export default function ProCoverImage(props: IData) {
 	const [groupId, setGroupId] = useState("");
 	const [openGroupChat, setOpenGroupChat] = useState(false);
 	const [openAskPop, setOpenAskPop] = useState(false);
+	const { urlFor } = useImageUrls();
+	const cover = urlFor(props.coverPhoto);
+	const isPublic = props.status === "Public";
+	const isMember = props.members.includes(userInfo.uid);
+	const secondarySx = { bgcolor: "var(--app-surface-strong)", color: "var(--app-text)", "&:hover": { bgcolor: "var(--app-divider)" } };
 
 	const handleOpen = () => setOpen(true);
 	const handleClose = () => setOpen(false);
@@ -47,17 +50,17 @@ export default function ProCoverImage(props: IData) {
 	const handleCloseGroupChat = () => setOpenGroupChat(false);
 
 	const handleDelete = () => {
-		const postRef = doc(dbFireStore, "groups", props.gId);
-		getDoc(postRef)
-			.then((docSnap) => {
-				if (docSnap.exists() && docSnap.data().hostId === userInfo.uid) {
-					deleteDoc(postRef)
+		api.groups.get(props.gId)
+			.then((group) => {
+				if (group && group.hostId === userInfo.uid) {
+					api.groups.remove(props.gId)
 						.then(() => {
 							navigate("/groups");
 							PopupAlert("Group deleted successfully", "success");
 						})
 						.catch((error) => {
 							console.error("Error deleting Event: ", error);
+							PopupAlert("Couldn't delete the group. Please try again.", "error");
 						});
 				} else {
 					console.log("You don't have permission to delete this Event");
@@ -65,6 +68,7 @@ export default function ProCoverImage(props: IData) {
 			})
 			.catch((error) => {
 				console.error("Error fetching Event: ", error);
+				PopupAlert("Couldn't delete the group. Please try again.", "error");
 			});
 	};
 
@@ -109,161 +113,53 @@ export default function ProCoverImage(props: IData) {
 					/>
 				</Box>
 			</Modal>
-			<Card sx={{ maxWidth: "100%" }}>
-				<CardMedia
-					sx={{ height: 300 }}
-					image={props.imageUrls.find((item) => item.includes(props.coverPhoto ?? ""))}
-					title="green iguana"
-				/>
-			</Card>
 			<Box
+				role={cover ? "img" : undefined}
+				aria-label={cover ? `Cover photo of ${props.title}` : undefined}
 				sx={{
-					display: "flex",
-					justifyContent: "center",
-					marginTop: "-50px",
+					height: { xs: 160, sm: 220, md: 300 },
+					borderRadius: { xs: 0, md: "0 0 12px 12px" },
+					bgcolor: "var(--app-primary-soft)",
+					backgroundImage: cover ? `url("${cover}")` : "none",
+					backgroundSize: "cover",
+					backgroundPosition: "center",
 				}}
-			>
-				<Card
-					sx={{
-						width: "95%",
-						backgroundColor: "white",
-						display: "flex",
-						borderRadius: "10px",
-						[themeApp.breakpoints.down("md")]: {
-							background:
-								"linear-gradient(to bottom, rgba(0, 0, 0, 1), rgba(255, 255, 255, 1))",
-							width: "100%",
-						},
-					}}
-				>
-					<Box
-						sx={{
-							display: "flex",
-							flexDirection: "column",
-							width: "100%",
-							[themeApp.breakpoints.down("lg")]: {
-								textAlign: "center",
-							},
-						}}
-					>
-						<Box
-							sx={{
-								display: "flex",
-								justifyContent: "space-between",
-								alignItems: "center",
-								width: "100%",
-								[themeApp.breakpoints.down("md")]: {
-									flexDirection: "column",
-									textAlign: "center"
-								},
-							}}
-						>
-							<Box
-								sx={{
-									mt: 1,
-									ml: 1,
-									display: "flex",
-									justifyContent: "flex-start",
-									fontSize: "25px",
-									[themeApp.breakpoints.down("md")]: {
-										justifyContent: "center",
-										fontWeight: "bold",
-										color: "white",
-									},
-								}}
-							>
-								{props.title}
-							</Box>
-							<Box
-								sx={{
-									display: "flex",
-									gap: 0.5,
-									m: 1,
-									alignItems: "center"
-								}}
-							>
-								<Button
-									onClick={() => handleOpenGroupChat(props.gId)}
-									sx={{
-										fontSize: "16px",
-										backgroundColor: "#8E51E2",
-										color: "white",
-										"&:hover": {
-											color: "black",
-											backgroundColor: "#E9E8E8",
-										},
-									}}
-									size="small"
-									startIcon={<MessageIcon sx={{ width: "16px" }} />}
-									disabled={!props.members.includes(userInfo.uid)}
-								>
-									Chatting
+			/>
+			<Paper sx={{ mx: { xs: 1, md: 3 }, mt: { xs: -4, md: -6 }, position: "relative", p: { xs: 2, md: 2.5 } }}>
+				<Typography variant="h1" sx={{ fontSize: { xs: 22, md: 28 }, overflowWrap: "anywhere" }}>
+					{props.title}
+				</Typography>
+				<Typography color="text.secondary" sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.5, flexWrap: "wrap" }}>
+					{isPublic ? <PublicIcon sx={{ fontSize: 18 }} aria-hidden /> : <LockIcon sx={{ fontSize: 18 }} aria-hidden />}
+					{isPublic ? "Public group" : "Private group"} · {props.members.length} {props.members.length === 1 ? "member" : "members"}
+				</Typography>
+				<Divider sx={{ my: 1.5 }} />
+				<Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+					{isMember ? (
+						<Button variant="contained" startIcon={<MessageIcon />} onClick={() => handleOpenGroupChat(props.gId)}>
+							Group chat
+						</Button>
+					) : (
+						<Tooltip title="Only members can use the group chat">
+							<span>
+								<Button variant="contained" startIcon={<MessageIcon />} disabled>
+									Group chat
 								</Button>
-								{userInfo.uid === props.host && (
-									<>
-										<Button
-											sx={{
-												fontSize: "16px",
-												backgroundColor: "#8E51E2",
-												color: "white",
-												"&:hover": {
-													color: "black",
-													backgroundColor: "#E9E8E8",
-												},
-											}}
-											size="small"
-											startIcon={
-												<BorderColorOutlinedIcon sx={{ width: "16px" }} />
-											}
-											onClick={handleOpen}
-										>
-											Edit
-										</Button>
-
-										<Button
-											onClick={() => setOpenAskPop(true)}
-											sx={{
-												fontSize: "16px",
-												mr: 1,
-												backgroundColor: "#8E51E2",
-												color: "white",
-												"&:hover": {
-													color: "black",
-													backgroundColor: "#E9E8E8",
-												},
-											}}
-											size="small"
-											startIcon={
-												<DeleteOutlineOutlinedIcon sx={{ width: "16px" }} />
-											}
-										>
-											Delete
-										</Button>
-									</>
-								)}
-							</Box>
-						</Box>
-						<Divider light sx={{ mb: 1 }} />
-						<Box sx={{
-							display: "flex", justifyContent: "space-between", [themeApp.breakpoints.down("md")]: {
-								flexWrap: "wrap",
-								justifyContent: "center",
-							},
-						}}>
-							<Box sx={{ display: "flex", gap: 1, m: 1, alignItems: "center" }}>
-								<DateRangeIcon />
-								<div>Create date: {props.createAt}</div>
-							</Box>
-							<Box sx={{ display: "flex", gap: 1, m: 1, alignItems: "center" }}>
-								<GroupsIcon />
-								<div>
-									{props.members.length} members | {props.status}
-								</div>
-							</Box>
-						</Box>
-					</Box>
-				</Card>
-			</Box>
-		</div >
+							</span>
+						</Tooltip>
+					)}
+					{userInfo.uid === props.host && (
+						<>
+							<Button startIcon={<BorderColorOutlinedIcon />} onClick={handleOpen} sx={secondarySx}>
+								Edit group
+							</Button>
+							<Button startIcon={<DeleteOutlineOutlinedIcon />} onClick={() => setOpenAskPop(true)} sx={secondarySx}>
+								Delete group
+							</Button>
+						</>
+					)}
+				</Box>
+			</Paper>
+		</div>
 	);
 }
