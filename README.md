@@ -1,59 +1,108 @@
 # CMU Explore
 
-CMU Explore” is a social networking site developed for CMU people to use to socialize among users as a community. Users sign in with Google or with an email and password.
+A social network for the Chiang Mai University community: posts and events, groups and group chats,
+direct messages, notifications and hashtag communities. Users sign in with Google or with an email
+and password.
 
-## Figma
-<a href="https://www.figma.com/file/52IWsetBYJCOCGVeSSWVlC/CMU_Community?type=design&node-id=158%3A568&mode=design&t=tcohuHgLakWr08Im-1" target="_blank">Web Design</a>
+This is the frontend. The backend is a separate ASP.NET Core (.NET 9) API:
+[cmu-explore-api](https://github.com/Tastai44/cmu-explore-api).
 
-## Document
-<a href="https://1drv.ms/b/s!Apiw4hvT5x_0g9VBHIGO_NjqfRZOJQ?e=eO0vky" target="_blank">Website document</a>
+**Status: in progress.** This started as my senior project for the Bachelor of Information Systems and
+Network Engineering at Chiang Mai University, and I wrote all of its code. In 2026 I'm rebuilding its
+foundations: auth, the data layer, and a new backend to replace Firebase.
 
-## Features
+## What it does
 
-- Content side
-  - Post contents/events
-  - Like
-  - Comment
-  - Share
-  - Notify
-- User side
-  - Chatting (group chat)
-  - Content feed
-  - Create group
-  - Create event
+- **Feed**: posts with photos, likes, comments, shares and saved posts; loads more as you scroll.
+- **Events and groups**: create and join them, with their own posts, members and covers.
+- **Messages**: direct and group chats.
+- **Notifications** for new posts, events and group posts, and for likes, comments and shares.
+- **Communities**: hashtag pages with post counts and date filters.
+- **Search** across people, posts, groups, events and hashtags.
+- **Memories**: your posts from this day in earlier years.
+- **Moderation**: users report content; admins review it on a report page.
+- Light and dark mode, and layouts for phones, tablets and desktops.
 
-## Technologies
-* React + TypeScript (Vite)
-* MUI
-* Supabase Auth (Google + email/password)
-* Repository layer backed by the CMU Explore .NET API (`VITE_API_URL`) or, without it, an in-browser IndexedDB store
+## How it's built
+
+| Area | Choice |
+| --- | --- |
+| UI | React 18, TypeScript (strict), Vite, Material UI 5 |
+| Routing | React Router 7, with every page except Home lazy-loaded |
+| Auth | Supabase Auth (Google and email/password), or a local demo mode when Supabase isn't configured |
+| Data | A repository layer (`src/data`) with two implementations: the .NET API, or an in-browser IndexedDB store |
+| Live updates | SignalR, when the app talks to the .NET API |
+
+### Decisions worth knowing
+
+- **One data contract, two backends.** Components call `api.*` from `src/data` and never touch storage
+  directly. `src/data/api.ts` defines the `DataApi` contract, including the REST route each method maps to.
+  `src/data/http` implements it against the .NET API. `src/data/local` implements it against IndexedDB,
+  seeded with sample data. Setting `VITE_API_URL` switches between them, and the UI doesn't change.
+- **Moving off Firebase in steps.** The original version used Firebase (Firestore, Storage and Auth) and the
+  university's OAuth. I first moved every component behind the repository layer, then replaced Firebase Auth
+  with Supabase Auth, then wrote the .NET API against the same contract. Each step left the app working.
+- **Runs without any accounts.** Without Supabase keys it uses demo auth; without `VITE_API_URL` it keeps data
+  in the browser. You can clone it and click through every screen in a minute.
+- **Accessibility pass.** Keyboard access to every control, labels on icon-only buttons, visible focus,
+  tap targets for touch screens, and AA colour contrast in both modes. The QA notes are in
+  [QA_REPORT.md](QA_REPORT.md).
+
+### Project structure
+
+```
+src/
+  auth/        AuthService contract; Supabase and demo implementations
+  data/        DataApi contract (api.ts); http/ (.NET API + SignalR) and local/ (IndexedDB + seed data)
+  pages/       route screens
+  components/  feature components; ui/ holds the shared design-system pieces
+  hooks/       useCurrentUser, useImageUrls
+  helper/      formatting, visibility rules, accessibility helpers
+```
+
+[CODEBASE_MAP.md](CODEBASE_MAP.md) has the detailed map.
+
+## Design
+
+- [Original Figma design](https://www.figma.com/file/52IWsetBYJCOCGVeSSWVlC/CMU_Community?type=design&node-id=158%3A568&mode=design&t=tcohuHgLakWr08Im-1)
+- [Original project document](https://1drv.ms/b/s!Apiw4hvT5x_0g9VBHIGO_NjqfRZOJQ?e=eO0vky)
 
 ## Getting started
 
-1. Clone the repo
-   ```sh
-   git clone https://git@github.com:Tastai44/project492.git
-   ```
-2. Install NPM packages
-   ```sh
-   npm install
-   ```
-3. (Optional) Configure Supabase: copy `.env.example` to `.env.local` and fill in
-   `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
-   Without them the app runs in **demo auth** mode: accounts live in your browser,
-   "Continue with Google" signs in a fake demo account, and password reset skips the email.
-   Demo users: `alice@example.com`, `bob@example.com`, `chai@example.com`, `admin@example.com`
-   (password `password123`; `admin` can open the Report page).
-   (Optional) Use the .NET API: start it (in the `cmu-explore-api` repo, `docker compose up -d --build`) and set
-   `VITE_API_URL=http://localhost:8080/api` in `.env.local`. Data then lives on the server (shared between browsers and users);
-   with demo auth, sign-in gets its token from the API's development-only `/api/dev/token`.
-4. Start
-   ```sh
-   npm run dev
-   ```
-   Open http://localhost:5173
+Requires Node.js 20 or later.
 
-Other scripts: `npm run lint`, `npx tsc --noEmit`, `npm run build`.
+```sh
+git clone https://github.com/Tastai44/project_end_cmu_community.git
+cd project_end_cmu_community
+npm install
+cp .env.example .env.local   # optional; every value can stay empty
+npm run dev                  # http://localhost:5173
+```
+
+With an empty `.env.local` the app runs entirely in your browser. Demo users: `alice@example.com`,
+`bob@example.com`, `chai@example.com` and `admin@example.com`, all with password `password123`.
+`admin` can open the Report page.
+
+### Configuration
+
+| Variable | Effect when set | When empty |
+| --- | --- | --- |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Real sign-in through Supabase | Demo auth: accounts live in the browser, and "Continue with Google" signs in a demo account |
+| `VITE_API_URL` | Data lives in the .NET API (for example `http://localhost:8080/api`) | Data lives in this browser's IndexedDB |
+
+To use the API, start it from the `cmu-explore-api` repo with `docker compose up -d --build`. With demo auth,
+sign-in gets its token from the API's development-only `/api/dev/token` route, so the API must run in Development.
+
+### Scripts
+
+| Command | Does |
+| --- | --- |
+| `npm run dev` | Start the dev server |
+| `npm run lint` | ESLint, with zero warnings allowed |
+| `npx tsc --noEmit` | Type-check |
+| `npm run build` | Type-check and build for production |
+
+There are no automated tests yet; changes are checked with lint, the type-checker, a build and the running app.
 
 ### Temporary data store: what to know
 All app data (posts, comments, likes, events, groups, chats, notifications, images) is stored in
@@ -75,6 +124,7 @@ To reset manually, clear site data for `localhost:5173` in DevTools (Application
    `https://<project-ref>.supabase.co/auth/v1/callback` (shown on Supabase's Google provider page).
 5. Back in Supabase, **Providers > Google**: enable it and paste the Client ID and Client Secret.
 
-## Contact
 
-Tastai Khianjai - tastthai.654@gmail.com
+## Author
+
+Tastai Khianjai · [github.com/Tastai44](https://github.com/Tastai44)
